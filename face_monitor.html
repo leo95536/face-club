@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FaceClub Monitor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 { font-size: 1.4em; margin-bottom: 16px; }
+
+  .status-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 0.9em;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.off { background: #555; }
+  .dot.on  { background: #0f0; }
+
+  .state-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+  .state-badge.moving { background: #2d6a4f; color: #b7e4c7; }
+  .state-badge.still  { background: #1d3557; color: #a8dadc; }
+
+  #connectBtn {
+    background: #0066ff;
+    color: #fff;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 12px;
+    font-size: 1.1em;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 24px;
+    transition: background 0.2s;
+  }
+  #connectBtn:active { background: #0044cc; }
+  #connectBtn:disabled { background: #444; cursor: default; }
+
+  .angles {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .angle-card {
+    background: #16213e;
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  .angle-label {
+    font-size: 0.85em;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .angle-value {
+    font-size: 2.4em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .angle-value .unit {
+    font-size: 0.4em;
+    color: #666;
+    font-weight: 400;
+  }
+
+  .angle-bar-bg {
+    height: 6px;
+    background: #0a0a1a;
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+  .angle-bar {
+    height: 100%;
+    border-radius: 3px;
+    position: absolute;
+    transition: left 0.1s, width 0.1s;
+  }
+
+  .x-color { color: #ff6b6b; }
+  .y-color { color: #51cf66; }
+  .z-color { color: #339af0; }
+  .bar-x { background: #ff6b6b; }
+  .bar-y { background: #51cf66; }
+  .bar-z { background: #339af0; }
+
+  .info {
+    margin-top: 20px;
+    font-size: 0.75em;
+    color: #555;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>FaceClub Monitor</h1>
+
+<div class="status-bar">
+  <span><span class="dot off" id="bleDot"></span> <span id="bleLabel">미연결</span></span>
+  <span class="state-badge moving" id="stateBadge">--</span>
+</div>
+
+<button id="connectBtn">연결</button>
+
+<div class="angles">
+  <div class="angle-card">
+    <div class="angle-label">X (Roll)</div>
+    <div class="angle-value x-color" id="ax">--<span class="unit">&deg;</span></div>
+    <div class="angle-bar-bg"><div class="angle-bar bar-x" id="barX"></div></div>
+  </div>
+  <div class="angle-card">
+    <div class="angle-label">Y (Pitch)</div>
+    <div class="angle-value y-color" id="ay">--<span class="unit">&deg;</span></div>
+    <div class="angle-bar-bg"><div class="angle-bar bar-y" id="barY"></div></div>
+  </div>
+  <div class="angle-card">
+    <div class="angle-label">Z (Yaw) - Face Angle</div>
+    <div class="angle-value z-color" id="az">--<span class="unit">&deg;</span></div>
+    <div class="angle-bar-bg"><div class="angle-bar bar-z" id="barZ"></div></div>
+  </div>
+</div>
+
+<div class="info" id="info">Bluefy 브라우저에서 열어주세요 (Web Bluetooth 필요)</div>
+
+<script>
+const SERVICE_UUID    = '19b10000-e8f2-537e-4f6c-d104768a1214';
+const ANGLES_UUID     = '19b10001-e8f2-537e-4f6c-d104768a1214';
+const STATE_UUID      = '19b10002-e8f2-537e-4f6c-d104768a1214';
+
+const connectBtn = document.getElementById('connectBtn');
+const bleDot     = document.getElementById('bleDot');
+const bleLabel   = document.getElementById('bleLabel');
+const stateBadge = document.getElementById('stateBadge');
+const ax = document.getElementById('ax');
+const ay = document.getElementById('ay');
+const az = document.getElementById('az');
+const barX = document.getElementById('barX');
+const barY = document.getElementById('barY');
+const barZ = document.getElementById('barZ');
+const info = document.getElementById('info');
+
+let device = null;
+
+function setConnected(connected) {
+  bleDot.className = 'dot ' + (connected ? 'on' : 'off');
+  bleLabel.textContent = connected ? '연결됨' : '미연결';
+  connectBtn.textContent = connected ? '연결 해제' : '연결';
+  connectBtn.disabled = false;
+}
+
+function setAngle(el, bar, value) {
+  const v = value.toFixed(1);
+  el.innerHTML = v + '<span class="unit">&deg;</span>';
+  // bar: -90 ~ +90 범위를 0~100%로 매핑, 중앙이 50%
+  const clamped = Math.max(-90, Math.min(90, value));
+  const pct = (clamped + 90) / 180 * 100;
+  const center = 50;
+  const left = Math.min(pct, center);
+  const width = Math.abs(pct - center);
+  bar.style.left = left + '%';
+  bar.style.width = width + '%';
+}
+
+function setState(val) {
+  if (val === 1) {
+    stateBadge.textContent = '정지';
+    stateBadge.className = 'state-badge still';
+  } else {
+    stateBadge.textContent = '이동';
+    stateBadge.className = 'state-badge moving';
+  }
+}
+
+function onAnglesNotify(event) {
+  const dv = event.target.value;  // DataView
+  const x = dv.getFloat32(0, true);  // little-endian
+  const y = dv.getFloat32(4, true);
+  const z = dv.getFloat32(8, true);
+  setAngle(ax, barX, x);
+  setAngle(ay, barY, y);
+  setAngle(az, barZ, z);
+}
+
+function onStateNotify(event) {
+  const dv = event.target.value;
+  setState(dv.getUint8(0));
+}
+
+async function connect() {
+  try {
+    connectBtn.disabled = true;
+    info.textContent = '디바이스 검색 중...';
+
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'FaceClub' }],
+      optionalServices: [SERVICE_UUID]
+    });
+
+    device.addEventListener('gattserverdisconnected', () => {
+      setConnected(false);
+      setState(0);
+      info.textContent = '연결이 끊어졌습니다. 다시 연결하세요.';
+    });
+
+    info.textContent = '연결 중...';
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+
+    // Angles characteristic
+    const anglesC = await service.getCharacteristic(ANGLES_UUID);
+    await anglesC.startNotifications();
+    anglesC.addEventListener('characteristicvaluechanged', onAnglesNotify);
+
+    // State characteristic
+    const stateC = await service.getCharacteristic(STATE_UUID);
+    await stateC.startNotifications();
+    stateC.addEventListener('characteristicvaluechanged', onStateNotify);
+
+    // 초기값 읽기
+    const initState = await stateC.readValue();
+    setState(initState.getUint8(0));
+
+    setConnected(true);
+    info.textContent = '실시간 데이터 수신 중';
+
+  } catch (err) {
+    console.error(err);
+    info.textContent = '오류: ' + err.message;
+    connectBtn.disabled = false;
+  }
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+  }
+  setConnected(false);
+}
+
+connectBtn.addEventListener('click', () => {
+  if (device && device.gatt.connected) {
+    disconnect();
+  } else {
+    connect();
+  }
+});
+
+// Web Bluetooth 지원 확인
+if (!navigator.bluetooth) {
+  connectBtn.disabled = true;
+  info.textContent = 'Web Bluetooth을 지원하지 않는 브라우저입니다. Bluefy를 사용하세요.';
+}
+</script>
+</body>
+</html>
