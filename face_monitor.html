@@ -56,6 +56,9 @@
     border-radius: 50%;
     display: inline-block;
   }
+  .bat { color: #888; font-variant-numeric: tabular-nums; }
+  .bat.low  { color: #fcc419; }
+  .bat.crit { color: #ff6b6b; }
   .dot.off { background: #555; }
   .dot.on  { background: #0f0; }
 
@@ -389,6 +392,7 @@
   <div class="ble-status">
     <span class="dot off" id="bleDot"></span>
     <span id="bleLabel">미연결</span>
+    <span id="batLabel" class="bat"></span>
   </div>
 </div>
 
@@ -505,6 +509,7 @@
 const SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
 const ANGLES_UUID  = '19b10001-e8f2-537e-4f6c-d104768a1214';
 const STATE_UUID   = '19b10002-e8f2-537e-4f6c-d104768a1214';
+const BATTERY_UUID = '19b10003-e8f2-537e-4f6c-d104768a1214';
 
 const STATE_STILL  = 1;
 const STATE_MOVING = 0;
@@ -628,6 +633,12 @@ function saveFocus() {
 }
 
 // ---------- connection ----------
+function showBattery(v) {
+  const el = $('batLabel');
+  el.textContent = v.toFixed(2) + 'V';
+  el.className = 'bat' + (v < 3.3 ? ' crit' : v < 3.5 ? ' low' : '');
+}
+
 function setConnected(connected) {
   isConnected = connected;
   bleDot.className = 'dot ' + (connected ? 'on' : 'off');
@@ -635,6 +646,7 @@ function setConnected(connected) {
   connectBtn.textContent = connected ? '연결 해제' : '연결';
   connectBtn.disabled = false;
   if (!connected) {
+    $('batLabel').textContent = '';
     if (refActive) {
       clearRefTimers();
       refPhase = 'waitStill';
@@ -1162,6 +1174,18 @@ async function connect() {
     setConnected(true);
     const initState = await stateC.readValue();
     setState(initState.getUint8(0));
+
+    // 배터리 (펌웨어에 없으면 건너뜀)
+    try {
+      const batC = await service.getCharacteristic(BATTERY_UUID);
+      await batC.startNotifications();
+      batC.addEventListener('characteristicvaluechanged', function(e) {
+        showBattery(e.target.value.getFloat32(0, true));
+      });
+      showBattery((await batC.readValue()).getFloat32(0, true));
+    } catch (e) {
+      console.warn('배터리 특성 없음', e);
+    }
 
     info.textContent = '실시간 데이터 수신 중';
   } catch (err) {

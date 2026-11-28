@@ -9,6 +9,12 @@
 //   - 상태 데이터 1바이트 Notify (변경 시)
 //   - BLE 연결 시 LED: 보라(파랑+빨강)
 //   - 시리얼 출력 그대로 유지 (디버깅용)
+//   - 배터리 전압 Notify (float32 V, 2초마다)
+//   - 배터리 저전압 (USB 연결 중에는 무시)
+//       3.50V 미만: 빨간 불 1초마다 깜빡 (경고)
+//       3.30V 미만 10초 지속: 빨간 불 3번 → 절전(System OFF)
+//   - 자동 절전: 움직임 없이 SLEEP_IDLE_MS 지나면 파란 불 5번 → 절전 (BLE 연결 중에도)
+//   - 절전에서 깨우기: 리셋 버튼 (깨면 처음부터 다시 시작, 영점 2초)
 //
 // 시리얼 명령
 //   1 : 회전 속도 그래프 (gx, gy, gz, peak)
@@ -17,6 +23,7 @@
 //   z : 각도를 0으로
 //   r : 최대 회전 속도/한계 도달 횟수 초기화
 //   c : 영점 다시 잡기 (2초간 가만히)
+//   b : 배터리 상태 출력 (전압, ADC 값, USB, 충전 중)
 // =============================================================
 
 #include <Arduino.h>
@@ -33,10 +40,42 @@ BLECharacteristic anglesChar("19b10001-e8f2-537e-4f6c-d104768a1214",
                              BLERead | BLENotify, 12);  // 3 x float32
 BLEByteCharacteristic stateChar("19b10002-e8f2-537e-4f6c-d104768a1214",
                                 BLERead | BLENotify);
+BLECharacteristic batteryChar("19b10003-e8f2-537e-4f6c-d104768a1214",
+                              BLERead | BLENotify, 4);  // float32 볼트
+
+// --- 자동 절전 ---
+const uint32_t SLEEP_IDLE_MS = 30UL * 1000;  // [테스트] 30초. 확인 후 5분으로 되돌림
+uint32_t lastMotionMs = 0;
 
 // --- BLE 전송 주기 ---
 const uint32_t BLE_SEND_MS = 100;  // 10Hz
 uint32_t lastBleSendMs = 0;
+
+// --- 배터리 (리포 3.7V 140mAh, BAT+/BAT- 패드) ---
+// 회로 (Seeed XIAO nRF52840 Sense 회로도):
+//   BAT ─ R16 1MΩ ─┬─ R17 510kΩ ─ Q1 ─ GND    (Q1은 P0.14 = ~READ_BAT, LOW일 때 켜짐)
+//                  └─ P0.31/AIN7 (PIN_VBAT)
+// [주의] Seeed 위키 FAQ Q3: P0.14가 HIGH면 측정 경로가 끊겨 P0.31이 3.6V 입력 한계에
+//        닿아 핀이 상할 수 있다. 충전 중에도 HIGH로 두지 말 것.
+//        → setup() 맨 처음에 LOW 출력으로 고정하고, 이후 절대 바꾸지 않는다.
+// 충전 전류: P0.13(HICHG)은 건드리지 않는다. 입력(하이 임피던스) = 약 50mA (140mAh의 0.36C).
+//            LOW 출력이면 100mA(0.7C)라 이 배터리에는 쓰지 않는다.
+// 충전 표시: P0.17(~CHG) LOW = 충전 중.
+const uint8_t PIN_CHG_STATUS   = 23;     // P0.17 (variant.cpp 디지털 표 23번)
+const float VBAT_DIVIDER       = (1000.0f + 510.0f) / 510.0f;  // 2.961
+const float ADC_FULL_SCALE_V   = 2.4f;   // AR_INTERNAL2V4 (0.6V 내부 기준 x4)
+const float ADC_MAX            = 4095.0f; // 12비트
+const float VBAT_WARN_V        = 3.50f;
+const float VBAT_CUTOFF_V      = 3.30f;
+const uint32_t VBAT_READ_MS    = 2000;
+const int VBAT_CUTOFF_COUNT    = 5;      // 5회 연속(10초) 미만이면 꺼짐 — BLE 전송 순간 전압 처짐 무시
+const int VBAT_SAMPLES         = 16;
+
+float vbat = 0;
+int vbatRaw = 0;
+int vbatLowCount = 0;
+bool vbatWarn = false;
+uint32_t lastVbatMs = 0;
 
 // --- 센서 한계 ---
 const float GYRO_LIMIT_DPS   = 2000.0f;
@@ -106,6 +145,93 @@ void setLed(bool r, bool g, bool b) {
 #endif
 }
 
+// --- 배터리 ---
+// setup() 맨 처음에 호출: P0.14를 LOW로 고정 (위 [주의] 참고)
+void setupBattery() {
+  pinMode(PIN_VBAT_ENABLE, OUTPUT);
+  digitalWrite(PIN_VBAT_ENABLE, LOW);
+  pinMode(PIN_CHG_STATUS, INPUT);
+  analogReference(AR_INTERNAL2V4);
+  analogReadResolution(12);
+}
+
+bool usbPowered() {
+  return (NRF_POWER->USBREGSTATUS & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+}
+
+bool isCharging() {
+  return digitalRead(PIN_CHG_STATUS) == LOW;
+}
+
+float readBatteryV() {
+  long sum = 0;
+  for (int i = 0; i < VBAT_SAMPLES; i++) sum += analogRead(PIN_VBAT);
+  vbatRaw = sum / VBAT_SAMPLES;
+  return vbatRaw / ADC_MAX * ADC_FULL_SCALE_V * VBAT_DIVIDER;
+}
+
+void printBattery() {
+  Serial.print("# 배터리: ");
+  Serial.print(vbat, 2);
+  Serial.print("V (ADC ");
+  Serial.print(vbatRaw);
+  Serial.print(") | USB: ");
+  Serial.print(usbPowered() ? "있음" : "없음");
+  Serial.print(" | 충전: ");
+  Serial.print(isCharging() ? "충전 중" : "아님/완료");
+  Serial.print(" | 저전압 카운트: ");
+  Serial.println(vbatLowCount);
+}
+
+// 절전(System OFF): 주변 장치를 끄고 깊은 잠. 리셋 버튼으로 깨면 처음부터 다시 시작한다.
+// 알림: 저전압 = 빨간 불 3번, 무동작 = 파란 불 5번
+void enterSleep(const char* reason, bool lowBattery) {
+  Serial.print("# 절전 진입: ");
+  Serial.println(reason);
+  Serial.println("# 다시 켜기: 리셋 버튼");
+  delay(100);
+
+  BLE.stopAdvertise();
+  BLE.disconnect();
+  delay(100);
+  BLE.end();
+
+  int n = lowBattery ? 3 : 5;
+  for (int i = 0; i < n; i++) {
+    setLed(lowBattery, false, !lowBattery); delay(200);
+    setLed(false, false, false);            delay(200);
+  }
+  setLed(false, false, false);  // LED 핀 HIGH(꺼짐) 상태는 System OFF에서도 유지됨
+
+  digitalWrite(PIN_LSM6DS3TR_C_POWER, LOW);  // IMU 전원 끔
+  // P0.14는 LOW 그대로 둔다 (System OFF에서도 GPIO 설정은 유지됨)
+
+  NRF_POWER->SYSTEMOFF = 1;
+  while (true) {}
+}
+
+void updateBattery(uint32_t nowMs) {
+  if (lastVbatMs != 0 && nowMs - lastVbatMs < VBAT_READ_MS) return;
+  lastVbatMs = nowMs;
+  vbat = readBatteryV();
+  batteryChar.writeValue((uint8_t*)&vbat, 4);  // 연결돼 있고 구독 중이면 Notify
+
+  if (usbPowered()) {   // USB 전원이면 꺼질 이유 없음
+    vbatLowCount = 0;
+    vbatWarn = false;
+    return;
+  }
+  vbatWarn = vbat < VBAT_WARN_V;
+  if (vbat < VBAT_CUTOFF_V) vbatLowCount++;
+  else vbatLowCount = 0;
+  if (vbatLowCount >= VBAT_CUTOFF_COUNT) {
+    Serial.print("# 배터리 ");
+    Serial.print(vbat, 2);
+    Serial.println("V");
+    enterSleep("배터리 부족", true);
+  }
+}
+
 // --- 6바이트 버스트 읽기 ---
 void readGyroBurst(float raw[3]) {
   uint8_t buf[6];
@@ -155,7 +281,7 @@ void calibrateGyro() {
 
 void printHelp() {
   Serial.println("# 명령: 1=회전속도 그래프  2=각도 그래프  3=요약 글자");
-  Serial.println("#       z=각도 0으로  r=최대값 초기화  c=영점 다시");
+  Serial.println("#       z=각도 0으로  r=최대값 초기화  c=영점 다시  b=배터리");
 }
 
 void handleCommands() {
@@ -175,6 +301,10 @@ void handleCommands() {
       case 'c': case 'C':
         calibrateGyro();
         break;
+      case 'b': case 'B':
+        vbat = readBatteryV();
+        printBattery();
+        break;
       default:
         break;
     }
@@ -193,18 +323,21 @@ void setupBLE() {
 
   faceService.addCharacteristic(anglesChar);
   faceService.addCharacteristic(stateChar);
+  faceService.addCharacteristic(batteryChar);
   BLE.addService(faceService);
 
   // 초기값 설정
   uint8_t zeros[12] = {0};
   anglesChar.writeValue(zeros, 12);
   stateChar.writeValue((uint8_t)0);
+  batteryChar.writeValue((uint8_t*)&vbat, 4);
 
   BLE.advertise();
   Serial.println("# BLE 광고 시작: FaceClub");
 }
 
 void setup() {
+  setupBattery();  // 반드시 가장 먼저: P0.14 LOW 고정
   Serial.begin(115200);
   uint32_t start = millis();
   while (!Serial && millis() - start < 3000) {
@@ -229,6 +362,8 @@ void setup() {
 
   Serial.println("# FaceBLE01 시작");
   printHelp();
+  updateBattery(millis());
+  printBattery();
   calibrateGyro();
 
   setupBLE();
@@ -236,6 +371,7 @@ void setup() {
   lastRateMs = millis();
   lastPrintMs = millis();
   lastBleSendMs = millis();
+  lastMotionMs = millis();
 }
 
 void loop() {
@@ -327,8 +463,19 @@ void loop() {
     satFlashUntil = nowMs + SAT_FLASH_MS;
   }
 
-  // 7) LED: BLE 연결=보라 > 빨강(한계) > 시안(정지) > 초록(이동)
-  if (bleConnected) {
+  // 6.5) 배터리 (2초마다)
+  updateBattery(nowMs);
+
+  // 6.6) 자동 절전: 정지 상태가 SLEEP_IDLE_MS 이어지면
+  if (state == ST_MOVING) lastMotionMs = nowMs;
+  if (nowMs - lastMotionMs >= SLEEP_IDLE_MS) {
+    enterSleep("움직임 없음", false);
+  }
+
+  // 7) LED: 저전압 경고 깜빡 > BLE 연결=보라 > 빨강(한계) > 시안(정지) > 초록(이동)
+  if (vbatWarn && (nowMs % 1000) < 150) {
+    setLed(true, false, false);
+  } else if (bleConnected) {
     if (nowMs < satFlashUntil)       setLed(true, false, false);   // 빨강 (한계)
     else if (state == ST_STILL)      setLed(true, false, true);    // 보라 (연결+정지)
     else                             setLed(true, false, true);    // 보라 (연결+이동)
@@ -376,6 +523,10 @@ void loop() {
       Serial.print(state == ST_STILL ? "정지" : "이동");
       Serial.print(" | BLE:");
       Serial.print(bleConnected ? "연결" : "대기");
+      Serial.print(" | 배터리 ");
+      Serial.print(vbat, 2);
+      Serial.print("V");
+      Serial.print(isCharging() ? " 충전중" : "");
       Serial.print(" | ");
       Serial.print(loopHz, 0);
       Serial.println(" Hz");
