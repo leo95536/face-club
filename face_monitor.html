@@ -405,7 +405,7 @@
   details.debug { margin: 4px 0; }
   details.debug summary { color: #666; font-size: 0.8em; cursor: pointer; padding: 4px 0; text-align: center; }
   .view3d-wrap { position: relative; background: #0f1629; border-radius: 12px; overflow: hidden; }
-  #view3d { display: block; width: 100%; height: 340px; touch-action: none; }
+  #view3d, #view3dGL { display: block; width: 100%; height: 340px; touch-action: none; }
   .view3d-nums {
     position: absolute; left: 10px; top: 8px;
     font-size: 0.8em; color: #ccc; line-height: 1.5;
@@ -600,6 +600,7 @@
 <section id="panel-view3d" hidden>
   <div class="view3d-wrap">
     <canvas id="view3d"></canvas>
+    <canvas id="view3dGL" hidden></canvas>
     <div class="view3d-nums" id="view3dNums"></div>
     <div class="view3d-msg" id="view3dMsg">보정 후에 표시됩니다</div>
   </div>
@@ -607,9 +608,13 @@
     <button class="btn" data-view="golfer">골퍼 시점</button>
     <button class="btn" data-view="top">위</button>
     <button class="btn" data-view="front">정면</button>
+    <button class="btn" data-view="helpers">보조선</button>
   </div>
   <div class="view3d-legend">
-    주황 면 = 페이스, 회색 = 뒷면, 노란 점 = 토우, 흰 선 = 샤프트, 초록 화살표 = 타깃 방향(어드레스 기준, 고정), 하늘색 화살표 = 페이스가 보는 방향.<br>
+    그림을 손가락으로 끌면 시점이 돌아간다 (시점 버튼을 누르면 처음 위치로).<br>
+    헤드: 홈(그루브)이 파인 면 = 페이스, 뒷면 주황 배지 = 캐비티, 크롬 막대 = 샤프트.
+    보조선: 노란 점 = 토우, 초록 화살표 = 타깃 방향(어드레스 기준, 고정), 하늘색 화살표 = 페이스가 보는 방향.
+    (WebGL을 못 쓰면 단순한 그림으로 자동 전환: 주황 면 = 페이스, 회색 = 뒷면.)<br>
     오른손 골퍼 기준 (시뮬레이션에서 확인한 기준): 골퍼 시점·위 시점 모두 타깃이 화면 왼쪽, 샤프트는 골퍼(화면 아래) 쪽.
     open +면 페이스가 타깃 오른쪽(골퍼에게서 먼 쪽)을 봐서 위 시점의 하늘색 화살표가 왼쪽 → 위쪽으로 돈다.
     정면 시점(타깃에서 봄)은 토우가 화면 왼쪽, lie +(토우 올림)면 토우 점이 올라가고 샤프트가 눕는다. loft +면 페이스가 하늘 쪽으로 기운다.<br>
@@ -1471,7 +1476,330 @@ function headModel() {
   return { up: up, shaftUp: shaftUp, faceOut: faceOut, target: target, edge: edge, h: h };
 }
 
+// ---------- 3D 헤드: three.js (실물에 가까운 아이언) ----------
+// three.js r149를 vendor/에 두고 3D 탭을 처음 열 때만 불러온다 (CDN 안 씀 → 오프라인·file:// 동작).
+// 좌표 사슬: root(헤드 좌표 → 화면 세계, Y = 위) · pivot(headQ, 헤드 좌표) · model(모델 → 헤드 좌표)
+//   모델 좌표: +X = 토우, +Y = 위, +Z = 페이스가 보는 쪽 (뒷면은 −Z)
+//   어드레스(headQ = 1)에서는 root·model = 단위 행렬이라 모델이 세계에 그대로 놓인다.
+//   오른손은 model 행렬이 거울(det −1)이 되는데, three.js는 행렬식이 음수면 앞면 방향을 자동으로 뒤집는다.
+const THREE_SRC = 'vendor/three-r149.min.js';
+let gl3 = null;
+let gl3State = 'idle';   // idle | loading | ready | failed
+let gl3Key = '';
+let gl3Helpers = true;   // 보조선 (격자·화살표·토우 점)
+let gl3Orbit = null;     // { theta, phi, r } 드래그로 바꾼 카메라
+
+function webglAvailable() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch (e) { return false; }
+}
+
+function load3d() {
+  if (gl3State !== 'idle') return;
+  if (!webglAvailable()) { gl3State = 'failed'; return; }
+  gl3State = 'loading';
+  const s = document.createElement('script');
+  s.src = THREE_SRC;
+  s.onload = function() {
+    try { init3d(); gl3State = 'ready'; }
+    catch (e) { console.warn('three.js 초기화 실패 → 2D로', e); gl3State = 'failed'; }
+  };
+  s.onerror = function() { console.warn('three.js 불러오기 실패 → 2D로'); gl3State = 'failed'; };
+  document.head.appendChild(s);
+}
+
+// 금속 반사용 주변 환경 (하늘·지평선·바닥 그라데이션 + 소프트박스 몇 개)
+function makeEnvTexture(T, renderer) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.00, '#dfe8f5');
+  grad.addColorStop(0.42, '#9fb0c8');
+  grad.addColorStop(0.50, '#f2f4f7');
+  grad.addColorStop(0.55, '#3b4250');
+  grad.addColorStop(1.00, '#15181e');
+  g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
+  g.fillStyle = 'rgba(255,255,255,0.95)';
+  g.fillRect(120, 90, 180, 70);
+  g.fillRect(610, 60, 260, 50);
+  g.fillStyle = 'rgba(255,240,220,0.7)';
+  g.fillRect(420, 150, 90, 120);
+  const tex = new T.CanvasTexture(c);
+  tex.mapping = T.EquirectangularReflectionMapping;
+  tex.encoding = T.sRGBEncoding;
+  const pmrem = new T.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose(); pmrem.dispose();
+  return env;
+}
+
+// 페이스 그루브·밀링 무늬 (페이스 판에 붙이는 텍스처). 범위: 모델 x −0.55~0.55, y 0~0.7
+function makeFaceTexture(T) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 640;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b9bec6'; g.fillRect(0, 0, 1024, 640);
+  for (let y = 0; y < 640; y += 2) {                 // 가는 밀링 결
+    g.fillStyle = 'rgba(255,255,255,' + (0.03 + 0.05 * Math.random()) + ')';
+    g.fillRect(0, y, 1024, 1);
+  }
+  const px = function(x) { return (x + 0.55) / 1.1 * 1024; };
+  const py = function(y) { return 640 - y / 0.7 * 640; };
+  g.fillStyle = 'rgba(30,34,40,0.85)';
+  for (let i = 0; i < 12; i++) {                      // 그루브 12줄 (가운데 타격 구역만)
+    const y = 0.075 + i * 0.03;
+    const x0 = -0.30 + i * 0.006, x1 = 0.33 - i * 0.004;
+    g.fillRect(px(x0), py(y) - 4, px(x1) - px(x0), 7);
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.encoding = T.sRGBEncoding;
+  tex.anisotropy = 4;
+  tex.repeat.set(1 / 1.1, 1 / 0.7);                   // ShapeGeometry UV = 모델 x, y
+  tex.offset.set(0.55 / 1.1, 0);
+  return tex;
+}
+
+// 아이언 헤드 옆모습 (모델 x: 힐 −0.5 ~ 토우 +0.5, y: 솔 0 ~ 토우 위 약 0.62)
+function ironOutline(T, inset) {
+  const k = inset || 0;
+  const s = new T.Shape();
+  s.moveTo(-0.44 + k, 0.035 + k);                                   // 힐 아래
+  s.bezierCurveTo(-0.10, -0.005 + k, 0.22, -0.005 + k, 0.38 - k, 0.03 + k);   // 리딩 엣지(솔)
+  s.bezierCurveTo(0.52 - k, 0.07 + k, 0.55 - k, 0.36, 0.47 - k, 0.54 - k);    // 둥근 토우
+  s.bezierCurveTo(0.43 - k, 0.61 - k, 0.35 - k, 0.625 - k, 0.27, 0.615 - k);  // 토우 위
+  s.lineTo(-0.36 + k, 0.43 - k);                                    // 톱라인 (힐 쪽으로 낮아짐)
+  s.bezierCurveTo(-0.43 + k, 0.41 - k, -0.47 + k, 0.36, -0.47 + k, 0.30);    // 힐 위 → 호젤 목
+  s.bezierCurveTo(-0.48 + k, 0.18, -0.475 + k, 0.07 + k, -0.44 + k, 0.035 + k);
+  return s;
+}
+
+// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다
+function shearLoft(geo, loftDeg) {
+  const t = Math.tan(loftDeg * Math.PI / 180);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - t * p.getY(i));
+  p.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+function buildIronModel(T, M) {
+  const LOFT = 30;                     // 화면용 (7번 아이언 약 30~34°)
+  const group = new T.Group();
+  const steel = new T.MeshStandardMaterial({ color: 0xd4d8de, metalness: 1.0, roughness: 0.28 });
+  const satin = new T.MeshStandardMaterial({ color: 0xaab0b8, metalness: 1.0, roughness: 0.55 });
+  const faceMat = new T.MeshStandardMaterial({ map: makeFaceTexture(T), metalness: 0.85, roughness: 0.42 });
+  const dark = new T.MeshStandardMaterial({ color: 0x15171b, metalness: 0.2, roughness: 0.6 });
+  const accent = new T.MeshStandardMaterial({ color: 0xff922b, metalness: 0.5, roughness: 0.35 });
+  const chrome = new T.MeshStandardMaterial({ color: 0xe8ebef, metalness: 1.0, roughness: 0.12 });
+  const bevel = { bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 4, curveSegments: 32 };
+  function extrude(shape, depth, z0, mat) {
+    const geo = new T.ExtrudeGeometry(shape, Object.assign({ depth: depth }, bevel));
+    geo.translate(0, 0, z0);
+    shearLoft(geo, LOFT);
+    const m = new T.Mesh(geo, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+    return m;
+  }
+  // 1) 페이스 판 (얇은 블레이드): z −0.05 ~ 0
+  extrude(ironOutline(T), 0.05, -0.05, steel);
+  // 2) 캐비티 테두리: 바깥 윤곽 − 안쪽 윤곽, 뒤로 0.06
+  const rim = ironOutline(T);
+  rim.holes.push(ironOutline(T, 0.07));
+  extrude(rim, 0.06, -0.11, satin);
+  // 3) 솔 쪽 무게 바(머슬): 아래 띠를 뒤로 두껍게
+  const bar = new T.Shape();
+  bar.moveTo(-0.42, 0.04);
+  bar.bezierCurveTo(-0.10, 0.005, 0.22, 0.005, 0.37, 0.04);
+  bar.bezierCurveTo(0.45, 0.06, 0.48, 0.12, 0.47, 0.19);
+  bar.lineTo(-0.43, 0.15);
+  bar.lineTo(-0.42, 0.04);
+  extrude(bar, 0.15, -0.20, satin);     // 페이스 판 뒷면까지 이어서 틈이 없게
+  // 4) 캐비티 배지 (뒷면 표시)
+  const badge = new T.Mesh(new T.CircleGeometry(0.07, 40), accent);
+  badge.scale.set(1.6, 0.7, 1);
+  badge.position.set(0.02, 0.30, -0.068 - Math.tan(LOFT * Math.PI / 180) * 0.30);   // 캐비티 바닥(페이스 판 뒷면) 바로 뒤
+  badge.rotation.set(Math.PI - LOFT * Math.PI / 180, 0, 0);      // 법선 (0, −sin, −cos): 뒤·아래 = 판 뒷면과 평행
+  group.add(badge);
+  // 5) 페이스 그루브 텍스처 판 (페이스 바로 앞)
+  const faceGeo = new T.ShapeGeometry(ironOutline(T, 0.012), 48);
+  faceGeo.translate(0, 0, 0.0125);
+  shearLoft(faceGeo, LOFT);
+  const facePlate = new T.Mesh(faceGeo, faceMat);
+  facePlate.receiveShadow = true;
+  group.add(facePlate);
+
+  // 6) 호젤·페럴·샤프트: 실제 샤프트 축(s) 방향 (모델 좌표로 바꿔서)
+  const sh = new T.Vector3(v3dot(M.shaftUp, M.edge), v3dot(M.shaftUp, M.up), v3dot(M.shaftUp, M.zf)).normalize();
+  const base = new T.Vector3(-0.47, 0.28, -0.03 - Math.tan(LOFT * Math.PI / 180) * 0.28);
+  function along(len, rTop, rBot, mat, start) {
+    const geo = new T.CylinderGeometry(rTop, rBot, len, 32, 1);
+    geo.translate(0, len / 2, 0);
+    const m = new T.Mesh(geo, mat);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), sh);
+    m.position.copy(start);
+    m.castShadow = true;
+    group.add(m);
+    return start.clone().addScaledVector(sh, len);
+  }
+  const hoselTop = along(0.42, 0.05, 0.075, steel, base.clone().addScaledVector(sh, -0.12));
+  const ferruleTop = along(0.09, 0.034, 0.05, dark, hoselTop);
+  along(3.4, 0.03, 0.034, chrome, ferruleTop);
+
+  // 보조 표시 (모델과 함께 회전): 토우 점, 페이스 방향 화살표
+  const helpers = new T.Group();
+  const toeDot = new T.Mesh(new T.SphereGeometry(0.035, 20, 12), new T.MeshBasicMaterial({ color: 0xfcc419 }));
+  toeDot.position.set(0.56, 0.34, -0.06 - Math.tan(LOFT * Math.PI / 180) * 0.34);
+  helpers.add(toeDot);
+  helpers.add(new T.ArrowHelper(new T.Vector3(0, 0, 1), new T.Vector3(0.0, 0.28, 0.02 - Math.tan(LOFT * Math.PI / 180) * 0.28), 1.3, 0x4dabf7, 0.16, 0.08));
+  group.add(helpers);
+  return { group: group, helpers: helpers };
+}
+
+function basis4(T, a, b, c) {   // 열 = a, b, c
+  return new T.Matrix4().makeBasis(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(b[0], b[1], b[2]), new T.Vector3(c[0], c[1], c[2]));
+}
+
+function init3d() {
+  const T = window.THREE;
+  if (!T) throw new Error('THREE 없음');
+  const canvas = $('view3dGL');
+  const renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x0f1629);
+  scene.environment = makeEnvTexture(T, renderer);
+  const camera = new T.PerspectiveCamera(32, 1, 0.05, 100);
+
+  scene.add(new T.HemisphereLight(0xcfe0ff, 0x1a1d24, 0.5));
+  const key = new T.DirectionalLight(0xffffff, 1.6);
+  key.position.set(-2.5, 5, 3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -2; key.shadow.camera.right = 2;
+  key.shadow.camera.top = 2; key.shadow.camera.bottom = -2;
+  key.shadow.camera.near = 0.5; key.shadow.camera.far = 15;
+  key.shadow.bias = -0.0008;
+  scene.add(key);
+  const rimL = new T.DirectionalLight(0x9fb8ff, 0.6);
+  rimL.position.set(3, 2, -4);
+  scene.add(rimL);
+
+  // 바닥: 그림자 받는 면 + 격자 (세계 좌표, 고정)
+  const floor = new T.Mesh(new T.PlaneGeometry(12, 12), new T.ShadowMaterial({ opacity: 0.45 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const grid = new T.GridHelper(6, 12, 0x2c3a63, 0x1f2b4d);
+  grid.position.y = -0.002;
+  scene.add(grid);
+
+  const root = new T.Group();      // 헤드 좌표 → 세계
+  root.matrixAutoUpdate = false;
+  const pivot = new T.Group();     // headQ
+  const model = new T.Group();     // 모델 → 헤드 좌표
+  model.matrixAutoUpdate = false;
+  root.add(pivot); pivot.add(model);
+  scene.add(root);
+
+  let targetArrow = null;
+  gl3 = { T: T, renderer: renderer, scene: scene, camera: camera, root: root, pivot: pivot, model: model,
+          grid: grid, key: key, built: null, targetArrow: targetArrow, M: null };
+
+  // 드래그로 시점 돌리기
+  let drag = null;
+  canvas.addEventListener('pointerdown', function(e) { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', function(e) {
+    if (!drag || !gl3Orbit) return;
+    gl3Orbit.theta -= (e.clientX - drag.x) * 0.01;
+    gl3Orbit.phi = Math.max(-0.1, Math.min(1.55, gl3Orbit.phi + (e.clientY - drag.y) * 0.01));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('pointerup', function() { drag = null; });
+  canvas.addEventListener('pointercancel', function() { drag = null; });
+}
+
+// 손 방향(gHead)이 바뀌면 모델을 다시 만든다
+function rebuild3d(M) {
+  const T = gl3.T;
+  const key = M.h + ':' + gHead.map(function(v) { return v.toFixed(2); }).join(',');
+  if (key === gl3Key && gl3.built) return;
+  gl3Key = key;
+  if (gl3.built) {
+    gl3.model.remove(gl3.built.group);
+    gl3.built.group.traverse(function(o) { if (o.geometry) o.geometry.dispose(); });
+  }
+  gl3.M = M;
+  const wz = v3cross(M.edge, M.up);                        // 세계 +Z (헤드 좌표)
+  const fs = v3dot(wz, M.faceOut) >= 0 ? 1 : -1;           // 페이스가 세계 +Z(1)/−Z(−1) 쪽
+  // 모델 Z = 수평 타깃 방향(중력 기준 직교 축). n에 수직 성분이 조금 있어도 모델이 찌그러지지 않게
+  M.zf = v3scale(wz, fs);
+  gl3.root.matrix.copy(basis4(T, M.edge, M.up, wz)).invert();
+  gl3.model.matrix.copy(basis4(T, M.edge, M.up, M.zf));     // 오른손이면 det −1 (거울)
+  gl3.built = buildIronModel(T, M);
+  gl3.model.add(gl3.built.group);
+  // 타깃 화살표 (세계, 고정): 어드레스 때 페이스가 보는 수평 방향
+  if (gl3.targetArrow) gl3.scene.remove(gl3.targetArrow);
+  gl3.targetArrow = new T.ArrowHelper(new T.Vector3(0, 0, fs), new T.Vector3(0, 0.01, 0.25 * fs), 2.4, 0x51cf66, 0.22, 0.11);
+  gl3.scene.add(gl3.targetArrow);
+  gl3.faceSign = fs;
+  gl3Orbit = null;
+}
+
+// 시점 프리셋 (세계 좌표: +X 토우, +Y 위, +Z = 토우 × 위). 2D 그림과 같은 위치
+function presetOrbit(view, fs) {
+  let d;
+  if (view === 'top') d = [-0.02, 1, 0];
+  else if (view === 'front') d = [0, 1.2, 5 * fs];
+  else d = [-2.2, 5.5, -0.6 * fs];
+  const r = view === 'top' ? 5.2 : Math.hypot(d[0], d[1], d[2]) * 0.82;
+  const h = Math.hypot(d[0], d[2]);
+  return { theta: Math.atan2(d[0], d[2]), phi: Math.atan2(d[1], h), r: r };
+}
+
+function render3d() {
+  const T = gl3.T;
+  const M = headModel();
+  rebuild3d(M);
+  if (!gl3Orbit) gl3Orbit = presetOrbit(view3d, gl3.faceSign);
+
+  const canvas = $('view3dGL');
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const size = gl3.renderer.getSize(new T.Vector2());
+  if (size.x !== W || size.y !== H) {
+    gl3.renderer.setSize(W, H, false);
+    gl3.camera.aspect = W / H;
+    gl3.camera.updateProjectionMatrix();
+  }
+  // headQ = (w, x, y, z) → three는 (x, y, z, w)
+  gl3.pivot.quaternion.set(headQ[1], headQ[2], headQ[3], headQ[0]);
+
+  const o = gl3Orbit;
+  const look = new T.Vector3(0, 0.3, 0);
+  gl3.camera.position.set(
+    look.x + o.r * Math.cos(o.phi) * Math.sin(o.theta),
+    look.y + o.r * Math.sin(o.phi),
+    look.z + o.r * Math.cos(o.phi) * Math.cos(o.theta));
+  gl3.camera.up.set(0, 1, 0);
+  gl3.camera.lookAt(look);
+
+  gl3.grid.visible = gl3Helpers;
+  gl3.targetArrow.visible = gl3Helpers;
+  gl3.built.helpers.visible = gl3Helpers;
+  gl3.renderer.render(gl3.scene, gl3.camera);
+}
+
 function start3d() {
+  load3d();
   if (!raf3d) raf3d = requestAnimationFrame(draw3d);
 }
 
@@ -1496,8 +1824,17 @@ function draw3d() {
   $('view3dNums').innerHTML = ready
     ? 'open ' + fmt(headOpen) + '<br>loft ' + fmt(headLoft) + '<br>lie ' + fmt(headLie) + '<br>' + (headModel().h > 0 ? '오른손' : '왼손') + ' 기준'
     : '';
+  const useGL = gl3State === 'ready';
+  cv.hidden = useGL && ready;
+  $('view3dGL').hidden = !(useGL && ready);
   if (!ready) { raf3d = requestAnimationFrame(draw3d); return; }
+  if (useGL) {
+    try { render3d(); } catch (e) { console.warn('three.js 그리기 실패 → 2D로', e); gl3State = 'failed'; }
+    raf3d = requestAnimationFrame(draw3d);
+    return;
+  }
 
+  // ---- 아래는 three.js를 못 쓸 때(WebGL 없음·불러오기 실패)의 단순 2D 그림 ----
   const M = headModel();
   // 카메라
   let pos, look = [0, 0, 0], upHint = M.up;
@@ -1818,7 +2155,11 @@ $('calRetryBtn').addEventListener('click', function() { calResultShown = false; 
 $('calCancelBtn').addEventListener('click', function() { sendControl(2); });
 $('calCloseBtn').addEventListener('click', function() { calResultShown = true; renderCal(); });
 document.querySelectorAll('[data-view]').forEach(function(b) {
-  b.addEventListener('click', function() { view3d = b.dataset.view; });
+  b.addEventListener('click', function() {
+    if (b.dataset.view === 'helpers') { gl3Helpers = !gl3Helpers; return; }
+    view3d = b.dataset.view;
+    gl3Orbit = null;   // 프리셋으로 되돌림
+  });
 });
 
 $('clearBtn').addEventListener('click', function() {
