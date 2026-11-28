@@ -119,10 +119,28 @@ function fakeBT(withHead) {
   // 스윙
   d.querySelector('[data-sim="pose-zero"]').click(); await sleep(1500);
   const n0 = d.querySelectorAll('#swingList .swing-item').length;
-  d.querySelector('[data-sim="swing"]').click(); await sleep(3000);
+  d.querySelector('[data-sim="wiggle"]').click(); await sleep(3000);
   const items = d.querySelectorAll('#swingList .swing-item');
   const rec = items[0] ? parseFloat(items[0].querySelector('.swing-angle').textContent) : NaN;
   check('스윙 1번 → 기록 추가 (0에서 출발, 약 3° 열린 채 끝)', items.length > n0 && rec > 2 && rec < 3.5, items[0] && items[0].textContent);
+  // 풀스윙 → 스윙 필름
+  d.querySelector('[data-mode="view3d"]').click(); await sleep(200);
+  d.querySelector('[data-sim="swing"]').click(); await sleep(2600);
+  const cells = d.querySelectorAll('#filmStrip .film-cell');
+  check('풀스윙 → 필름 8컷', vis(d, 'filmBox') && cells.length === 8, cells.length);
+  check('회전량으로 단계 구분 (자동)', txt(d, 'filmInfo').includes('회전량'), txt(d, 'filmInfo'));
+  const names = Array.from(cells).map(c => c.querySelector('.film-name').textContent);
+  check('컷 이름: 어드레스 … 톱 … 임팩트 … 피니시', names[0] === '어드레스' && names[3] === '톱' && names[5].startsWith('임팩트') && names[7] === '피니시', names.join(' / '));
+  const vals = Array.from(cells).map(c => parseFloat(c.querySelector('.film-val').textContent));
+  check('톱에서 열림(+), 임팩트 근처 작음, 피니시 닫힘(−)', vals[3] > 20 && Math.abs(vals[5]) < 12 && vals[7] < -30, vals.join(', '));
+  savePng(d, 'film_main.png');
+  cells[5].click(); await sleep(300);
+  check('임팩트 컷 누르면 3D가 그 자세로 멈춤', txt(d, 'view3dNums').includes('필름 임팩트'), txt(d, 'view3dNums').slice(0, 40));
+  d.getElementById('filmPlayBtn').click(); await sleep(400);
+  check('슬로 재생 표시', txt(d, 'view3dNums').includes('재생'), txt(d, 'view3dNums').slice(0, 30));
+  d.getElementById('filmLiveBtn').click(); await sleep(200);
+  d.querySelector('[data-mode="monitor"]').click(); await sleep(100);
+  d.querySelector('[data-sim="pose-zero"]').click(); await sleep(1500);
   // 영점(어드레스 다시)
   d.getElementById('zeroBtn').click(); await sleep(1200);
   check('영점 → 어드레스 다시 잡고 0°', txt(d, 'heroValue') === '0.0°' || txt(d, 'heroValue') === '-0.0°', txt(d, 'heroValue'));

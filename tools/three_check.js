@@ -6,7 +6,10 @@ const [htmlPath, threePath] = process.argv.slice(2);
 const T = require(require('path').resolve(threePath));
 const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e)));
 const dom = new JSDOM(fs.readFileSync(htmlPath, 'utf8'), { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
-  beforeParse(w) { w.THREE = T; w.HTMLCanvasElement.prototype.getContext = function () { return { createLinearGradient() { return { addColorStop() {} }; }, fillRect() {}, set fillStyle(v) {} }; }; } });
+  beforeParse(w) { w.THREE = T; w.HTMLCanvasElement.prototype.getContext = function () {   // 어떤 2D 호출이든 받아주는 가짜 (모양 검사에는 그림이 필요 없음)
+    const noop = function () { return { addColorStop() {} }; };
+    return new Proxy({}, { get: function () { return noop; }, set: function () { return true; } });
+  }; } });
 const w = dom.window;
 let fails = 0;
 const check = (n, c, x) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (x !== undefined ? ' → ' + x : '')); if (!c) fails++; };

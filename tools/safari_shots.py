@@ -12,18 +12,22 @@ try:
     d.get("http://127.0.0.1:8799/face_monitor.html?sim=1")
     time.sleep(1.0)
     js = d.execute_script
-    d.find_element(By.ID, "connectBtn").click(); time.sleep(0.5)
+    def click(el): js("arguments[0].click();", el)   # 사파리 자동화에서 일반 클릭이 막힐 때가 있어 JS로
+    click(d.find_element(By.ID, "connectBtn")); time.sleep(0.5)
     js("simCal(CAL_DONE, 0, 3.2, 28.0); calResultShown = true; renderCal();"); time.sleep(0.8)
-    d.find_element(By.CSS_SELECTOR, '[data-mode="view3d"]').click()
+    click(d.find_element(By.CSS_SELECTOR, '[data-mode="view3d"]'))
     for _ in range(50):
         st = js("return gl3State;")
         if st in ("ready", "failed"): break
+        time.sleep(0.2)
+    for _ in range(50):
+        if js("return headReady();"): break
         time.sleep(0.2)
     print("gl3State:", st, "| headReady:", js("return headReady();"))
     def pose(o, l, li):
         js(f"simGoal = {{open:{o}, loft:{l}, lie:{li}}};"); time.sleep(1.6)
     def view(v):
-        d.find_element(By.CSS_SELECTOR, f'[data-view="{v}"]').click(); time.sleep(0.5)
+        click(d.find_element(By.CSS_SELECTOR, f'[data-view="{v}"]')); time.sleep(0.5)
     def shot(name):
         el = d.find_element(By.CSS_SELECTOR, ".view3d-wrap")
         el.screenshot(os.path.join(out, f"{pre}_{name}.png"))
@@ -35,6 +39,14 @@ try:
     pose(0, 0, 0); view("golfer")
     js("gl3Orbit = {theta: Math.atan2(0.7, -gl3.faceSign), phi: 0.3, r: 2.6};"); time.sleep(0.5); shot("beauty_back")
     js("gl3Orbit = {theta: Math.atan2(-0.7, gl3.faceSign), phi: 0.25, r: 2.8};"); time.sleep(0.5); shot("beauty_face")
+    # 풀스윙 → 스윙 필름
+    js("gl3Orbit = null;"); view("golfer")
+    click(d.find_element(By.CSS_SELECTOR, '[data-sim="swing"]')); time.sleep(3.0)
+    d.find_element(By.ID, "filmBox").screenshot(os.path.join(out, f"{pre}_film.png"))
+    cells = d.find_elements(By.CSS_SELECTOR, "#filmStrip .film-cell")
+    if len(cells) > 5:
+        click(cells[5]); time.sleep(0.6); shot("film_impact_selected")
+    d.save_screenshot(os.path.join(out, f"{pre}_page.png"))
     print("errors:", js("return window.__errs || null;"))
 finally:
     d.quit()

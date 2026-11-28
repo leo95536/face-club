@@ -417,6 +417,24 @@
     color: #fcc419; font-weight: 700; text-align: center; padding: 20px;
   }
   .view3d-legend { font-size: 0.75em; color: #777; margin-top: 8px; line-height: 1.5; }
+  .film-box { margin-top: 12px; }
+  .film-info { font-size: 0.75em; color: #888; margin-bottom: 6px; }
+  .film-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  }
+  .film-cell {
+    flex: 0 0 auto; width: 132px; background: #16213e; border-radius: 8px;
+    padding: 4px; text-align: center; cursor: pointer; scroll-snap-align: start;
+    border: 2px solid transparent;
+  }
+  .film-cell.impact { border-color: #fcc419; }
+  .film-cell.sel { border-color: #4dabf7; }
+  .film-cv { display: block; width: 124px; height: 96px; border-radius: 6px; background: #0f1629; }
+  .film-name { font-size: 0.75em; color: #ccc; margin-top: 3px; white-space: nowrap; }
+  .film-val { font-size: 1.05em; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .film-t { font-size: 0.7em; color: #666; }
+  .film-note { font-size: 0.7em; color: #666; margin-top: 4px; line-height: 1.4; }
   .sim-bar {
     display: flex; flex-wrap: wrap; gap: 6px;
     background: #3b2f00; border-radius: 10px; padding: 8px; margin-bottom: 8px;
@@ -458,7 +476,8 @@
   <button data-sim="pose-lie">lie +10°</button>
   <button data-sim="pose-zero">0°</button>
   <button data-sim="wave">흔들기</button>
-  <button data-sim="swing">스윙 1번</button>
+  <button data-sim="swing">풀스윙</button>
+  <button data-sim="wiggle">흔들어 멈춤</button>
   <button data-sim="fail">보정 실패</button>
 </div>
 
@@ -609,6 +628,18 @@
     <button class="btn" data-view="top">위</button>
     <button class="btn" data-view="front">정면</button>
     <button class="btn" data-view="helpers">보조선</button>
+  </div>
+  <div class="film-box" id="filmBox" hidden>
+    <div class="section-header">
+      <h2>스윙 필름</h2>
+      <div>
+        <button class="small-btn" id="filmPlayBtn">▶ 슬로 재생</button>
+        <button class="small-btn" id="filmLiveBtn" hidden>실시간</button>
+      </div>
+    </div>
+    <div class="film-info" id="filmInfo"></div>
+    <div class="film-strip" id="filmStrip"></div>
+    <div class="film-note">컷을 누르면 위 3D가 그 자세로 멈춥니다. 숫자 = 그 순간 open (어드레스 기준). 20Hz 기록이라 다운스윙·임팩트는 거칠고, 임팩트는 회전이 가장 빠른 순간으로 추정합니다.</div>
   </div>
   <div class="view3d-legend">
     그림을 손가락으로 끌면 시점이 돌아간다 (시점 버튼을 누르면 처음 위치로).<br>
@@ -858,6 +889,7 @@ function setState(val) {
     renderSwings();
   }
 
+  filmOnState(started, ended);
   if (mode === 'reference') refOnState(val);
 
   if (mode === 'practice') {
@@ -1271,7 +1303,7 @@ function setMode(m) {
   $('panel-reference').hidden = m !== 'reference';
   $('panel-practice').hidden  = m !== 'practice';
   $('panel-view3d').hidden    = m !== 'view3d';
-  if (m === 'view3d') start3d();
+  if (m === 'view3d') { start3d(); renderFilm(); }
   if (m === 'reference') {
     if (refPhase === 'done') refPhase = 'idle';
     renderReference();
@@ -1358,6 +1390,7 @@ function onHeadAngles(dv) {
     updateHero(headOpen);
     $('heroSub').textContent = '로프트 ' + fmt(headLoft) + ' · 라이 ' + fmt(headLie);
     if (currentState === STATE_STILL) addressOpen = headOpen;   // 스윙 기록용 (직전 정지 값)
+    filmOnSample();
   }
 }
 
@@ -1503,30 +1536,40 @@ function load3d() {
   const s = document.createElement('script');
   s.src = THREE_SRC;
   s.onload = function() {
-    try { init3d(); gl3State = 'ready'; }
+    try { init3d(); gl3State = 'ready'; renderFilm(); }
     catch (e) { console.warn('three.js 초기화 실패 → 2D로', e); gl3State = 'failed'; }
   };
   s.onerror = function() { console.warn('three.js 불러오기 실패 → 2D로'); gl3State = 'failed'; };
   document.head.appendChild(s);
 }
 
-// 금속 반사용 주변 환경 (하늘·지평선·바닥 그라데이션 + 소프트박스 몇 개)
+// 금속 반사용 주변 환경: 제품 사진 스튜디오처럼 어두운 배경 + 큰 흰 조명판 (크롬의 흑백 대비)
 function makeEnvTexture(T, renderer) {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.00, '#c9d6e8');
-  grad.addColorStop(0.40, '#8796ad');
-  grad.addColorStop(0.49, '#c4cad3');
-  grad.addColorStop(0.56, '#4a5262');
-  grad.addColorStop(1.00, '#2a2f3a');
+  grad.addColorStop(0.00, '#b9c2cd');
+  grad.addColorStop(0.44, '#6f7884');
+  grad.addColorStop(0.50, '#e6e9ed');      // 밝은 지평선
+  grad.addColorStop(0.55, '#5b626d');      // 바닥 쪽도 너무 어둡지 않게 (위에서 볼 때 크롬이 검게 안 보이게)
+  grad.addColorStop(1.00, '#3a3f47');
   g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
-  g.fillStyle = 'rgba(255,255,255,0.9)';      // 소프트박스 (금속 하이라이트)
-  g.fillRect(120, 90, 160, 60);
-  g.fillRect(620, 70, 220, 40);
-  g.fillStyle = 'rgba(255,240,220,0.5)';
-  g.fillRect(430, 160, 70, 100);
+  function box(x, y, w, h, a) {           // 가장자리가 부드러운 조명판
+    const r = g.createLinearGradient(x, 0, x + w, 0);
+    r.addColorStop(0, 'rgba(255,255,255,0)');
+    r.addColorStop(0.15, 'rgba(255,255,255,' + a + ')');
+    r.addColorStop(0.85, 'rgba(255,255,255,' + a + ')');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(x, y, w, h);
+  }
+  box(380, 10, 320, 140, 1.0);     // 위 큰 조명
+  box(80, 100, 130, 300, 1.0);     // 왼쪽 세로 조명
+  box(750, 120, 110, 260, 0.9);    // 오른쪽 세로 조명
+  box(470, 290, 300, 60, 0.5);     // 바닥 반사판
+  g.fillStyle = 'rgba(10,12,16,0.85)';   // 크롬에 검은 줄이 비치게 하는 어두운 판
+  g.fillRect(250, 150, 60, 200);
+  g.fillRect(900, 120, 50, 240);
   const tex = new T.CanvasTexture(c);
   tex.mapping = T.EquirectangularReflectionMapping;
   tex.encoding = T.sRGBEncoding;
@@ -1536,48 +1579,87 @@ function makeEnvTexture(T, renderer) {
   return env;
 }
 
-// 페이스 그루브·밀링 무늬 (페이스 판에 붙이는 텍스처). 범위: 모델 x −0.55~0.55, y 0~0.7
-function makeFaceTexture(T) {
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 640;
+// 페이스: 색(그루브·밀링) + 거칠기 맵(가운데 무광 타격 구역, 둘레 거울). 범위: 모델 x −0.55~0.55, y 0~0.75
+const FACE_TEX = { x0: -0.55, w: 1.1, h: 0.75 };
+function makeFaceTextures(T) {
+  const W = 1024, H = 700;
+  const px = function(x) { return (x - FACE_TEX.x0) / FACE_TEX.w * W; };
+  const py = function(y) { return H - y / FACE_TEX.h * H; };
+  const zone = { x0: -0.27, x1: 0.33, y0: 0.07, y1: 0.47, r: 0.06 };   // 타격 구역 (토우 쪽은 비움)
+  function zonePath(g) {
+    const x0 = px(zone.x0), x1 = px(zone.x1), y0 = py(zone.y1), y1 = py(zone.y0), r = zone.r / FACE_TEX.w * W;
+    g.beginPath();
+    g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.quadraticCurveTo(x1, y0, x1, y0 + r);
+    g.lineTo(x1, y1 - r); g.quadraticCurveTo(x1, y1, x1 - r, y1);
+    g.lineTo(x0 + r, y1); g.quadraticCurveTo(x0, y1, x0, y1 - r);
+    g.lineTo(x0, y0 + r); g.quadraticCurveTo(x0, y0, x0 + r, y0); g.closePath();
+  }
+  // 색
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#b9bec6'; g.fillRect(0, 0, 1024, 640);
-  for (let y = 0; y < 640; y += 2) {                 // 가는 밀링 결
-    g.fillStyle = 'rgba(255,255,255,' + (0.03 + 0.05 * Math.random()) + ')';
-    g.fillRect(0, y, 1024, 1);
+  g.fillStyle = '#e9ecf0'; g.fillRect(0, 0, W, H);               // 거울 테두리 (색은 밝게, 반사가 대부분)
+  g.save(); zonePath(g); g.clip();
+  g.fillStyle = '#c3c8cf'; g.fillRect(0, 0, W, H);               // 샌드블라스트 구역
+  for (let i = 0; i < 9000; i++) {                               // 블라스트 입자
+    g.fillStyle = 'rgba(255,255,255,' + (0.05 + 0.08 * Math.random()) + ')';
+    g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
   }
-  const px = function(x) { return (x + 0.55) / 1.1 * 1024; };
-  const py = function(y) { return 640 - y / 0.7 * 640; };
-  g.fillStyle = 'rgba(30,34,40,0.85)';
-  for (let i = 0; i < 12; i++) {                      // 그루브 12줄 (가운데 타격 구역만)
-    const y = 0.075 + i * 0.03;
-    const x0 = -0.30 + i * 0.006, x1 = 0.33 - i * 0.004;
-    g.fillRect(px(x0), py(y) - 4, px(x1) - px(x0), 7);
+  for (let i = 0; i < 16; i++) {                                 // 그루브 16줄
+    const y = 0.085 + i * 0.0245;
+    g.fillStyle = 'rgba(24,27,33,0.92)';
+    g.fillRect(px(zone.x0 + 0.015), py(y) - 2.5, px(zone.x1 - 0.015) - px(zone.x0 + 0.015), 5);
+    g.fillStyle = 'rgba(255,255,255,0.35)';                      // 홈 아래 모서리 빛
+    g.fillRect(px(zone.x0 + 0.015), py(y) + 2.5, px(zone.x1 - 0.015) - px(zone.x0 + 0.015), 1);
   }
-  const tex = new T.CanvasTexture(c);
-  tex.encoding = T.sRGBEncoding;
-  tex.anisotropy = 4;
-  tex.repeat.set(1 / 1.1, 1 / 0.7);                   // ShapeGeometry UV = 모델 x, y
-  tex.offset.set(0.55 / 1.1, 0);
-  return tex;
+  g.restore();
+  // 거칠기
+  const rc = document.createElement('canvas'); rc.width = W; rc.height = H;
+  const rg = rc.getContext('2d');
+  rg.fillStyle = 'rgb(70,70,70)'; rg.fillRect(0, 0, W, H);        // 거울 ≈ 0.27 (너무 거울이면 위에서 볼 때 검게 비침)
+  rg.save(); zonePath(rg); rg.clip();
+  rg.fillStyle = 'rgb(150,150,150)'; rg.fillRect(0, 0, W, H);     // 무광 ≈ 0.6
+  rg.restore();
+  function wrap(cv, srgb) {
+    const t = new T.CanvasTexture(cv);
+    if (srgb) t.encoding = T.sRGBEncoding;
+    t.anisotropy = 8;
+    t.repeat.set(1 / FACE_TEX.w, 1 / FACE_TEX.h);                // ShapeGeometry UV = 모델 x, y
+    t.offset.set(-FACE_TEX.x0 / FACE_TEX.w, 0);
+    return t;
+  }
+  return { map: wrap(c, true), roughnessMap: wrap(rc, false) };
 }
 
-// 아이언 헤드 옆모습 (모델 x: 힐 −0.5 ~ 토우 +0.5, y: 솔 0 ~ 토우 위 약 0.62)
-function ironOutline(T, inset) {
+// 헤드 옆모습 (모델 x: 힐 −0.5 ~ 토우 +0.5, y: 솔 0 ~ 토우 위 약 0.64).
+// 높고 둥근 사각 토우, 곧게 내려가는 톱라인, 오목한 넥으로 호젤(샤프트 축 sh 방향)에 이어진다
+const HOSEL_BASE = { x: -0.44, y: 0.26 };
+function ironOutline(T, sh, inset, neckLen) {
   const k = inset || 0;
+  const ax = sh.x, ay = sh.y;                    // 호젤 축 (모델 xy, 단위)
+  const px = ay, py = -ax;                       // 축에 수직, 토우·아래 쪽
+  const hr = 0.07;                               // 넥 반지름 (호젤보다 조금 가늘게)
+  const up = neckLen === undefined ? 0.12 : neckLen;   // 넥이 호젤을 따라 올라가는 길이 (나머지는 둥근 호젤)
+  const nTop = { x: HOSEL_BASE.x + ax * up + px * hr, y: HOSEL_BASE.y + ay * up + py * hr };   // 토우 쪽 넥 끝
+  const nBack = { x: HOSEL_BASE.x + ax * up - px * hr, y: HOSEL_BASE.y + ay * up - py * hr };  // 힐 쪽 넥 끝
   const s = new T.Shape();
-  s.moveTo(-0.44 + k, 0.035 + k);                                   // 힐 아래
-  s.bezierCurveTo(-0.10, -0.005 + k, 0.22, -0.005 + k, 0.38 - k, 0.03 + k);   // 리딩 엣지(솔)
-  s.bezierCurveTo(0.52 - k, 0.07 + k, 0.55 - k, 0.36, 0.47 - k, 0.54 - k);    // 둥근 토우
-  s.bezierCurveTo(0.43 - k, 0.61 - k, 0.35 - k, 0.625 - k, 0.27, 0.615 - k);  // 토우 위
-  s.lineTo(-0.36 + k, 0.43 - k);                                    // 톱라인 (힐 쪽으로 낮아짐)
-  s.bezierCurveTo(-0.43 + k, 0.41 - k, -0.47 + k, 0.36, -0.47 + k, 0.30);    // 힐 위 → 호젤 목
-  s.bezierCurveTo(-0.48 + k, 0.18, -0.475 + k, 0.07 + k, -0.44 + k, 0.035 + k);
+  s.moveTo(-0.40 + k, 0.03 + k);                                               // 힐 아래
+  s.bezierCurveTo(-0.15, 0.0 + k, 0.20, 0.0 + k, 0.36 - k, 0.025 + k);        // 리딩 엣지 (솔)
+  s.bezierCurveTo(0.47 - k, 0.04 + k, 0.53 - k, 0.12, 0.535 - k, 0.30);       // 토우 아래 둥근 모서리
+  s.bezierCurveTo(0.54 - k, 0.50, 0.51 - k, 0.62 - k, 0.40, 0.645 - k);       // 높은 토우 → 토우 위 모서리
+  s.bezierCurveTo(0.33, 0.655 - k, 0.25, 0.64 - k, 0.18, 0.62 - k);
+  s.lineTo(-0.24 + k, 0.47 - k);                                               // 톱라인 (곧게 힐로)
+  if (up <= 0) {                                                               // 넥 없음: 힐을 매끈하게 마감
+    s.bezierCurveTo(-0.33 + k, 0.445 - k, -0.47 + k, 0.40 - k, -0.475 + k, 0.27);
+    s.bezierCurveTo(-0.48 + k, 0.14, -0.47 + k, 0.06 + k, -0.40 + k, 0.03 + k);
+    return s;
+  }
+  s.bezierCurveTo(-0.30 + k, 0.45 - k, -0.33 + k, 0.44, nTop.x + k, nTop.y);  // 오목한 넥으로
+  s.lineTo(nBack.x, nBack.y);                                                  // 넥 위 (호젤에 묻힘)
+  s.bezierCurveTo(-0.53, 0.30, -0.50, 0.08, -0.40 + k, 0.03 + k);             // 힐 뒤쪽 → 힐 아래
   return s;
 }
 
-// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다 (z' = z − tan(loft)·y).
-// 행렬로 적용해야 법선도 같이 변환된다 (법선을 다시 계산하면 면이 각져 보임)
+// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다 (z' = z − tan(loft)·y). 행렬로 적용해야 법선도 같이 변환된다
 function shearLoft(geo, loftDeg) {
   const t = Math.tan(loftDeg * Math.PI / 180);
   geo.applyMatrix4(new window.THREE.Matrix4().set(
@@ -1587,31 +1669,41 @@ function shearLoft(geo, loftDeg) {
     0, 0, 0, 1));
 }
 
-// 캐비티(뒷면 오목한 곳) 모양: 솔 쪽 무게 바 위에서 토우·톱라인을 따라감
-function cavityShape(T) {
-  const h = new T.Path();
-  h.moveTo(-0.33, 0.175);
-  h.lineTo(0.34, 0.195);
-  h.bezierCurveTo(0.42, 0.20, 0.45, 0.30, 0.42, 0.44);
-  h.bezierCurveTo(0.40, 0.52, 0.34, 0.55, 0.26, 0.545);
-  h.lineTo(-0.30, 0.375);
-  h.bezierCurveTo(-0.35, 0.36, -0.37, 0.32, -0.37, 0.27);
-  h.bezierCurveTo(-0.37, 0.21, -0.36, 0.18, -0.33, 0.175);
-  return h;
+function roundedPoly(T, pts, r, PathClass) {    // 꼭짓점을 둥글린 다각형
+  const p = new (PathClass || T.Shape)();
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n];
+    const d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const rr = Math.min(r, d1 / 2, d2 / 2);
+    const p1 = [b[0] + (a[0] - b[0]) * rr / d1, b[1] + (a[1] - b[1]) * rr / d1];
+    const p2 = [b[0] + (c[0] - b[0]) * rr / d2, b[1] + (c[1] - b[1]) * rr / d2];
+    if (i === 0) p.moveTo(p1[0], p1[1]); else p.lineTo(p1[0], p1[1]);
+    p.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  p.closePath();
+  return p;
 }
+
+// 캐비티 바깥(크롬 테두리 안쪽 경계)과 한 단 들어간 안쪽 경계
+const CAVITY_OUT = [[-0.30, 0.15], [0.40, 0.17], [0.45, 0.46], [0.36, 0.565], [0.17, 0.545], [-0.22, 0.405], [-0.31, 0.33]];
+const CAVITY_IN  = [[-0.25, 0.17], [0.37, 0.19], [0.41, 0.44], [0.34, 0.525], [0.17, 0.505], [-0.19, 0.38], [-0.26, 0.31]];
 
 function buildIronModel(T, M) {
   const LOFT = 30;                     // 화면용 (7번 아이언 약 30~34°)
+  const tl = Math.tan(LOFT * Math.PI / 180);
   const group = new T.Group();
-  const steel = new T.MeshStandardMaterial({ color: 0xd4d8de, metalness: 1.0, roughness: 0.28 });
-  const satin = new T.MeshStandardMaterial({ color: 0xaab0b8, metalness: 1.0, roughness: 0.55 });
-  const faceMat = new T.MeshStandardMaterial({ map: makeFaceTexture(T), metalness: 0.8, roughness: 0.5, envMapIntensity: 0.7 });
-  const dark = new T.MeshStandardMaterial({ color: 0x15171b, metalness: 0.2, roughness: 0.6 });
-  const accent = new T.MeshStandardMaterial({ color: 0xff922b, metalness: 0.5, roughness: 0.35 });
-  const chrome = new T.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 1.0, roughness: 0.18 });
-  const bevel = { bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 4, curveSegments: 32 };
-  function extrude(shape, depth, z0, mat) {
-    const geo = new T.ExtrudeGeometry(shape, Object.assign({ depth: depth }, bevel));
+  const chrome = new T.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.1 });
+  const satin = new T.MeshStandardMaterial({ color: 0xd2d6dc, metalness: 1.0, roughness: 0.38 });
+  const brushed = new T.MeshStandardMaterial({ color: 0xb8bec6, metalness: 1.0, roughness: 0.3 });
+  const tex = makeFaceTextures(T);
+  const faceMat = new T.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.roughnessMap, metalness: 1.0, roughness: 1.0 });
+  const blackGloss = new T.MeshPhysicalMaterial({ color: 0x0c0d10, metalness: 0.4, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+  const ferrule = new T.MeshPhysicalMaterial({ color: 0x08090b, metalness: 0.1, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.1 });
+  const accent = new T.MeshStandardMaterial({ color: 0xff922b, metalness: 0.3, roughness: 0.35 });
+  const bevel = function(t, s, seg) { return { bevelEnabled: true, bevelThickness: t, bevelSize: s, bevelSegments: seg || 5, curveSegments: 48 }; };
+  function extrude(shape, depth, z0, mat, bv) {
+    const geo = new T.ExtrudeGeometry(shape, Object.assign({ depth: depth }, bv || bevel(0.012, 0.01)));
     geo.translate(0, 0, z0);
     shearLoft(geo, LOFT);
     const m = new T.Mesh(geo, mat);
@@ -1619,58 +1711,68 @@ function buildIronModel(T, M) {
     group.add(m);
     return m;
   }
-  // 1) 페이스 판 (얇은 블레이드): z −0.05 ~ 0
-  extrude(ironOutline(T), 0.05, -0.05, steel);
-  // 2) 캐비티 테두리: 바깥 윤곽 − 안쪽 윤곽, 뒤로 0.06
-  const rim = ironOutline(T);
-  rim.holes.push(cavityShape(T));
-  extrude(rim, 0.06, -0.11, satin);
-  // 3) 솔 쪽 무게 바(머슬): 아래 띠를 뒤로 두껍게
+  // 호젤 축 (모델 좌표). 넥 윤곽도 이 방향을 따른다
+  const sh = new T.Vector3(v3dot(M.shaftUp, M.edge), v3dot(M.shaftUp, M.up), v3dot(M.shaftUp, M.zf)).normalize();
+  const sh2 = new T.Vector2(sh.x, sh.y).normalize();
+
+  // 1) 몸통: 페이스 판 z −0.05 ~ 0
+  extrude(ironOutline(T, sh2), 0.05, -0.05, chrome, bevel(0.014, 0.012));
+  // 2) 크롬 테두리: 바깥 윤곽 − 캐비티, 뒤로 0.075
+  const rim = ironOutline(T, sh2, 0, 0);          // 두꺼운 층은 넥 없이 힐에서 끝냄
+  rim.holes.push(roundedPoly(T, CAVITY_OUT, 0.06, T.Path));
+  extrude(rim, 0.075, -0.125, chrome, bevel(0.018, 0.016, 6));
+  // 3) 한 단 들어간 새틴 단
+  const step = roundedPoly(T, CAVITY_OUT, 0.06);
+  step.holes.push(roundedPoly(T, CAVITY_IN, 0.05, T.Path));
+  extrude(step, 0.03, -0.08, satin, bevel(0.008, 0.006, 4));
+  // 4) 솔 쪽 무게 바 (뒤로 두껍게, 캐비티 아래와 겹침)
   const bar = new T.Shape();
-  bar.moveTo(-0.42, 0.04);
-  bar.bezierCurveTo(-0.10, 0.005, 0.22, 0.005, 0.37, 0.04);
-  bar.bezierCurveTo(0.45, 0.06, 0.48, 0.13, 0.465, 0.22);
-  bar.lineTo(-0.435, 0.20);                 // 캐비티 아래쪽과 겹치게 (틈 없음)
-  bar.lineTo(-0.42, 0.04);
-  extrude(bar, 0.15, -0.20, satin);     // 페이스 판 뒷면까지 이어서 틈이 없게
-  // 4) 캐비티 배지 (뒷면 표시)
-  const badge = new T.Mesh(new T.CircleGeometry(0.07, 40), accent);
-  badge.scale.set(1.6, 0.7, 1);
-  badge.position.set(0.02, 0.30, -0.068 - Math.tan(LOFT * Math.PI / 180) * 0.30);   // 캐비티 바닥(페이스 판 뒷면) 바로 뒤
-  badge.rotation.set(Math.PI - LOFT * Math.PI / 180, 0, 0);      // 법선 (0, −sin, −cos): 뒤·아래 = 판 뒷면과 평행
-  group.add(badge);
-  // 5) 페이스 그루브 텍스처 판 (페이스 바로 앞)
-  const faceGeo = new T.ShapeGeometry(ironOutline(T, 0.012), 48);
-  faceGeo.translate(0, 0, 0.0125);
+  bar.moveTo(-0.39, 0.04);
+  bar.bezierCurveTo(-0.15, 0.012, 0.20, 0.012, 0.36, 0.035);
+  bar.bezierCurveTo(0.46, 0.05, 0.51, 0.12, 0.51, 0.22);
+  bar.lineTo(-0.40, 0.17);
+  bar.lineTo(-0.39, 0.04);
+  extrude(bar, 0.15, -0.20, chrome, bevel(0.022, 0.02, 6));
+  // 5) 비스듬한 새틴 띠 (캐비티 위쪽, 힐 낮고 토우 높게)
+  extrude(roundedPoly(T, [[-0.17, 0.30], [0.36, 0.40], [0.37, 0.47], [-0.19, 0.36]], 0.03), 0.028, -0.085, brushed, bevel(0.006, 0.005, 3));
+  // 6) 검은 유광 쐐기 인서트 (토우 쪽이 넓고 힐 쪽으로 뾰족, 글자 없음)
+  extrude(roundedPoly(T, [[-0.20, 0.19], [0.36, 0.205], [0.37, 0.37], [-0.21, 0.255]], 0.035), 0.03, -0.085, blackGloss, bevel(0.006, 0.006, 3));
+  // 7) 작은 주황 표시 (뒷면임을 알아보게, 인서트 토우 쪽)
+  const dot = new T.Mesh(new T.CircleGeometry(0.018, 24), accent);
+  dot.position.set(0.31, 0.29, -0.124 - tl * 0.29);
+  dot.rotation.set(Math.PI - LOFT * Math.PI / 180, 0, 0);
+  group.add(dot);
+  // 8) 페이스 (그루브·거칠기 맵), 몸통 앞면 바로 앞
+  const faceGeo = new T.ShapeGeometry(ironOutline(T, sh2, 0.013), 64);
+  faceGeo.translate(0, 0, 0.0145);
   shearLoft(faceGeo, LOFT);
   const facePlate = new T.Mesh(faceGeo, faceMat);
   facePlate.receiveShadow = true;
   group.add(facePlate);
 
-  // 6) 호젤·페럴·샤프트: 실제 샤프트 축(s) 방향 (모델 좌표로 바꿔서)
-  const sh = new T.Vector3(v3dot(M.shaftUp, M.edge), v3dot(M.shaftUp, M.up), v3dot(M.shaftUp, M.zf)).normalize();
-  const base = new T.Vector3(-0.47, 0.28, -0.03 - Math.tan(LOFT * Math.PI / 180) * 0.28);
-  function along(len, rTop, rBot, mat, start) {
-    const geo = new T.CylinderGeometry(rTop, rBot, len, 32, 1);
-    geo.translate(0, len / 2, 0);
+  // 9) 호젤(회전체, 아래가 넓고 위로 좁아짐) · 페럴 · 샤프트: 실제 샤프트 축 방향
+  const base = new T.Vector3(HOSEL_BASE.x, HOSEL_BASE.y, -0.025 - tl * HOSEL_BASE.y);
+  function lathe(profile, mat, start) {
+    const geo = new T.LatheGeometry(profile.map(function(p) { return new T.Vector2(p[0], p[1]); }), 48);
     const m = new T.Mesh(geo, mat);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), sh);
     m.position.copy(start);
     m.castShadow = true;
     group.add(m);
-    return start.clone().addScaledVector(sh, len);
+    return start.clone().addScaledVector(sh, profile[profile.length - 1][1]);
   }
-  const hoselTop = along(0.42, 0.05, 0.075, steel, base.clone().addScaledVector(sh, -0.12));
-  const ferruleTop = along(0.09, 0.034, 0.05, dark, hoselTop);
-  along(3.4, 0.03, 0.034, chrome, ferruleTop);
+  // 밑동은 넓게 퍼져 헤드에 묻히고, 위로 갈수록 가늘어짐 (사진의 긴 호젤)
+  const hoselTop = lathe([[0.0, -0.16], [0.07, -0.16], [0.105, -0.06], [0.092, 0.06], [0.078, 0.22], [0.066, 0.46], [0.058, 0.66], [0.0, 0.66]], chrome, base);
+  const ferruleTop = lathe([[0.0, 0.0], [0.058, 0.0], [0.054, 0.06], [0.044, 0.20], [0.0, 0.20]], ferrule, hoselTop);
+  lathe([[0.0, 0.0], [0.034, 0.0], [0.033, 1.2], [0.031, 3.2], [0.0, 3.2]], chrome, ferruleTop);
 
   // 보조 표시 (모델과 함께 회전): 토우 점, 페이스 방향 화살표
   const helpers = new T.Group();
-  const toeDot = new T.Mesh(new T.SphereGeometry(0.028, 20, 12), new T.MeshBasicMaterial({ color: 0xfcc419, toneMapped: false }));
-  toeDot.position.set(0.545, 0.33, -0.05 - Math.tan(LOFT * Math.PI / 180) * 0.33);
+  const toeDot = new T.Mesh(new T.SphereGeometry(0.026, 20, 12), new T.MeshBasicMaterial({ color: 0xfcc419, toneMapped: false }));
+  toeDot.position.set(0.575, 0.34, -0.05 - tl * 0.34);
   helpers.add(toeDot);
   const fa = meshArrow(T, new T.Vector3(0, 0, 1), 1.25, 0x4dabf7);
-  fa.position.set(0.0, 0.28, 0.02 - Math.tan(LOFT * Math.PI / 180) * 0.28);
+  fa.position.set(0.03, 0.27, 0.03 - tl * 0.27);
   helpers.add(fa);
   group.add(helpers);
   return { group: group, helpers: helpers };
@@ -1799,6 +1901,16 @@ function presetOrbit(view, fs) {
   return { theta: Math.atan2(d[0], d[2]), phi: Math.atan2(d[1], h), r: r };
 }
 
+function placeCamera(o) {
+  const look = new gl3.T.Vector3(0, 0.3, 0);
+  gl3.camera.position.set(
+    look.x + o.r * Math.cos(o.phi) * Math.sin(o.theta),
+    look.y + o.r * Math.sin(o.phi),
+    look.z + o.r * Math.cos(o.phi) * Math.cos(o.theta));
+  gl3.camera.up.set(0, 1, 0);
+  gl3.camera.lookAt(look);
+}
+
 function render3d() {
   const T = gl3.T;
   const M = headModel();
@@ -1814,16 +1926,10 @@ function render3d() {
     gl3.camera.updateProjectionMatrix();
   }
   // headQ = (w, x, y, z) → three는 (x, y, z, w)
-  gl3.pivot.quaternion.set(headQ[1], headQ[2], headQ[3], headQ[0]);
+  const qs = shownPose().q;
+  gl3.pivot.quaternion.set(qs[1], qs[2], qs[3], qs[0]);
 
-  const o = gl3Orbit;
-  const look = new T.Vector3(0, 0.3, 0);
-  gl3.camera.position.set(
-    look.x + o.r * Math.cos(o.phi) * Math.sin(o.theta),
-    look.y + o.r * Math.sin(o.phi),
-    look.z + o.r * Math.cos(o.phi) * Math.cos(o.theta));
-  gl3.camera.up.set(0, 1, 0);
-  gl3.camera.lookAt(look);
+  placeCamera(gl3Orbit);
 
   gl3.grid.visible = gl3Helpers;
   gl3.targetArrow.visible = gl3Helpers;
@@ -1852,10 +1958,13 @@ function draw3d() {
   ctx.fillRect(0, 0, W, H);
 
   const ready = headReady();
+  const shown = shownPose();
+  const qShow = shown.q;
   $('view3dMsg').hidden = ready;
   $('view3dMsg').textContent = !isConnected ? '연결하세요' : (calState === CAL_DONE ? '어드레스에서 멈추세요' : '보정 후에 표시됩니다');
   $('view3dNums').innerHTML = ready
-    ? 'open ' + fmt(headOpen) + '<br>loft ' + fmt(headLoft) + '<br>lie ' + fmt(headLie) + '<br>' + (headModel().h > 0 ? '오른손' : '왼손') + ' 기준'
+    ? (shown.label ? '<b>' + shown.label + '</b><br>' : '') +
+      'open ' + fmt(shown.open) + '<br>loft ' + fmt(shown.loft) + '<br>lie ' + fmt(shown.lie) + '<br>' + (headModel().h > 0 ? '오른손' : '왼손') + ' 기준'
     : '';
   const useGL = gl3State === 'ready';
   cv.hidden = useGL && ready;
@@ -1867,13 +1976,227 @@ function draw3d() {
     return;
   }
 
-  // ---- 아래는 three.js를 못 쓸 때(WebGL 없음·불러오기 실패)의 단순 2D 그림 ----
+  draw2DHead(ctx, W, H, qShow, view3d);
+  raf3d = requestAnimationFrame(draw3d);
+}
+
+// ---------- 스윙 필름 (화면만. 20Hz 헤드 자세를 모아 단계별 컷으로) ----------
+// 레오 결정(11/29): 펌웨어는 그대로, 화면에서 회전량으로 단계를 자동 구분.
+//   임팩트 = 회전이 가장 빠른 순간, 톱 = 그 전에 회전이 가장 느려지는 전환점,
+//   나머지는 누적 회전량 비율. 실패하면 시간 8등분으로 바꾸고 표시한다.
+//   20Hz라 빠른 구간(다운스윙·임팩트)은 거칠다. 정확한 임팩트는 v0.5.0(펌웨어)에서.
+const FILM_MIN_MS = 300, FILM_MIN_SAMPLES = 6, FILM_MIN_PEAK_DPS = 150;
+const HEAD_SAMPLE_MS = 50;   // 펌웨어 HEAD_SEND_MS (20Hz)
+let swingRec = null;      // 스윙 중 기록 [{t, q, open, loft, lie}]
+let lastFilm = null;      // { cuts:[{name, i, t, q, open, loft, lie}], auto, dur, n, peak, samples }
+let filmSel = -1;         // 선택한 컷 (−1 = 실시간)
+let filmPlay = null;      // 슬로 재생 { start }
+const FILM_SLOW = 4;      // 재생 배속 (1/4)
+
+function qconj4(q) { return [q[0], -q[1], -q[2], -q[3]]; }
+function qmul4(a, b) {
+  return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+          a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+          a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+          a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+}
+function qangleDeg(a, b) {   // 두 자세 사이 회전각
+  const d = qmul4(qconj4(a), b);
+  return 2 * Math.acos(Math.min(1, Math.abs(d[0]))) * 180 / Math.PI;
+}
+function qslerp4(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  let bb = b;
+  if (d < 0) { d = -d; bb = b.map(function(v) { return -v; }); }
+  if (d > 0.9995) {
+    const r = a.map(function(v, i) { return v + (bb[i] - v) * t; });
+    const n = Math.hypot(r[0], r[1], r[2], r[3]);
+    return r.map(function(v) { return v / n; });
+  }
+  const th = Math.acos(d), s = Math.sin(th);
+  const wa = Math.sin((1 - t) * th) / s, wb = Math.sin(t * th) / s;
+  return a.map(function(v, i) { return wa * v + wb * bb[i]; });
+}
+function snapPose(t) {
+  return { t: t, q: headQ.slice(), open: headOpen, loft: headLoft, lie: headLie };
+}
+
+function filmOnState(started, ended) {
+  if (started && headReady()) swingRec = [snapPose(performance.now())];   // 첫 장 = 직전 정지 자세(어드레스)
+  if (ended && swingRec) {
+    swingRec.push(snapPose(performance.now()));
+    const f = analyzeFilm(swingRec);
+    swingRec = null;
+    if (f) {
+      lastFilm = f;
+      filmSel = -1;
+      filmPlay = null;
+      renderFilm();
+    }
+  }
+}
+function filmOnSample() {
+  if (swingRec && currentState === STATE_MOVING) swingRec.push(snapPose(performance.now()));
+}
+
+// 회전량으로 단계 구분
+function analyzeFilm(sm) {
+  const n = sm.length;
+  const dur = sm[n - 1].t - sm[0].t;
+  if (n < FILM_MIN_SAMPLES || dur < FILM_MIN_MS) return null;
+  // 속도는 수신 시각이 아니라 펌웨어 전송 간격(50ms) 기준. 브라우저·BLE가 알림을 몰아서 주면
+  // 수신 간격이 1ms처럼 찍혀 속도가 튀기 때문. 3샘플 이동평균으로 한 번 더 고르게
+  const step = [0], cum = [0];
+  for (let i = 1; i < n; i++) {
+    const a = qangleDeg(sm[i - 1].q, sm[i].q);
+    step.push(a);
+    cum.push(cum[i - 1] + a);
+  }
+  const speed = step.map(function(_, i) {
+    const lo = Math.max(1, i - 1), hi = Math.min(n - 1, i + 1);
+    let sum = 0;
+    for (let k = lo; k <= hi; k++) sum += step[k];
+    return i === 0 ? 0 : sum / (hi - lo + 1) * (1000 / HEAD_SAMPLE_MS);
+  });
+  const peak = Math.max.apply(null, speed);
+  if (peak < FILM_MIN_PEAK_DPS) return null;   // 천천히 자세만 바꾼 것은 스윙이 아님
+  const names = ZONES.map(function(z) { return z.name; });
+  function idxAtCum(c) {                       // 누적 회전량이 c에 가장 가까운 샘플
+    let best = 0;
+    for (let i = 0; i < n; i++) if (Math.abs(cum[i] - c) < Math.abs(cum[best] - c)) best = i;
+    return best;
+  }
+  // 임팩트: 가장 빠른 순간 앞뒤 2샘플 중 어드레스 자세에 가장 가까운 샘플
+  // (20Hz에서 다운스윙 한 샘플이 수십 도라, 가장 빠른 샘플이 임팩트 직전일 수 있음. 임팩트 자세 ≈ 어드레스)
+  const iPeak = speed.indexOf(peak);
+  let iImp = iPeak;
+  for (let i = Math.max(1, iPeak - 2); i <= Math.min(n - 2, iPeak + 2); i++) {
+    if (qangleDeg(sm[0].q, sm[i].q) < qangleDeg(sm[0].q, sm[iImp].q)) iImp = i;
+  }
+  // 톱: 임팩트 전, 백스윙이 어느 정도 진행된 뒤 회전이 가장 느린 곳
+  let iTop = -1;
+  for (let i = 1; i < iImp; i++) {
+    if (cum[i] < 0.15 * cum[iImp]) continue;
+    if (iTop < 0 || speed[i] < speed[iTop]) iTop = i;
+  }
+  const auto = iTop > 0 && cum[iTop] >= 25 && speed[iTop] < 0.5 * peak && iImp - iTop >= 1;
+  let idx;
+  if (auto) {
+    idx = [0, idxAtCum(cum[iTop] / 3), idxAtCum(cum[iTop] * 2 / 3), iTop,
+           idxAtCum((cum[iTop] + cum[iImp]) / 2), iImp,
+           idxAtCum((cum[iImp] + cum[n - 1]) / 2), n - 1];
+    for (let k = 1; k < idx.length; k++) idx[k] = Math.max(idx[k], idx[k - 1]);   // 순서 유지
+  } else {
+    idx = [];
+    for (let k = 0; k < 8; k++) {
+      const tt = sm[0].t + dur * k / 7;
+      let best = 0;
+      for (let i = 0; i < n; i++) if (Math.abs(sm[i].t - tt) < Math.abs(sm[best].t - tt)) best = i;
+      idx.push(best);
+    }
+  }
+  const cuts = idx.map(function(i, k) {
+    const p = sm[i];
+    return { name: auto ? names[k] : (k + 1) + '/8', i: i, t: p.t - sm[0].t, q: p.q, open: p.open, loft: p.loft, lie: p.lie };
+  });
+  return { cuts: cuts, auto: auto, dur: dur, n: n, peak: peak, samples: sm, impactIdx: auto ? 5 : -1 };
+}
+
+// 지금 3D에 보여줄 자세: 슬로 재생 > 선택한 컷 > 실시간
+function shownPose() {
+  if (filmPlay && lastFilm) {
+    const sm = lastFilm.samples;
+    const el = (performance.now() - filmPlay.start) / FILM_SLOW;
+    const tt = sm[0].t + el;
+    if (tt >= sm[sm.length - 1].t) {
+      filmPlay = null;
+    } else {
+      let i = 0;
+      while (i < sm.length - 2 && sm[i + 1].t < tt) i++;
+      const a = sm[i], b = sm[i + 1];
+      const u = Math.min(1, Math.max(0, (tt - a.t) / Math.max(b.t - a.t, 1)));
+      const lerp = function(x, y) { return x + (y - x) * u; };
+      return { q: qslerp4(a.q, b.q, u), open: lerp(a.open, b.open), loft: lerp(a.loft, b.loft), lie: lerp(a.lie, b.lie),
+               label: '재생 1/' + FILM_SLOW + ' · ' + Math.round(el) + 'ms' };
+    }
+  }
+  if (filmSel >= 0 && lastFilm) {
+    const c = lastFilm.cuts[filmSel];
+    return { q: c.q, open: c.open, loft: c.loft, lie: c.lie, label: '필름 ' + c.name + ' (멈춤)' };
+  }
+  return { q: headQ, open: headOpen, loft: headLoft, lie: headLie, label: '' };
+}
+
+// 썸네일 한 장 그리기: three.js가 있으면 같은 렌더러로 그려서 복사, 없으면 2D
+function drawPoseThumb(cv, q, view) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = cv.clientWidth || 150, H = cv.clientHeight || 112;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext('2d');
+  if (gl3State === 'ready' && gl3) {
+    const T = gl3.T;
+    rebuild3d(headModel());
+    const saveOrbit = gl3Orbit;
+    const r = gl3.renderer;
+    const saveSize = r.getSize(new T.Vector2());
+    r.setSize(W, H, false);
+    gl3.camera.aspect = W / H; gl3.camera.updateProjectionMatrix();
+    gl3.pivot.quaternion.set(q[1], q[2], q[3], q[0]);
+    const o = presetOrbit(view, gl3.faceSign);
+    o.r *= 0.85;
+    placeCamera(o);
+    r.render(gl3.scene, gl3.camera);
+    ctx.drawImage(r.domElement, 0, 0, cv.width, cv.height);   // 같은 작업 안에서 복사해야 지워지기 전에 읽힌다
+    r.setSize(saveSize.x, saveSize.y, false);
+    gl3.camera.aspect = saveSize.x / Math.max(saveSize.y, 1); gl3.camera.updateProjectionMatrix();
+    gl3Orbit = saveOrbit;
+  } else {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw2DHead(ctx, W, H, q, view);
+  }
+}
+
+function renderFilm() {
+  const box = $('filmBox');
+  if (!lastFilm) { box.hidden = true; return; }
+  box.hidden = false;
+  const f = lastFilm;
+  $('filmInfo').textContent = (f.auto ? '회전량으로 단계 구분' : '단계 구분 실패 → 시간 8등분') +
+    ' · ' + Math.round(f.dur) + 'ms · ' + f.n + '장 · 최대 ' + Math.round(f.peak) + '°/s';
+  const strip = $('filmStrip');
+  strip.innerHTML = '';
+  f.cuts.forEach(function(c, k) {
+    const j = judgeFace(c.open);
+    const cell = document.createElement('div');
+    cell.className = 'film-cell' + (k === f.impactIdx ? ' impact' : '') + (k === filmSel ? ' sel' : '');
+    cell.innerHTML = '<canvas class="film-cv"></canvas>' +
+      '<div class="film-name">' + c.name + (k === f.impactIdx ? ' (추정)' : '') + '</div>' +
+      '<div class="film-val ' + j.colorClass + '">' + fmt(c.open) + '</div>' +
+      '<div class="film-t">' + Math.round(c.t) + 'ms</div>';
+    cell.addEventListener('click', function() {
+      filmPlay = null;
+      filmSel = filmSel === k ? -1 : k;
+      renderFilm();
+    });
+    strip.appendChild(cell);
+  });
+  if (mode === 'view3d') {
+    const cvs = strip.querySelectorAll('canvas');
+    f.cuts.forEach(function(c, k) { drawPoseThumb(cvs[k], c.q, view3d); });
+  }
+  $('filmLiveBtn').hidden = filmSel < 0 && !filmPlay;
+}
+
+// three.js를 못 쓸 때(WebGL 없음·불러오기 실패)의 단순 2D 그림. 필름 썸네일에도 쓴다
+function draw2DHead(ctx, W, H, q, view) {
+  ctx.fillStyle = '#0f1629';
+  ctx.fillRect(0, 0, W, H);
   const M = headModel();
   // 카메라
   let pos, look = [0, 0, 0], upHint = M.up;
-  if (view3d === 'top') {
+  if (view === 'top') {
     pos = v3scale(M.up, 6); upHint = M.edge;
-  } else if (view3d === 'front') {
+  } else if (view === 'front') {
     pos = v3add(v3scale(M.target, 5), v3scale(M.up, 1.2));
   } else {
     // 골퍼 눈: 힐 쪽 위에서 약 68° 내려다봄 (샤프트 62°보다 가팔라야 샤프트가 손 쪽=화면 아래로 보임)
@@ -1928,7 +2251,7 @@ function draw3d() {
 
   // 헤드 모델 (어드레스 때 좌표) → 현재 자세로 회전
   const Wd = 1.0, Ht = 0.5, Th = 0.18;
-  const R = function(p) { return qrotate(headQ, p); };
+  const R = function(p) { return qrotate(q, p); };
   const e = M.edge, u = M.up, o = M.faceOut;
   function pt(x, y, zb) { return v3add(v3add(v3scale(e, x), v3scale(u, y)), v3scale(o, zb)); }
   // 6면 상자: 앞(페이스) fr0~3, 뒤 bk0~3. 0=힐 아래, 1=토우 아래, 2=토우 위, 3=힐 위
@@ -1964,7 +2287,6 @@ function draw3d() {
   // 페이스가 보는 방향
   arrow(center, v3add(center, v3scale(nowOut, 1.3)), '#4dabf7');
 
-  raf3d = requestAnimationFrame(draw3d);
 }
 
 // ---------- 시뮬레이션 모드 (?sim=1): 보드 없이 화면 확인 ----------
@@ -1972,6 +2294,19 @@ const simMode = new URLSearchParams(location.search).get('sim') === '1';
 let simTimer = null, simT = 0, simCalTimers = [];
 let simPose = { open: 0, loft: 0, lie: 0 }, simGoal = { open: 0, loft: 0, lie: 0 };
 let simWave = false, simSwingUntil = 0, simMoving = false, simZ = 0;
+let simSwing = null;   // 가짜 풀스윙 { start }
+// 가짜 풀스윙 (오른손 기준): 스윙면 회전 = −l축(백스윙) → 톱 −200° → 임팩트 0° → 피니시 +210°
+// 백스윙은 부드럽게, 다운스윙은 점점 빨라져 임팩트에서 최고 속도, 팔로스루는 감속
+const SIM_SWING = { back: 0.85, down: 0.27, follow: 0.43 };
+function simSwingPose(t) {
+  const ease = function(u) { return 0.5 - 0.5 * Math.cos(Math.PI * u); };
+  const B = SIM_SWING.back, D = SIM_SWING.down, F = SIM_SWING.follow;
+  if (t < B) { const u = ease(t / B); return { open: 30 * u, loft: -200 * u, lie: 6 * Math.sin(Math.PI * t / B) }; }
+  if (t < B + D) { const u = (t - B) / D; return { open: 30 - 27 * u * u, loft: -200 * (1 - u * u), lie: -4 * Math.sin(Math.PI * u) }; }
+  const u = Math.min(1, (t - B - D) / F);
+  const v = 1 - (1 - u) * (1 - u);
+  return { open: 3 - 48 * v, loft: 210 * v, lie: 5 * Math.sin(Math.PI * u) };
+}
 // 오른손 7번 아이언 어드레스 중력 (헤드 좌표): s·g = sin62°, l·g = −cos62°, n·g = 0
 const SIM_G = [Math.sin(62 * Math.PI / 180), -Math.cos(62 * Math.PI / 180), 0];
 
@@ -2010,6 +2345,22 @@ function simTick() {
   const now = performance.now();
   let goal = simGoal;
   if (simWave) goal = { open: 12 * Math.sin(simT * 1.2), loft: 6 * Math.sin(simT * 0.7), lie: 5 * Math.sin(simT * 0.9 + 1) };
+  if (simSwing) {
+    const t = Math.max(0, (now - simSwing.start) / 1000);
+    const total = SIM_SWING.back + SIM_SWING.down + SIM_SWING.follow;
+    if (t <= total + 0.05) {
+      simPose = simSwingPose(t);           // 스윙 중에는 보간 없이 그대로
+      simSetMoving(true);
+      sendSimPose();
+      return;
+    }
+    simSwing = null;
+    simPose = simSwingPose(total);
+    simGoal = { open: simPose.open, loft: simPose.loft, lie: simPose.lie };   // 피니시에서 멈춤
+    simSetMoving(false);
+    sendSimPose();
+    return;
+  }
   if (now < simSwingUntil) {
     const k = 1 - (simSwingUntil - now) / 1500;
     goal = { open: 60 * Math.sin(k * Math.PI * 2), loft: 30 * Math.sin(k * Math.PI), lie: 15 * Math.sin(k * Math.PI * 3) };
@@ -2022,6 +2373,9 @@ function simTick() {
   const speed = Math.abs(goal.open - simPose.open) + Math.abs(goal.loft - simPose.loft) + Math.abs(goal.lie - simPose.lie);
   ['open', 'loft', 'lie'].forEach(function(k) { simPose[k] += (goal[k] - simPose[k]) * 0.25; });
   if (!(now < simSwingUntil) && !(calState >= CAL_OPENCLOSE && calState <= CAL_LOFT)) simSetMoving(simWave || speed > 0.8);
+  sendSimPose();
+}
+function sendSimPose() {
   simZ = 0.3 * simPose.open + 0.8 * simPose.lie;
   onAnglesNotify({ target: { value: simDV([0.2 * simPose.loft, 0.5 * simPose.open, simZ]) } });
   if (calState === CAL_DONE && !(calReason & WARN_ADDR_PENDING)) {
@@ -2076,7 +2430,8 @@ if (simMode) {
       if (a === 'pose-loft') simGoal = { open: 0, loft: 10, lie: 0 };
       if (a === 'pose-lie')  simGoal = { open: 0, loft: 0, lie: 10 };
       if (a === 'pose-zero') simGoal = { open: 0, loft: 0, lie: 0 };
-      if (a === 'swing') { simSwingUntil = performance.now() + 1500; }
+      if (a === 'swing') { simPose = { open: 0, loft: 0, lie: 0 }; simGoal = { open: 0, loft: 0, lie: 0 }; simSwing = { start: performance.now() + 150 }; }
+      if (a === 'wiggle') { simSwingUntil = performance.now() + 1500; }
       if (a === 'fail') { simClearCal(); simCal(CAL_FAIL, 2, NaN, NaN); }
     });
   });
@@ -2187,11 +2542,19 @@ $('calStartBtn').addEventListener('click', function() { calResultShown = false; 
 $('calRetryBtn').addEventListener('click', function() { calResultShown = false; sendControl(1); });
 $('calCancelBtn').addEventListener('click', function() { sendControl(2); });
 $('calCloseBtn').addEventListener('click', function() { calResultShown = true; renderCal(); });
+$('filmPlayBtn').addEventListener('click', function() {
+  if (!lastFilm) return;
+  filmSel = -1;
+  filmPlay = { start: performance.now() };
+  renderFilm();
+});
+$('filmLiveBtn').addEventListener('click', function() { filmSel = -1; filmPlay = null; renderFilm(); });
 document.querySelectorAll('[data-view]').forEach(function(b) {
   b.addEventListener('click', function() {
     if (b.dataset.view === 'helpers') { gl3Helpers = !gl3Helpers; return; }
     view3d = b.dataset.view;
     gl3Orbit = null;   // 프리셋으로 되돌림
+    renderFilm();      // 필름 썸네일도 같은 시점으로
   });
 });
 
