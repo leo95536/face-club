@@ -1146,7 +1146,8 @@ async function connect() {
     info.textContent = '디바이스 검색 중...';
 
     device = await navigator.bluetooth.requestDevice({
-      filters: [{ name: 'FaceClub' }],
+      // 서비스 UUID로 찾음 (iOS는 예전에 연결한 기기 이름을 캐시해서 이름 필터가 빗나갈 수 있음)
+      filters: [{ services: [SERVICE_UUID] }, { name: 'FaceClub' }],
       optionalServices: [SERVICE_UUID]
     });
 
