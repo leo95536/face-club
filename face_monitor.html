@@ -1659,14 +1659,53 @@ function ironOutline(T, sh, inset, neckLen) {
   return s;
 }
 
-// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다 (z' = z − tan(loft)·y). 행렬로 적용해야 법선도 같이 변환된다
-function shearLoft(geo, loftDeg) {
-  const t = Math.tan(loftDeg * Math.PI / 180);
-  geo.applyMatrix4(new window.THREE.Matrix4().set(
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, -t, 1, 0,
-    0, 0, 0, 1));
+// 헤드 형상 변형 (모델 좌표, 모든 헤드 부품에 같은 변형). 법선은 각 변형의 야코비안으로 같이 바꾼다
+// (법선을 다시 계산하면 면이 각져 보이고, 변형이 비선형이라 행렬 하나로는 안 됨)
+//  1) 두께 테이퍼: 페이스 판 뒤(z < PLATE_BACK)를 위로 갈수록 얇게. 솔 100% → 톱라인 45%
+//  2) 로프트: z' = z − tan(loft)·y (위로 갈수록 뒤로 눕힘)
+//  3) 오프셋 넥: 힐 쪽으로 갈수록 로프트 기울기를 풀고 조금 앞으로 → 넥이 서고 호젤이 리딩 엣지 앞에 옴
+const HEAD_LOFT = 30;              // 화면용 (7번 아이언 약 30~34°)
+const PLATE_BACK = -0.05;          // 페이스 판 뒷면
+const TAPER = { y0: 0.12, y1: 0.60, min: 0.45 };
+const NECK = { x0: -0.26, x1: -0.44, shift: 0.02 };
+const HOSEL_Z = -0.02;             // 호젤 축 z (리딩 엣지 앞면 ≈ +0.012). 호젤 앞면(+0.09)이 리딩 엣지보다 약 0.08(≈6mm) 앞
+function smooth01(u) { u = Math.min(1, Math.max(0, u)); return [u * u * (3 - 2 * u), 6 * u * (1 - u)]; }
+function formHead(geo) {
+  const t = Math.tan(HEAD_LOFT * Math.PI / 180);
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    let z = pos.getZ(i);
+    let nx = nor ? nor.getX(i) : 0, ny = nor ? nor.getY(i) : 0, nz = nor ? nor.getZ(i) : 1;
+    // 1) 두께 테이퍼
+    if (z < PLATE_BACK) {
+      const sm = smooth01((y - TAPER.y0) / (TAPER.y1 - TAPER.y0));
+      const f = 1 - (1 - TAPER.min) * sm[0];
+      const fp = -(1 - TAPER.min) * sm[1] / (TAPER.y1 - TAPER.y0);
+      const hy = (z - PLATE_BACK) * fp;
+      z = PLATE_BACK + (z - PLATE_BACK) * f;
+      ny = ny - (hy / f) * nz;
+      nz = nz / f;
+    }
+    // 2) 로프트
+    ny = ny + t * nz;
+    z = z - t * y;
+    // 3) 오프셋 넥
+    const sb = smooth01((NECK.x0 - x) / (NECK.x0 - NECK.x1));
+    const b = sb[0], bp = -sb[1] / (NECK.x0 - NECK.x1);
+    const k = NECK.shift + t * y;
+    z = z + b * k;
+    nx = nx - bp * k * nz;
+    ny = ny - b * t * nz;
+    pos.setZ(i, z);
+    if (nor) {
+      const n = Math.hypot(nx, ny, nz) || 1;
+      nor.setXYZ(i, nx / n, ny / n, nz / n);
+    }
+  }
+  pos.needsUpdate = true;
+  if (nor) nor.needsUpdate = true;
+  geo.computeBoundingSphere();
 }
 
 function roundedPoly(T, pts, r, PathClass) {    // 꼭짓점을 둥글린 다각형
@@ -1690,7 +1729,7 @@ const CAVITY_OUT = [[-0.30, 0.15], [0.40, 0.17], [0.45, 0.46], [0.36, 0.565], [0
 const CAVITY_IN  = [[-0.25, 0.17], [0.37, 0.19], [0.41, 0.44], [0.34, 0.525], [0.17, 0.505], [-0.19, 0.38], [-0.26, 0.31]];
 
 function buildIronModel(T, M) {
-  const LOFT = 30;                     // 화면용 (7번 아이언 약 30~34°)
+  const LOFT = HEAD_LOFT;
   const tl = Math.tan(LOFT * Math.PI / 180);
   const group = new T.Group();
   const chrome = new T.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.1 });
@@ -1705,7 +1744,7 @@ function buildIronModel(T, M) {
   function extrude(shape, depth, z0, mat, bv) {
     const geo = new T.ExtrudeGeometry(shape, Object.assign({ depth: depth }, bv || bevel(0.012, 0.01)));
     geo.translate(0, 0, z0);
-    shearLoft(geo, LOFT);
+    formHead(geo);
     const m = new T.Mesh(geo, mat);
     m.castShadow = true; m.receiveShadow = true;
     group.add(m);
@@ -1718,7 +1757,7 @@ function buildIronModel(T, M) {
   // 1) 몸통: 페이스 판 z −0.05 ~ 0
   extrude(ironOutline(T, sh2), 0.05, -0.05, chrome, bevel(0.014, 0.012));
   // 2) 크롬 테두리: 바깥 윤곽 − 캐비티, 뒤로 0.075
-  const rim = ironOutline(T, sh2, 0, 0);          // 두꺼운 층은 넥 없이 힐에서 끝냄
+  const rim = ironOutline(T, sh2);                // 테두리도 짧은 넥까지 (넥이 얇은 지느러미처럼 안 보이게)
   rim.holes.push(roundedPoly(T, CAVITY_OUT, 0.06, T.Path));
   extrude(rim, 0.075, -0.125, chrome, bevel(0.018, 0.016, 6));
   // 3) 한 단 들어간 새틴 단
@@ -1739,19 +1778,19 @@ function buildIronModel(T, M) {
   extrude(roundedPoly(T, [[-0.20, 0.19], [0.36, 0.205], [0.37, 0.37], [-0.21, 0.255]], 0.035), 0.03, -0.085, blackGloss, bevel(0.006, 0.006, 3));
   // 7) 작은 주황 표시 (뒷면임을 알아보게, 인서트 토우 쪽)
   const dot = new T.Mesh(new T.CircleGeometry(0.018, 24), accent);
-  dot.position.set(0.31, 0.29, -0.124 - tl * 0.29);
+  dot.position.set(0.31, 0.29, -0.05 - 0.075 * (1 - (1 - TAPER.min) * smooth01((0.29 - TAPER.y0) / (TAPER.y1 - TAPER.y0))[0]) - 0.001 - tl * 0.29);
   dot.rotation.set(Math.PI - LOFT * Math.PI / 180, 0, 0);
   group.add(dot);
   // 8) 페이스 (그루브·거칠기 맵), 몸통 앞면 바로 앞
   const faceGeo = new T.ShapeGeometry(ironOutline(T, sh2, 0.013), 64);
   faceGeo.translate(0, 0, 0.0145);
-  shearLoft(faceGeo, LOFT);
+  formHead(faceGeo);
   const facePlate = new T.Mesh(faceGeo, faceMat);
   facePlate.receiveShadow = true;
   group.add(facePlate);
 
   // 9) 호젤(회전체, 아래가 넓고 위로 좁아짐) · 페럴 · 샤프트: 실제 샤프트 축 방향
-  const base = new T.Vector3(HOSEL_BASE.x, HOSEL_BASE.y, -0.025 - tl * HOSEL_BASE.y);
+  const base = new T.Vector3(HOSEL_BASE.x, HOSEL_BASE.y, HOSEL_Z);   // 오프셋: 로프트로 눕히지 않고 리딩 엣지 높이
   function lathe(profile, mat, start) {
     const geo = new T.LatheGeometry(profile.map(function(p) { return new T.Vector2(p[0], p[1]); }), 48);
     const m = new T.Mesh(geo, mat);
@@ -1762,7 +1801,7 @@ function buildIronModel(T, M) {
     return start.clone().addScaledVector(sh, profile[profile.length - 1][1]);
   }
   // 밑동은 넓게 퍼져 헤드에 묻히고, 위로 갈수록 가늘어짐 (사진의 긴 호젤)
-  const hoselTop = lathe([[0.0, -0.16], [0.07, -0.16], [0.105, -0.06], [0.092, 0.06], [0.078, 0.22], [0.066, 0.46], [0.058, 0.66], [0.0, 0.66]], chrome, base);
+  const hoselTop = lathe([[0.0, -0.16], [0.075, -0.16], [0.112, -0.06], [0.104, 0.06], [0.09, 0.16], [0.076, 0.28], [0.065, 0.48], [0.058, 0.66], [0.0, 0.66]], chrome, base);
   const ferruleTop = lathe([[0.0, 0.0], [0.058, 0.0], [0.054, 0.06], [0.044, 0.20], [0.0, 0.20]], ferrule, hoselTop);
   lathe([[0.0, 0.0], [0.034, 0.0], [0.033, 1.2], [0.031, 3.2], [0.0, 3.2]], chrome, ferruleTop);
 

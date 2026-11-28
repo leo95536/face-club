@@ -39,6 +39,12 @@ try:
     pose(0, 0, 0); view("golfer")
     js("gl3Orbit = {theta: Math.atan2(0.7, -gl3.faceSign), phi: 0.3, r: 2.6};"); time.sleep(0.5); shot("beauty_back")
     js("gl3Orbit = {theta: Math.atan2(-0.7, gl3.faceSign), phi: 0.25, r: 2.8};"); time.sleep(0.5); shot("beauty_face")
+    # 두께·오프셋 확인용 근접 (보조선 끔)
+    js("gl3Helpers = false;")
+    js("gl3Orbit = {theta: -Math.PI / 2, phi: 1.52, r: 1.9};"); time.sleep(0.5); shot("detail_top")
+    js("gl3Orbit = {theta: Math.PI / 2, phi: 0.12, r: 2.0};"); time.sleep(0.5); shot("detail_toe")
+    js("gl3Orbit = {theta: Math.atan2(-1.0, gl3.faceSign), phi: 0.9, r: 2.2};"); time.sleep(0.5); shot("detail_offset")
+    js("gl3Helpers = true;")
     # 풀스윙 → 스윙 필름
     js("gl3Orbit = null;"); view("golfer")
     click(d.find_element(By.CSS_SELECTOR, '[data-sim="swing"]')); time.sleep(3.0)
