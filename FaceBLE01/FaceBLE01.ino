@@ -44,7 +44,7 @@ BLECharacteristic batteryChar("19b10003-e8f2-537e-4f6c-d104768a1214",
                               BLERead | BLENotify, 4);  // float32 볼트
 
 // --- 자동 절전 ---
-const uint32_t SLEEP_IDLE_MS = 30UL * 1000;  // [테스트] 30초. 확인 후 5분으로 되돌림
+const uint32_t SLEEP_IDLE_MS = 5UL * 60 * 1000;  // 5분 (11/28 30초로 절전·리셋 깨우기 확인 후 되돌림)
 uint32_t lastMotionMs = 0;
 
 // --- BLE 전송 주기 ---
@@ -318,7 +318,8 @@ void setupBLE() {
     return;
   }
 
-  BLE.setLocalName("FaceClub");
+  BLE.setLocalName("FaceClub");   // 광고 이름
+  BLE.setDeviceName("FaceClub");  // GAP 기기 이름 (기본값 "Arduino" — iOS가 이 이름을 캐시함)
   BLE.setAdvertisedService(faceService);
 
   faceService.addCharacteristic(anglesChar);
