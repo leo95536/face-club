@@ -1516,17 +1516,17 @@ function makeEnvTexture(T, renderer) {
   c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.00, '#dfe8f5');
-  grad.addColorStop(0.42, '#9fb0c8');
-  grad.addColorStop(0.50, '#f2f4f7');
-  grad.addColorStop(0.55, '#3b4250');
-  grad.addColorStop(1.00, '#15181e');
+  grad.addColorStop(0.00, '#c9d6e8');
+  grad.addColorStop(0.40, '#8796ad');
+  grad.addColorStop(0.49, '#c4cad3');
+  grad.addColorStop(0.56, '#4a5262');
+  grad.addColorStop(1.00, '#2a2f3a');
   g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
-  g.fillStyle = 'rgba(255,255,255,0.95)';
-  g.fillRect(120, 90, 180, 70);
-  g.fillRect(610, 60, 260, 50);
-  g.fillStyle = 'rgba(255,240,220,0.7)';
-  g.fillRect(420, 150, 90, 120);
+  g.fillStyle = 'rgba(255,255,255,0.9)';      // 소프트박스 (금속 하이라이트)
+  g.fillRect(120, 90, 160, 60);
+  g.fillRect(620, 70, 220, 40);
+  g.fillStyle = 'rgba(255,240,220,0.5)';
+  g.fillRect(430, 160, 70, 100);
   const tex = new T.CanvasTexture(c);
   tex.mapping = T.EquirectangularReflectionMapping;
   tex.encoding = T.sRGBEncoding;
@@ -1576,13 +1576,28 @@ function ironOutline(T, inset) {
   return s;
 }
 
-// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다
+// 로프트: 위로 갈수록 뒤(−Z)로 눕힌다 (z' = z − tan(loft)·y).
+// 행렬로 적용해야 법선도 같이 변환된다 (법선을 다시 계산하면 면이 각져 보임)
 function shearLoft(geo, loftDeg) {
   const t = Math.tan(loftDeg * Math.PI / 180);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - t * p.getY(i));
-  p.needsUpdate = true;
-  geo.computeVertexNormals();
+  geo.applyMatrix4(new window.THREE.Matrix4().set(
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, -t, 1, 0,
+    0, 0, 0, 1));
+}
+
+// 캐비티(뒷면 오목한 곳) 모양: 솔 쪽 무게 바 위에서 토우·톱라인을 따라감
+function cavityShape(T) {
+  const h = new T.Path();
+  h.moveTo(-0.33, 0.175);
+  h.lineTo(0.34, 0.195);
+  h.bezierCurveTo(0.42, 0.20, 0.45, 0.30, 0.42, 0.44);
+  h.bezierCurveTo(0.40, 0.52, 0.34, 0.55, 0.26, 0.545);
+  h.lineTo(-0.30, 0.375);
+  h.bezierCurveTo(-0.35, 0.36, -0.37, 0.32, -0.37, 0.27);
+  h.bezierCurveTo(-0.37, 0.21, -0.36, 0.18, -0.33, 0.175);
+  return h;
 }
 
 function buildIronModel(T, M) {
@@ -1590,10 +1605,10 @@ function buildIronModel(T, M) {
   const group = new T.Group();
   const steel = new T.MeshStandardMaterial({ color: 0xd4d8de, metalness: 1.0, roughness: 0.28 });
   const satin = new T.MeshStandardMaterial({ color: 0xaab0b8, metalness: 1.0, roughness: 0.55 });
-  const faceMat = new T.MeshStandardMaterial({ map: makeFaceTexture(T), metalness: 0.85, roughness: 0.42 });
+  const faceMat = new T.MeshStandardMaterial({ map: makeFaceTexture(T), metalness: 0.8, roughness: 0.5, envMapIntensity: 0.7 });
   const dark = new T.MeshStandardMaterial({ color: 0x15171b, metalness: 0.2, roughness: 0.6 });
   const accent = new T.MeshStandardMaterial({ color: 0xff922b, metalness: 0.5, roughness: 0.35 });
-  const chrome = new T.MeshStandardMaterial({ color: 0xe8ebef, metalness: 1.0, roughness: 0.12 });
+  const chrome = new T.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 1.0, roughness: 0.18 });
   const bevel = { bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 4, curveSegments: 32 };
   function extrude(shape, depth, z0, mat) {
     const geo = new T.ExtrudeGeometry(shape, Object.assign({ depth: depth }, bevel));
@@ -1608,14 +1623,14 @@ function buildIronModel(T, M) {
   extrude(ironOutline(T), 0.05, -0.05, steel);
   // 2) 캐비티 테두리: 바깥 윤곽 − 안쪽 윤곽, 뒤로 0.06
   const rim = ironOutline(T);
-  rim.holes.push(ironOutline(T, 0.07));
+  rim.holes.push(cavityShape(T));
   extrude(rim, 0.06, -0.11, satin);
   // 3) 솔 쪽 무게 바(머슬): 아래 띠를 뒤로 두껍게
   const bar = new T.Shape();
   bar.moveTo(-0.42, 0.04);
   bar.bezierCurveTo(-0.10, 0.005, 0.22, 0.005, 0.37, 0.04);
-  bar.bezierCurveTo(0.45, 0.06, 0.48, 0.12, 0.47, 0.19);
-  bar.lineTo(-0.43, 0.15);
+  bar.bezierCurveTo(0.45, 0.06, 0.48, 0.13, 0.465, 0.22);
+  bar.lineTo(-0.435, 0.20);                 // 캐비티 아래쪽과 겹치게 (틈 없음)
   bar.lineTo(-0.42, 0.04);
   extrude(bar, 0.15, -0.20, satin);     // 페이스 판 뒷면까지 이어서 틈이 없게
   // 4) 캐비티 배지 (뒷면 표시)
@@ -1651,12 +1666,28 @@ function buildIronModel(T, M) {
 
   // 보조 표시 (모델과 함께 회전): 토우 점, 페이스 방향 화살표
   const helpers = new T.Group();
-  const toeDot = new T.Mesh(new T.SphereGeometry(0.035, 20, 12), new T.MeshBasicMaterial({ color: 0xfcc419 }));
-  toeDot.position.set(0.56, 0.34, -0.06 - Math.tan(LOFT * Math.PI / 180) * 0.34);
+  const toeDot = new T.Mesh(new T.SphereGeometry(0.028, 20, 12), new T.MeshBasicMaterial({ color: 0xfcc419, toneMapped: false }));
+  toeDot.position.set(0.545, 0.33, -0.05 - Math.tan(LOFT * Math.PI / 180) * 0.33);
   helpers.add(toeDot);
-  helpers.add(new T.ArrowHelper(new T.Vector3(0, 0, 1), new T.Vector3(0.0, 0.28, 0.02 - Math.tan(LOFT * Math.PI / 180) * 0.28), 1.3, 0x4dabf7, 0.16, 0.08));
+  const fa = meshArrow(T, new T.Vector3(0, 0, 1), 1.25, 0x4dabf7);
+  fa.position.set(0.0, 0.28, 0.02 - Math.tan(LOFT * Math.PI / 180) * 0.28);
+  helpers.add(fa);
   group.add(helpers);
   return { group: group, helpers: helpers };
+}
+
+// 굵은 화살표 (원기둥 + 원뿔). dir 방향으로 len
+function meshArrow(T, dir, len, color) {
+  const g = new T.Group();
+  const mat = new T.MeshBasicMaterial({ color: color, toneMapped: false });   // 조명·톤매핑 없이 원래 색
+  const head = 0.16;
+  const body = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, len - head, 16), mat);
+  body.position.y = (len - head) / 2;
+  const tip = new T.Mesh(new T.ConeGeometry(0.05, head, 20), mat);
+  tip.position.y = len - head / 2;
+  g.add(body); g.add(tip);
+  g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+  return g;
 }
 
 function basis4(T, a, b, c) {   // 열 = a, b, c
@@ -1671,7 +1702,7 @@ function init3d() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -1688,7 +1719,8 @@ function init3d() {
   key.shadow.camera.left = -2; key.shadow.camera.right = 2;
   key.shadow.camera.top = 2; key.shadow.camera.bottom = -2;
   key.shadow.camera.near = 0.5; key.shadow.camera.far = 15;
-  key.shadow.bias = -0.0008;
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.02;   // 곡면 그림자 줄무늬 방지
   scene.add(key);
   const rimL = new T.DirectionalLight(0x9fb8ff, 0.6);
   rimL.position.set(3, 2, -4);
@@ -1699,7 +1731,7 @@ function init3d() {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  const grid = new T.GridHelper(6, 12, 0x2c3a63, 0x1f2b4d);
+  const grid = new T.GridHelper(6, 12, 0x24305a, 0x18213d);
   grid.position.y = -0.002;
   scene.add(grid);
 
@@ -1749,7 +1781,8 @@ function rebuild3d(M) {
   gl3.model.add(gl3.built.group);
   // 타깃 화살표 (세계, 고정): 어드레스 때 페이스가 보는 수평 방향
   if (gl3.targetArrow) gl3.scene.remove(gl3.targetArrow);
-  gl3.targetArrow = new T.ArrowHelper(new T.Vector3(0, 0, fs), new T.Vector3(0, 0.01, 0.25 * fs), 2.4, 0x51cf66, 0.22, 0.11);
+  gl3.targetArrow = meshArrow(T, new T.Vector3(0, 0, fs), 2.3, 0x51cf66);
+  gl3.targetArrow.position.set(0, 0.02, 0.3 * fs);
   gl3.scene.add(gl3.targetArrow);
   gl3.faceSign = fs;
   gl3Orbit = null;
