@@ -371,6 +371,60 @@
     font-weight: 700;
   }
 
+  /* ---- v0.4.0 헤드 기준 각도 · 축 보정 · 3D ---- */
+  .hero-sub {
+    font-size: 0.95em;
+    color: #aaa;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-need { text-align: center; padding: 20px 0; }
+  .cal-need-title { font-size: 2em; font-weight: 800; color: #fcc419; margin-bottom: 12px; }
+  .cal-card {
+    background: #16213e;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 8px 0;
+    text-align: center;
+  }
+  .cal-steps { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+  .cal-steps span {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #333; color: #888;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.85em; font-weight: 700;
+  }
+  .cal-steps span.done { background: #2d6a4f; color: #b7e4c7; }
+  .cal-steps span.now  { background: #fcc419; color: #1a1a2e; }
+  .cal-text { font-size: 1.5em; font-weight: 800; line-height: 1.35; margin-bottom: 8px; }
+  .cal-sub { font-size: 0.9em; color: #aaa; margin-bottom: 12px; line-height: 1.4; }
+  .grade { font-size: 2.2em; font-weight: 900; }
+  .grade.good { color: #51cf66; }
+  .grade.warn { color: #fcc419; }
+  .grade.fail { color: #ff6b6b; }
+  details.debug { margin: 4px 0; }
+  details.debug summary { color: #666; font-size: 0.8em; cursor: pointer; padding: 4px 0; text-align: center; }
+  .view3d-wrap { position: relative; background: #0f1629; border-radius: 12px; overflow: hidden; }
+  #view3d { display: block; width: 100%; height: 340px; touch-action: none; }
+  .view3d-nums {
+    position: absolute; left: 10px; top: 8px;
+    font-size: 0.8em; color: #ccc; line-height: 1.5;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .view3d-msg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fcc419; font-weight: 700; text-align: center; padding: 20px;
+  }
+  .view3d-legend { font-size: 0.75em; color: #777; margin-top: 8px; line-height: 1.5; }
+  .sim-bar {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: #3b2f00; border-radius: 10px; padding: 8px; margin-bottom: 8px;
+    font-size: 0.8em; align-items: center;
+  }
+  .sim-bar b { color: #fcc419; margin-right: 4px; }
+  .sim-bar button { background: #5c4a00; color: #fff; border: none; border-radius: 6px; padding: 5px 8px; font-size: 0.95em; cursor: pointer; }
+
   .info {
     margin-top: 12px;
     font-size: 0.75em;
@@ -396,37 +450,78 @@
   </div>
 </div>
 
+<!-- 시뮬레이션 모드 (?sim=1) -->
+<div class="sim-bar" id="simBar" hidden>
+  <b>시뮬레이션</b>
+  <button data-sim="pose-open">open +10°</button>
+  <button data-sim="pose-loft">loft +10°</button>
+  <button data-sim="pose-lie">lie +10°</button>
+  <button data-sim="pose-zero">0°</button>
+  <button data-sim="wave">흔들기</button>
+  <button data-sim="swing">스윙 1번</button>
+  <button data-sim="fail">보정 실패</button>
+</div>
+
 <!-- Tabs -->
 <div class="tabs">
   <button class="tab active" data-mode="monitor">모니터</button>
   <button class="tab" data-mode="reference">레퍼런스</button>
   <button class="tab" data-mode="practice">연습</button>
+  <button class="tab" data-mode="view3d" id="tab3d" hidden>3D</button>
 </div>
 
 <!-- ============ 모니터 ============ -->
 <section id="panel-monitor">
   <hr class="divider">
 
-  <div class="hero">
-    <div class="hero-label">Face Angle</div>
+  <!-- 축 보정 안내 (FaceBLE02) -->
+  <div class="cal-card" id="calCard" hidden>
+    <div class="cal-steps" id="calSteps"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+    <div id="calGrade" class="grade" hidden></div>
+    <div class="cal-text" id="calText"></div>
+    <div class="cal-sub" id="calSub"></div>
+    <div class="btn-row">
+      <button class="btn" id="calCancelBtn">취소</button>
+      <button class="btn primary" id="calRetryBtn" hidden>다시 하기</button>
+      <button class="btn" id="calCloseBtn" hidden>닫기</button>
+    </div>
+  </div>
+
+  <div class="cal-need" id="calNeed" hidden>
+    <div class="cal-need-title">보정 필요</div>
+    <div class="cal-sub">센서를 붙인 방향을 알아야 페이스 각을 헤드 기준으로 보여줄 수 있습니다.<br>어드레스 자세로 잡고 시작하세요.</div>
+    <div class="btn-row"><button class="btn primary" id="calStartBtn">보정 시작</button></div>
+  </div>
+
+  <div class="hero" id="heroBox">
+    <div class="hero-label" id="heroLabel">Face Angle</div>
     <div class="hero-value color-square" id="heroValue">--°</div>
     <div class="hero-judge color-square" id="heroJudge">--</div>
+    <div class="hero-sub" id="heroSub" hidden></div>
   </div>
 
   <hr class="divider">
 
-  <div class="sub-angles">
-    <div class="sub-angle">
-      <div class="sub-angle-label">X</div>
-      <div class="sub-angle-value" id="ax">--°</div>
-      <div class="sub-angle-desc">Roll</div>
+  <details class="debug" id="debugBox" open>
+    <summary>디버그: 센서 축별 각도 (X / Y / Z)</summary>
+    <div class="sub-angles">
+      <div class="sub-angle">
+        <div class="sub-angle-label">X</div>
+        <div class="sub-angle-value" id="ax">--°</div>
+        <div class="sub-angle-desc">Roll</div>
+      </div>
+      <div class="sub-angle">
+        <div class="sub-angle-label">Y</div>
+        <div class="sub-angle-value" id="ay">--°</div>
+        <div class="sub-angle-desc">Pitch</div>
+      </div>
+      <div class="sub-angle" id="azBox" hidden>
+        <div class="sub-angle-label">Z</div>
+        <div class="sub-angle-value" id="az">--°</div>
+        <div class="sub-angle-desc">Yaw</div>
+      </div>
     </div>
-    <div class="sub-angle">
-      <div class="sub-angle-label">Y</div>
-      <div class="sub-angle-value" id="ay">--°</div>
-      <div class="sub-angle-desc">Pitch</div>
-    </div>
-  </div>
+  </details>
 
   <hr class="divider">
 
@@ -501,6 +596,27 @@
   </ul>
 </section>
 
+<!-- ============ 3D (검증용) ============ -->
+<section id="panel-view3d" hidden>
+  <div class="view3d-wrap">
+    <canvas id="view3d"></canvas>
+    <div class="view3d-nums" id="view3dNums"></div>
+    <div class="view3d-msg" id="view3dMsg">보정 후에 표시됩니다</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" data-view="golfer">골퍼 시점</button>
+    <button class="btn" data-view="top">위</button>
+    <button class="btn" data-view="front">정면</button>
+  </div>
+  <div class="view3d-legend">
+    주황 면 = 페이스, 회색 = 뒷면, 노란 점 = 토우, 흰 선 = 샤프트, 초록 화살표 = 타깃 방향(어드레스 기준, 고정), 하늘색 화살표 = 페이스가 보는 방향.<br>
+    오른손 골퍼 기준 (시뮬레이션에서 확인한 기준): 골퍼 시점·위 시점 모두 타깃이 화면 왼쪽, 샤프트는 골퍼(화면 아래) 쪽.
+    open +면 페이스가 타깃 오른쪽(골퍼에게서 먼 쪽)을 봐서 위 시점의 하늘색 화살표가 왼쪽 → 위쪽으로 돈다.
+    정면 시점(타깃에서 봄)은 토우가 화면 왼쪽, lie +(토우 올림)면 토우 점이 올라가고 샤프트가 눕는다. loft +면 페이스가 하늘 쪽으로 기운다.<br>
+    손과 반대로 돌면: 위 기준과 비교해 화면이 틀렸는지, 펌웨어 부호가 틀렸는지 구분할 수 있다 (PROGRESS.md 참고).
+  </div>
+</section>
+
 <div class="info" id="info">Bluefy 브라우저에서 열어주세요 (Web Bluetooth 필요)</div>
 
 </div>
@@ -510,6 +626,11 @@ const SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
 const ANGLES_UUID  = '19b10001-e8f2-537e-4f6c-d104768a1214';
 const STATE_UUID   = '19b10002-e8f2-537e-4f6c-d104768a1214';
 const BATTERY_UUID = '19b10003-e8f2-537e-4f6c-d104768a1214';
+// v0.4.0 (FaceBLE02). 없으면(FaceBLE01) 새 화면은 숨긴다
+const HEAD_QUAT_UUID  = '19b10004-e8f2-537e-4f6c-d104768a1214';
+const HEAD_ANGLE_UUID = '19b10005-e8f2-537e-4f6c-d104768a1214';
+const CAL_STATUS_UUID = '19b10006-e8f2-537e-4f6c-d104768a1214';
+const CONTROL_UUID    = '19b10007-e8f2-537e-4f6c-d104768a1214';
 
 const STATE_STILL  = 1;
 const STATE_MOVING = 0;
@@ -555,6 +676,17 @@ let currentZ = 0;
 let zOffset = 0;        // 영점 오프셋
 let currentState = STATE_STILL;
 let prevState = STATE_STILL;
+
+// Head frame (FaceBLE02)
+let headAvailable = false;   // 펌웨어에 새 특성이 있는가
+let controlC = null;
+let calState = 0, calReason = 0, calQuality = NaN, calSG = NaN;
+let gHead = [0, 0, 0];       // 어드레스 때 중력(아래), 헤드 좌표
+let headQ = [1, 0, 0, 0];
+let headOpen = NaN, headLoft = NaN, headLie = NaN;
+let headFresh = false;       // 보정 완료 후 헤드 데이터를 받았는가
+let calResultShown = false;  // 결과 카드를 닫았는가
+let addressOpen = 0;
 
 // Monitor swing detection
 let addressAngleZ = 0;
@@ -647,6 +779,8 @@ function setConnected(connected) {
   connectBtn.disabled = false;
   if (!connected) {
     $('batLabel').textContent = '';
+    headFresh = false;
+    renderCal();
     if (refActive) {
       clearRefTimers();
       refPhase = 'waitStill';
@@ -711,7 +845,9 @@ function setState(val) {
   // 모니터 스윙 기록 (모든 모드에서 유지)
   if (started) swingActive = true;
   if (ended && swingActive) {
-    swings.unshift({ angle: currentZ - addressAngleZ, time: timeStr(new Date()) });
+    // 헤드 기준이면 open 차이, 아니면 기존처럼 Z 차이 (스칼라 차이 — v0.5.0에서 펌웨어 쿼터니언 판정으로 바꿀 예정)
+    const a = headReady() ? headOpen - addressOpen : currentZ - addressAngleZ;
+    swings.unshift({ angle: a, time: timeStr(new Date()) });
     if (swings.length > MAX_SWINGS) swings.pop();
     swingActive = false;
     renderSwings();
@@ -742,9 +878,10 @@ function onAnglesNotify(event) {
 
   currentZ = z - zOffset;
 
-  updateHero(currentZ);
+  if (!headReady()) updateHero(currentZ);
   axEl.textContent = x.toFixed(1) + '°';
   ayEl.textContent = y.toFixed(1) + '°';
+  $('az').textContent = currentZ.toFixed(1) + '°';
 
   if (mode === 'reference') $('refLiveZ').textContent = fmt(currentZ);
 
@@ -1128,6 +1265,8 @@ function setMode(m) {
   $('panel-monitor').hidden   = m !== 'monitor';
   $('panel-reference').hidden = m !== 'reference';
   $('panel-practice').hidden  = m !== 'practice';
+  $('panel-view3d').hidden    = m !== 'view3d';
+  if (m === 'view3d') start3d();
   if (m === 'reference') {
     if (refPhase === 'done') refPhase = 'idle';
     renderReference();
@@ -1137,6 +1276,440 @@ function setMode(m) {
     renderPracticeResult();
     renderPracticeList();
   }
+}
+
+// ---------- 헤드 기준 · 축 보정 (v0.4.0, FaceBLE02) ----------
+const CAL_NONE = 0, CAL_STILL = 1, CAL_OPENCLOSE = 2, CAL_TOE = 3, CAL_LOFT = 4, CAL_DONE = 5, CAL_FAIL = 6;
+const WARN_MIXED = 0x01, WARN_LOFT = 0x02, WARN_SIGN = 0x04, WARN_REATTACH = 0x08, WARN_ADDR_PENDING = 0x80;
+const CAL_STEP_TEXT = {
+  1: ['어드레스 자세로 멈추세요', '2초 동안 가만히 (노란 불 계속)'],
+  2: ['페이스를 먼저 열고, 닫으세요', '2~3번 천천히. 끝나면 1초 멈춤 (노란 불 1번씩)'],
+  3: ['토우를 먼저 올리고, 내리세요', '2~3번 천천히. 끝나면 1초 멈춤 (노란 불 2번씩)'],
+  4: ['페이스를 먼저 하늘 쪽으로, 땅 쪽으로 기울이세요', '2~3번 천천히. 끝나면 1초 멈춤 (노란 불 3번씩)'],
+};
+const CAL_FAIL_TEXT = [
+  '',
+  '정지가 안 됐습니다. 어드레스에서 2초 이상 가만히 있어 주세요.',
+  '다른 방향 회전이 많이 섞였습니다. 한 방향으로만 천천히 돌려 주세요.',
+  '동작이 너무 작습니다. 20° 정도로 조금 더 크게 돌려 주세요.',
+  '너무 빠릅니다. 천천히 돌려 주세요.',
+  '토우 동작이 열기·닫기와 같은 축으로 측정됐습니다. 토우를 위아래로 들어 주세요.',
+  '로프트 검증이 맞지 않습니다. 처음부터 다시 해 주세요.',
+  '시간이 초과됐습니다.',
+  '취소했습니다.',
+];
+
+function headReady() {
+  return headAvailable && calState === CAL_DONE && !(calReason & WARN_ADDR_PENDING) && headFresh;
+}
+
+function setHeadAvailable(on) {
+  headAvailable = on;
+  $('tab3d').hidden = !on;
+  $('azBox').hidden = !on;
+  $('debugBox').open = !on;          // 새 펌웨어면 축별 각도는 접어 둔다
+  if (!on && mode === 'view3d') setMode('monitor');
+  renderCal();
+}
+
+async function sendControl(v) {
+  if (simMode) { simControl(v); return; }
+  if (!controlC || !isConnected) return;
+  const buf = new Uint8Array([v]);
+  try {
+    if (controlC.writeValueWithResponse) await controlC.writeValueWithResponse(buf);
+    else await controlC.writeValue(buf);
+  } catch (e) {
+    info.textContent = '제어 쓰기 오류: ' + e.message;
+  }
+}
+
+function onCalStatus(dv) {
+  const prevReason = calReason;
+  calState = dv.getUint8(0);
+  calReason = dv.getUint8(1);
+  calQuality = dv.getFloat32(2, true);
+  calSG = dv.getFloat32(6, true);
+  gHead = [dv.getFloat32(10, true), dv.getFloat32(14, true), dv.getFloat32(18, true)];
+  if (calState !== CAL_DONE || (calReason & WARN_ADDR_PENDING)) headFresh = false;
+  if (calState >= CAL_STILL && calState <= CAL_LOFT) calResultShown = false;
+  // 다시 붙인 것 같다는 경고가 새로 생기면 결과 카드를 다시 보여준다
+  if (calState === CAL_DONE && (calReason & WARN_REATTACH) && !(prevReason & WARN_REATTACH)) calResultShown = false;
+  renderCal();
+}
+
+function onHeadAngles(dv) {
+  headOpen = dv.getFloat32(0, true);
+  headLoft = dv.getFloat32(4, true);
+  headLie  = dv.getFloat32(8, true);
+  if (calState === CAL_DONE && !(calReason & WARN_ADDR_PENDING) && isFinite(headOpen)) {
+    if (!headFresh) {
+      headFresh = true;
+      addressOpen = headOpen;
+      renderCal();
+    }
+  }
+  if (headReady()) {
+    updateHero(headOpen);
+    $('heroSub').textContent = '로프트 ' + fmt(headLoft) + ' · 라이 ' + fmt(headLie);
+    if (currentState === STATE_STILL) addressOpen = headOpen;   // 스윙 기록용 (직전 정지 값)
+  }
+}
+
+function onHeadQuat(dv) {
+  headQ = [dv.getFloat32(0, true), dv.getFloat32(4, true), dv.getFloat32(8, true), dv.getFloat32(12, true)];
+}
+
+function calGrade() {
+  if (calState === CAL_FAIL) return 'fail';
+  if (!isFinite(calQuality) || calQuality > 10 || (calReason & (WARN_MIXED | WARN_LOFT))) return 'warn';
+  return 'good';
+}
+
+function renderCal() {
+  const card = $('calCard'), need = $('calNeed'), hero = $('heroBox');
+  if (!headAvailable || !isConnected) {
+    card.hidden = true;
+    need.hidden = true;
+    hero.hidden = false;
+    $('heroLabel').textContent = 'Face Angle';
+    $('heroSub').hidden = true;
+    return;
+  }
+  const calibrating = calState >= CAL_STILL && calState <= CAL_LOFT;
+  const finished = calState === CAL_DONE || calState === CAL_FAIL;
+  card.hidden = !(calibrating || (finished && !calResultShown));
+  need.hidden = !(calState === CAL_NONE || (calState === CAL_FAIL && calResultShown));
+  hero.hidden = !need.hidden || calibrating;
+
+  const spans = $('calSteps').children;
+  for (let i = 0; i < spans.length; i++) {
+    const st = i + 1;
+    let cls = '';
+    if (calibrating) cls = calState > st ? 'done' : (calState === st ? 'now' : '');
+    else if (calState === CAL_DONE) cls = 'done';
+    spans[i].className = cls;
+  }
+  $('calCancelBtn').hidden = !calibrating;
+  $('calRetryBtn').hidden = calibrating;
+  $('calCloseBtn').hidden = calibrating;
+
+  const gradeEl = $('calGrade');
+  if (calibrating) {
+    gradeEl.hidden = true;
+    $('calText').textContent = CAL_STEP_TEXT[calState][0];
+    $('calSub').textContent = CAL_STEP_TEXT[calState][1];
+  } else if (calState === CAL_FAIL) {
+    gradeEl.hidden = false;
+    gradeEl.className = 'grade fail';
+    gradeEl.textContent = 'FAIL';
+    $('calText').textContent = '보정 실패';
+    $('calSub').textContent = CAL_FAIL_TEXT[calReason] || ('사유 코드 ' + calReason);
+  } else if (calState === CAL_DONE) {
+    const g = calGrade();
+    gradeEl.hidden = false;
+    gradeEl.className = 'grade ' + g;
+    gradeEl.textContent = g === 'good' ? 'GOOD' : 'WARN';
+    $('calText').textContent = '보정 완료';
+    const lines = ['품질 ' + (isFinite(calQuality) ? calQuality.toFixed(1) : '--') + '° (10° 이내 GOOD, 20° 이내 WARN)',
+                   '샤프트-중력 ' + (isFinite(calSG) ? calSG.toFixed(0) : '--') + '° (오른손 약 28°, 왼손 약 152°)'];
+    if (calReason & WARN_MIXED) lines.push('⚠ 보정 동작에 다른 방향 회전이 조금 섞였습니다.');
+    if (calReason & WARN_LOFT) lines.push('⚠ 로프트 검증 오차가 큽니다 (10~20°).');
+    if (calReason & WARN_SIGN) lines.push('⚠ 로프트 동작이 반대로 측정됐습니다. 페이스를 먼저 열었는지, 먼저 하늘 쪽으로 기울였는지 확인하세요.');
+    if (calReason & WARN_REATTACH) lines.push('⚠ 보정 때와 장착 방향이 달라 보입니다 (중력 30° 이상 차이). 다시 보정하세요.');
+    if (calReason & WARN_ADDR_PENDING) lines.push('어드레스 자세로 멈추면 기준(0°)을 잡습니다.');
+    $('calSub').innerHTML = lines.join('<br>');
+  }
+
+  // 큰 숫자
+  if (headReady()) {
+    $('heroLabel').textContent = 'Face Open (헤드 기준)';
+    $('heroSub').hidden = false;
+  } else if (calState === CAL_DONE) {
+    $('heroLabel').textContent = 'Face Open (헤드 기준)';
+    heroValue.textContent = '--°';
+    heroJudge.textContent = '어드레스에서 멈추세요';
+    $('heroSub').hidden = true;
+  } else {
+    $('heroLabel').textContent = 'Face Angle';
+    $('heroSub').hidden = true;
+  }
+}
+
+// ---------- 3D 헤드 (검증용, canvas 2D 직접 투영) ----------
+let view3d = 'golfer';   // 'golfer' | 'top' | 'front'
+let raf3d = null;
+
+function v3add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function v3sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function v3scale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function v3dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function v3cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function v3norm(a) { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; }
+// R(q)·v
+function qrotate(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const t = v3scale(v3cross([x, y, z], v), 2);
+  return v3add(v3add(v, v3scale(t, w)), v3cross([x, y, z], t));
+}
+
+// 헤드 좌표(x = s, y = l, z = n)에서 모델 방향 정하기.
+// s는 "먼저 연다"로 방향이 정해져서 오른손은 샤프트 아래쪽, 왼손은 위쪽을 가리킨다.
+// 어드레스 중력(gHead)으로 구분: h = +1(오른손) / −1(왼손)
+function headModel() {
+  const down = v3norm(gHead);
+  const up = v3scale(down, -1);
+  const h = down[0] >= 0 ? 1 : -1;
+  const shaftUp = [-h, 0, 0];
+  const toe = [0, h, 0];
+  const faceOut = [0, 0, -h];
+  // 바닥 기준 방향: 타깃(페이스가 보는 수평 방향), 리딩 엣지(수평, 토우 쪽)
+  let target = v3sub(faceOut, v3scale(up, v3dot(faceOut, up)));
+  target = v3norm(target);
+  let edge = v3norm(v3cross(up, target));
+  if (v3dot(edge, toe) < 0) edge = v3scale(edge, -1);
+  return { up: up, shaftUp: shaftUp, faceOut: faceOut, target: target, edge: edge, h: h };
+}
+
+function start3d() {
+  if (!raf3d) raf3d = requestAnimationFrame(draw3d);
+}
+
+function draw3d() {
+  raf3d = null;
+  if (mode !== 'view3d') return;
+  const cv = $('view3d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0f1629';
+  ctx.fillRect(0, 0, W, H);
+
+  const ready = headReady();
+  $('view3dMsg').hidden = ready;
+  $('view3dMsg').textContent = !isConnected ? '연결하세요' : (calState === CAL_DONE ? '어드레스에서 멈추세요' : '보정 후에 표시됩니다');
+  $('view3dNums').innerHTML = ready
+    ? 'open ' + fmt(headOpen) + '<br>loft ' + fmt(headLoft) + '<br>lie ' + fmt(headLie) + '<br>' + (headModel().h > 0 ? '오른손' : '왼손') + ' 기준'
+    : '';
+  if (!ready) { raf3d = requestAnimationFrame(draw3d); return; }
+
+  const M = headModel();
+  // 카메라
+  let pos, look = [0, 0, 0], upHint = M.up;
+  if (view3d === 'top') {
+    pos = v3scale(M.up, 6); upHint = M.edge;
+  } else if (view3d === 'front') {
+    pos = v3add(v3scale(M.target, 5), v3scale(M.up, 1.2));
+  } else {
+    // 골퍼 눈: 힐 쪽 위에서 약 68° 내려다봄 (샤프트 62°보다 가팔라야 샤프트가 손 쪽=화면 아래로 보임)
+    pos = v3add(v3add(v3scale(M.edge, -2.2), v3scale(M.target, -0.6)), v3scale(M.up, 5.5));
+    look = v3scale(M.up, 0.3);
+  }
+  const f = v3norm(v3sub(look, pos));
+  const r = v3norm(v3cross(f, upHint));
+  const cu = v3cross(r, f);
+  const F = Math.min(W, H) * 1.5;
+  function P(p) {
+    const d = v3sub(p, pos);
+    const z = Math.max(v3dot(d, f), 0.05);
+    return [W / 2 + F * v3dot(d, r) / z, H / 2 - F * v3dot(d, cu) / z];
+  }
+  function line(a, b, color, width) {
+    const pa = P(a), pb = P(b);
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+  }
+  function arrow(a, b, color) {
+    line(a, b, color, 3);
+    const pa = P(a), pb = P(b);
+    const ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(pb[0], pb[1]);
+    ctx.lineTo(pb[0] - 12 * Math.cos(ang - 0.4), pb[1] - 12 * Math.sin(ang - 0.4));
+    ctx.lineTo(pb[0] - 12 * Math.cos(ang + 0.4), pb[1] - 12 * Math.sin(ang + 0.4));
+    ctx.closePath(); ctx.fill();
+  }
+  function quad(pts, color) {
+    const s = pts.map(P);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
+    for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  // 바닥 격자 (고정)
+  const floor = v3scale(M.up, -0.02);
+  for (let i = -6; i <= 6; i++) {
+    const a = v3add(floor, v3add(v3scale(M.target, i * 0.5), v3scale(M.edge, -3)));
+    const b = v3add(floor, v3add(v3scale(M.target, i * 0.5), v3scale(M.edge, 3)));
+    line(a, b, '#1f2b4d', 1);
+    const c = v3add(floor, v3add(v3scale(M.edge, i * 0.5), v3scale(M.target, -3)));
+    const d = v3add(floor, v3add(v3scale(M.edge, i * 0.5), v3scale(M.target, 3)));
+    line(c, d, '#1f2b4d', 1);
+  }
+  arrow(floor, v3add(floor, v3scale(M.target, 2.6)), '#51cf66');   // 타깃 방향
+
+  // 헤드 모델 (어드레스 때 좌표) → 현재 자세로 회전
+  const Wd = 1.0, Ht = 0.5, Th = 0.18;
+  const R = function(p) { return qrotate(headQ, p); };
+  const e = M.edge, u = M.up, o = M.faceOut;
+  function pt(x, y, zb) { return v3add(v3add(v3scale(e, x), v3scale(u, y)), v3scale(o, zb)); }
+  // 6면 상자: 앞(페이스) fr0~3, 뒤 bk0~3. 0=힐 아래, 1=토우 아래, 2=토우 위, 3=힐 위
+  const fr = [pt(-Wd / 2, 0, 0), pt(Wd / 2, 0, 0), pt(Wd / 2, Ht, 0), pt(-Wd / 2, Ht * 0.8, 0)].map(R);
+  const bk = [pt(-Wd / 2, 0, -Th), pt(Wd / 2, 0, -Th), pt(Wd / 2, Ht, -Th), pt(-Wd / 2, Ht * 0.8, -Th)].map(R);
+  const boxCenter = R(pt(0, Ht / 2, -Th / 2));
+  const faces = [
+    { p: fr, c: '#ff922b' },                       // 페이스
+    { p: bk, c: '#555b66' },                       // 뒷면
+    { p: [fr[3], fr[2], bk[2], bk[3]], c: '#8a93a3' }, // 윗면(톱라인)
+    { p: [fr[0], fr[1], bk[1], bk[0]], c: '#3f4652' }, // 솔
+    { p: [fr[0], fr[3], bk[3], bk[0]], c: '#6b7280' }, // 힐 쪽
+    { p: [fr[1], fr[2], bk[2], bk[1]], c: '#6b7280' }, // 토우 쪽
+  ];
+  faces.forEach(function(fc) {
+    const cen = v3scale(fc.p.reduce(v3add, [0, 0, 0]), 1 / fc.p.length);
+    fc.normal = v3sub(cen, boxCenter);             // 상자 중심에서 바깥쪽
+    fc.visible = v3dot(fc.normal, v3sub(pos, cen)) > 0;
+    fc.depth = v3dot(v3sub(cen, pos), f);
+  });
+  faces.filter(function(fc) { return fc.visible; })
+       .sort(function(a, c) { return c.depth - a.depth; })
+       .forEach(function(fc) { quad(fc.p, fc.c); });
+  const nowOut = R(o);
+  const center = R(pt(0, Ht / 2, 0));
+  // 샤프트: 힐 위(호젤)에서 실제 샤프트 축 방향으로
+  const hosel = R(pt(-Wd / 2, Ht * 0.8, -Th / 2));
+  line(hosel, v3add(hosel, v3scale(R(M.shaftUp), 3.0)), '#ffffff', 3);
+  // 토우 점
+  const toeP = P(R(pt(Wd / 2 + 0.06, Ht * 0.6, -Th / 2)));
+  ctx.fillStyle = '#fcc419';
+  ctx.beginPath(); ctx.arc(toeP[0], toeP[1], 6, 0, Math.PI * 2); ctx.fill();
+  // 페이스가 보는 방향
+  arrow(center, v3add(center, v3scale(nowOut, 1.3)), '#4dabf7');
+
+  raf3d = requestAnimationFrame(draw3d);
+}
+
+// ---------- 시뮬레이션 모드 (?sim=1): 보드 없이 화면 확인 ----------
+const simMode = new URLSearchParams(location.search).get('sim') === '1';
+let simTimer = null, simT = 0, simCalTimers = [];
+let simPose = { open: 0, loft: 0, lie: 0 }, simGoal = { open: 0, loft: 0, lie: 0 };
+let simWave = false, simSwingUntil = 0, simMoving = false, simZ = 0;
+// 오른손 7번 아이언 어드레스 중력 (헤드 좌표): s·g = sin62°, l·g = −cos62°, n·g = 0
+const SIM_G = [Math.sin(62 * Math.PI / 180), -Math.cos(62 * Math.PI / 180), 0];
+
+function simDV(floats, bytes) {
+  const buf = new ArrayBuffer((bytes ? bytes.length : 0) + floats.length * 4);
+  const dv = new DataView(buf);
+  let o = 0;
+  if (bytes) bytes.forEach(function(b) { dv.setUint8(o++, b); });
+  floats.forEach(function(v) { dv.setFloat32(o, v, true); o += 4; });
+  return dv;
+}
+function simCal(st, reason, q, sg) {
+  onCalStatus(simDV([q, sg, SIM_G[0], SIM_G[1], SIM_G[2]], [st, reason]));
+}
+function simSetMoving(m) {
+  if (m === simMoving) return;
+  simMoving = m;
+  setState(m ? STATE_MOVING : STATE_STILL);
+}
+// 펌웨어와 같은 분해: q = swing ⊗ twist (twist = s축 open, swing 회전 벡터 = (0, loft, lie))
+function simQuat(p) {
+  const d = Math.PI / 180;
+  const tw = [Math.cos(p.open * d / 2), Math.sin(p.open * d / 2), 0, 0];
+  const v = [0, p.loft * d, p.lie * d];
+  const a = Math.hypot(v[1], v[2]);
+  const sw = a < 1e-9 ? [1, 0, 0, 0] : [Math.cos(a / 2), 0, v[1] / a * Math.sin(a / 2), v[2] / a * Math.sin(a / 2)];
+  return [
+    sw[0] * tw[0] - sw[1] * tw[1] - sw[2] * tw[2] - sw[3] * tw[3],
+    sw[0] * tw[1] + sw[1] * tw[0] + sw[2] * tw[3] - sw[3] * tw[2],
+    sw[0] * tw[2] - sw[1] * tw[3] + sw[2] * tw[0] + sw[3] * tw[1],
+    sw[0] * tw[3] + sw[1] * tw[2] - sw[2] * tw[1] + sw[3] * tw[0],
+  ];
+}
+function simTick() {
+  simT += 0.05;
+  const now = performance.now();
+  let goal = simGoal;
+  if (simWave) goal = { open: 12 * Math.sin(simT * 1.2), loft: 6 * Math.sin(simT * 0.7), lie: 5 * Math.sin(simT * 0.9 + 1) };
+  if (now < simSwingUntil) {
+    const k = 1 - (simSwingUntil - now) / 1500;
+    goal = { open: 60 * Math.sin(k * Math.PI * 2), loft: 30 * Math.sin(k * Math.PI), lie: 15 * Math.sin(k * Math.PI * 3) };
+    simSetMoving(true);
+  } else if (simSwingUntil && now >= simSwingUntil) {
+    simSwingUntil = 0;
+    simGoal = { open: 3, loft: 0, lie: 0 };   // 스윙 후 3° 열린 채 멈춤
+    goal = simGoal;
+  }
+  const speed = Math.abs(goal.open - simPose.open) + Math.abs(goal.loft - simPose.loft) + Math.abs(goal.lie - simPose.lie);
+  ['open', 'loft', 'lie'].forEach(function(k) { simPose[k] += (goal[k] - simPose[k]) * 0.25; });
+  if (!(now < simSwingUntil) && !(calState >= CAL_OPENCLOSE && calState <= CAL_LOFT)) simSetMoving(simWave || speed > 0.8);
+  simZ = 0.3 * simPose.open + 0.8 * simPose.lie;
+  onAnglesNotify({ target: { value: simDV([0.2 * simPose.loft, 0.5 * simPose.open, simZ]) } });
+  if (calState === CAL_DONE && !(calReason & WARN_ADDR_PENDING)) {
+    onHeadQuat(simDV(simQuat(simPose)));
+    onHeadAngles(simDV([simPose.open, simPose.loft, simPose.lie]));
+  }
+}
+function simClearCal() { simCalTimers.forEach(clearTimeout); simCalTimers = []; }
+function simAt(ms, fn) { simCalTimers.push(setTimeout(fn, ms)); }
+function simControl(v) {
+  if (v === 1) {
+    simClearCal();
+    simWave = false; simGoal = { open: 0, loft: 0, lie: 0 };
+    simCal(CAL_STILL, 0, NaN, NaN);
+    simAt(2000, function() { simCal(CAL_OPENCLOSE, 0, NaN, NaN); simSetMoving(true); });
+    simAt(5000, function() { simSetMoving(false); });
+    simAt(6000, function() { simCal(CAL_TOE, 0, NaN, NaN); simSetMoving(true); });
+    simAt(9000, function() { simSetMoving(false); });
+    simAt(10000, function() { simCal(CAL_LOFT, 0, NaN, NaN); simSetMoving(true); });
+    simAt(13000, function() { simSetMoving(false); });
+    simAt(14000, function() { simPose = { open: 0, loft: 0, lie: 0 }; simCal(CAL_DONE, WARN_ADDR_PENDING, 3.2, 28.0); });
+    simAt(15000, function() { simCal(CAL_DONE, 0, 3.2, 28.0); });
+  } else if (v === 2) {
+    simClearCal();
+    simCal(CAL_FAIL, 8, NaN, NaN);
+  } else if (v === 3) {
+    if (calState !== CAL_DONE) return;
+    simCal(CAL_DONE, WARN_ADDR_PENDING, calQuality, calSG);
+    simAt(600, function() { simPose = { open: 0, loft: 0, lie: 0 }; simGoal = { open: 0, loft: 0, lie: 0 }; simCal(CAL_DONE, 0, calQuality, calSG); });
+  }
+}
+function simConnect() {
+  setConnected(true);
+  info.textContent = '시뮬레이션 데이터 (보드 아님)';
+  showBattery(3.95);
+  setState(STATE_STILL);
+  setHeadAvailable(true);
+  simCal(CAL_NONE, 0, NaN, NaN);
+  simTimer = setInterval(simTick, 50);   // 20Hz
+}
+function simDisconnect() {
+  clearInterval(simTimer); simTimer = null; simClearCal();
+  setConnected(false);
+}
+if (simMode) {
+  $('simBar').hidden = false;
+  document.querySelectorAll('[data-sim]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const a = b.dataset.sim;
+      simWave = a === 'wave' ? !simWave : false;
+      if (a === 'pose-open') simGoal = { open: 10, loft: 0, lie: 0 };
+      if (a === 'pose-loft') simGoal = { open: 0, loft: 10, lie: 0 };
+      if (a === 'pose-lie')  simGoal = { open: 0, loft: 0, lie: 10 };
+      if (a === 'pose-zero') simGoal = { open: 0, loft: 0, lie: 0 };
+      if (a === 'swing') { simSwingUntil = performance.now() + 1500; }
+      if (a === 'fail') { simClearCal(); simCal(CAL_FAIL, 2, NaN, NaN); }
+    });
+  });
 }
 
 // ---------- BLE ----------
@@ -1188,6 +1761,25 @@ async function connect() {
       console.warn('배터리 특성 없음', e);
     }
 
+    // 헤드 기준 각도·축 보정 (FaceBLE02에만 있음. 없으면 기존 화면 그대로)
+    try {
+      const calC = await service.getCharacteristic(CAL_STATUS_UUID);
+      const angC = await service.getCharacteristic(HEAD_ANGLE_UUID);
+      const quatC = await service.getCharacteristic(HEAD_QUAT_UUID);
+      controlC = await service.getCharacteristic(CONTROL_UUID);
+      await calC.startNotifications();
+      calC.addEventListener('characteristicvaluechanged', function(e) { onCalStatus(e.target.value); });
+      await angC.startNotifications();
+      angC.addEventListener('characteristicvaluechanged', function(e) { onHeadAngles(e.target.value); });
+      await quatC.startNotifications();
+      quatC.addEventListener('characteristicvaluechanged', function(e) { onHeadQuat(e.target.value); });
+      setHeadAvailable(true);
+      onCalStatus(await calC.readValue());
+    } catch (e) {
+      console.warn('헤드 기준 특성 없음 (FaceBLE01)', e);
+      setHeadAvailable(false);
+    }
+
     info.textContent = '실시간 데이터 수신 중';
   } catch (err) {
     console.error(err);
@@ -1203,17 +1795,30 @@ function disconnect() {
 
 // ---------- events ----------
 connectBtn.addEventListener('click', function() {
+  if (simMode) { if (isConnected) simDisconnect(); else simConnect(); return; }
   if (device && device.gatt.connected) disconnect();
   else connect();
 });
 
-// 영점: 현재 Z각도를 0으로 리셋
+// 영점: 현재 Z각도를 0으로 리셋. 헤드 보정이 돼 있으면 펌웨어에 "어드레스 다시 잡기"(3)도 보낸다
 zeroBtn.addEventListener('click', function() {
   zOffset += currentZ;
   currentZ = 0;
   addressAngleZ = 0;
-  updateHero(0);
+  if (headReady() || (headAvailable && calState === CAL_DONE)) {
+    sendControl(3);
+  } else {
+    updateHero(0);
+  }
   if (mode === 'reference') $('refLiveZ').textContent = fmt(0);
+});
+
+$('calStartBtn').addEventListener('click', function() { calResultShown = false; sendControl(1); });
+$('calRetryBtn').addEventListener('click', function() { calResultShown = false; sendControl(1); });
+$('calCancelBtn').addEventListener('click', function() { sendControl(2); });
+$('calCloseBtn').addEventListener('click', function() { calResultShown = true; renderCal(); });
+document.querySelectorAll('[data-view]').forEach(function(b) {
+  b.addEventListener('click', function() { view3d = b.dataset.view; });
 });
 
 $('clearBtn').addEventListener('click', function() {
@@ -1250,7 +1855,9 @@ renderReference();
 renderFocusChips();
 renderPracticeStatus();
 
-if (!navigator.bluetooth) {
+if (simMode) {
+  info.textContent = '시뮬레이션 모드: 연결 버튼을 누르세요';
+} else if (!navigator.bluetooth) {
   connectBtn.disabled = true;
   info.textContent = 'Web Bluetooth을 지원하지 않는 브라우저입니다. Bluefy를 사용하세요.';
 }

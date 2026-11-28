@@ -1,0 +1,175 @@
+// face_monitor.html 화면 확인 (jsdom + @napi-rs/canvas). 준비: 빈 폴더에서 npm install jsdom@24.1.3 @napi-rs/canvas@0.1.65 --legacy-peer-deps
+// 실행: NODE_PATH=<그 폴더>/node_modules node tools/ui_check.js face_monitor.html docs
+const fs = require('fs'), path = require('path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const { createCanvas } = require('@napi-rs/canvas');
+const [htmlPath, outDir] = process.argv.slice(2);
+const html = fs.readFileSync(htmlPath, 'utf8');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+function check(name, cond, extra) { console.log((cond ? 'OK  ' : 'FAIL') + ' ' + name + (extra !== undefined ? ' → ' + extra : '')); if (!cond) fails++; }
+
+function makeDom(query, bluetooth) {
+  const errors = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => errors.push(String(e.stack || e)));
+  vc.on('error', e => errors.push(String(e)));
+  const dom = new JSDOM(html, {
+    url: 'file://' + path.resolve(htmlPath) + query, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.HTMLCanvasElement.prototype.getContext = function () {
+        if (!this._c || this._c.width !== this.width || this._c.height !== this.height) this._c = createCanvas(this.width || 1, this.height || 1);
+        return this._c.getContext('2d');
+      };
+      Object.defineProperty(w.HTMLCanvasElement.prototype, 'clientWidth', { get() { return 380; } });
+      Object.defineProperty(w.HTMLCanvasElement.prototype, 'clientHeight', { get() { return 340; } });
+      w.devicePixelRatio = 2;
+      w.confirm = () => true;
+      if (bluetooth) Object.defineProperty(w.navigator, 'bluetooth', { value: bluetooth(w) });
+    },
+  });
+  return { dom, w: dom.window, d: dom.window.document, errors };
+}
+const vis = (d, id) => { let e = d.getElementById(id); while (e) { if (e.hidden) return false; e = e.parentElement; } return true; };
+const txt = (d, id) => d.getElementById(id).textContent.trim();
+function savePng(d, name) {
+  const cv = d.getElementById('view3d');
+  if (!cv._c) return false;
+  fs.writeFileSync(path.join(outDir, name), cv._c.toBuffer('image/png'));
+  return true;
+}
+
+// 가짜 Web Bluetooth: FaceBLE01(헤드 특성 없음) 또는 FaceBLE02
+function fakeBT(withHead) {
+  return function (w) {
+    const chars = {};
+    function ch(uuid, valueFn) {
+      const c = new w.EventTarget();
+      c.value = valueFn();
+      c.startNotifications = async () => c;
+      c.readValue = async () => valueFn();
+      c.writeValueWithResponse = async (buf) => { c.lastWrite = Array.from(buf); };
+      c.push = (dv) => { c.value = dv; c.dispatchEvent(new w.Event('characteristicvaluechanged')); };
+      chars[uuid] = c;
+      return c;
+    }
+    const f32 = (arr, bytes = []) => { const dv = new DataView(new ArrayBuffer(bytes.length + arr.length * 4)); bytes.forEach((b, i) => dv.setUint8(i, b)); arr.forEach((v, i) => dv.setFloat32(bytes.length + i * 4, v, true)); return dv; };
+    ch('19b10001-e8f2-537e-4f6c-d104768a1214', () => f32([1.5, -2.5, 4.0]));
+    ch('19b10002-e8f2-537e-4f6c-d104768a1214', () => new DataView(new Uint8Array([1]).buffer));
+    ch('19b10003-e8f2-537e-4f6c-d104768a1214', () => f32([3.95]));
+    if (withHead) {
+      ch('19b10004-e8f2-537e-4f6c-d104768a1214', () => f32([1, 0, 0, 0]));
+      ch('19b10005-e8f2-537e-4f6c-d104768a1214', () => f32([NaN, NaN, NaN]));
+      ch('19b10006-e8f2-537e-4f6c-d104768a1214', () => f32([NaN, NaN, 0, 0, 0], [0, 0]));
+      ch('19b10007-e8f2-537e-4f6c-d104768a1214', () => new DataView(new Uint8Array([0]).buffer));
+    }
+    w._chars = chars; w._f32 = f32;
+    const service = { getCharacteristic: async (u) => { if (!chars[u]) throw new Error('NotFoundError ' + u); return chars[u]; } };
+    const device = new w.EventTarget();
+    device.gatt = { connected: true, connect: async () => ({ getPrimaryService: async () => service }), disconnect() {} };
+    return { requestDevice: async () => device };
+  };
+}
+
+(async () => {
+  fs.mkdirSync(outDir, { recursive: true });
+  // ===== 1. 시뮬레이션 모드 =====
+  let { w, d, errors } = makeDom('?sim=1');
+  await sleep(100);
+  check('시뮬레이션 막대 보임', vis(d, 'simBar'));
+  d.getElementById('connectBtn').click(); await sleep(200);
+  check('연결 후 "보정 필요" 표시', vis(d, 'calNeed') && !vis(d, 'heroBox'));
+  check('3D 탭 보임', vis(d, 'tab3d'));
+  check('디버그(X/Y/Z) 접힘', d.getElementById('debugBox').open === false);
+  d.getElementById('calStartBtn').click(); await sleep(300);
+  check('보정 1단계 안내', vis(d, 'calCard') && txt(d, 'calText').includes('어드레스'), txt(d, 'calText'));
+  await sleep(2200);
+  check('보정 2단계 안내', txt(d, 'calText').includes('열고'), txt(d, 'calText'));
+  await sleep(4000);
+  check('보정 3단계 안내', txt(d, 'calText').includes('토우'), txt(d, 'calText'));
+  await sleep(4000);
+  check('보정 4단계 안내', txt(d, 'calText').includes('하늘'), txt(d, 'calText'));
+  await sleep(4200);
+  check('보정 완료 + 어드레스 대기 문구', txt(d, 'calText') === '보정 완료' && txt(d, 'calSub').includes('어드레스 자세로 멈추면'), txt(d, 'calGrade'));
+  await sleep(1300);
+  check('품질 GOOD 표시', txt(d, 'calGrade') === 'GOOD', txt(d, 'calSub').slice(0, 60));
+  check('큰 숫자 = Face Open (헤드 기준)', vis(d, 'heroBox') && txt(d, 'heroLabel').includes('헤드'), txt(d, 'heroValue'));
+  d.getElementById('calCloseBtn').click(); await sleep(100);
+  check('결과 카드 닫기', !vis(d, 'calCard'));
+  d.querySelector('[data-sim="pose-open"]').click(); await sleep(1500);
+  check('open +10° → 큰 숫자 +10.0°, 오픈', txt(d, 'heroValue') === '+10.0°' && txt(d, 'heroJudge') === '오픈', txt(d, 'heroValue') + ' ' + txt(d, 'heroJudge'));
+  check('로프트·라이 작은 숫자', vis(d, 'heroSub') && txt(d, 'heroSub').includes('로프트'), txt(d, 'heroSub'));
+  const swingsBefore = d.querySelectorAll('#swingList .swing-item').length;
+  check('pose 이동이 스윙 기록으로 남음 (+10)', swingsBefore >= 1, d.querySelector('#swingList').textContent.slice(0, 40));
+  // 3D
+  d.querySelector('[data-mode="view3d"]').click(); await sleep(400);
+  check('3D 탭 그림 (안내 문구 숨김)', !vis(d, 'view3dMsg') && txt(d, 'view3dNums').includes('open'), txt(d, 'view3dNums'));
+  for (const v of ['golfer', 'top', 'front']) {
+    d.querySelector(`[data-view="${v}"]`).click(); await sleep(150);
+    check('3D 저장 open+10 ' + v, savePng(d, `v040_3d_open10_${v}.png`));
+  }
+  d.querySelector('[data-sim="pose-zero"]').click(); await sleep(1500);
+  d.querySelector('[data-view="top"]').click(); await sleep(150); savePng(d, 'v040_3d_zero_top.png');
+  d.querySelector('[data-view="golfer"]').click(); await sleep(150); savePng(d, 'v040_3d_zero_golfer.png');
+  d.querySelector('[data-sim="pose-loft"]').click(); await sleep(1500); savePng(d, 'v040_3d_loft10_golfer.png');
+  d.querySelector('[data-view="front"]').click(); await sleep(150); savePng(d, 'v040_3d_loft10_front.png');
+  d.querySelector('[data-sim="pose-lie"]').click(); await sleep(1500); savePng(d, 'v040_3d_lie10_front.png');
+  d.querySelector('[data-sim="pose-zero"]').click(); await sleep(1500); savePng(d, 'v040_3d_zero_front.png');
+  d.querySelector('[data-mode="monitor"]').click(); await sleep(100);
+  // 스윙
+  d.querySelector('[data-sim="pose-zero"]').click(); await sleep(1500);
+  const n0 = d.querySelectorAll('#swingList .swing-item').length;
+  d.querySelector('[data-sim="swing"]').click(); await sleep(3000);
+  const items = d.querySelectorAll('#swingList .swing-item');
+  const rec = items[0] ? parseFloat(items[0].querySelector('.swing-angle').textContent) : NaN;
+  check('스윙 1번 → 기록 추가 (0에서 출발, 약 3° 열린 채 끝)', items.length > n0 && rec > 2 && rec < 3.5, items[0] && items[0].textContent);
+  // 영점(어드레스 다시)
+  d.getElementById('zeroBtn').click(); await sleep(1200);
+  check('영점 → 어드레스 다시 잡고 0°', txt(d, 'heroValue') === '0.0°' || txt(d, 'heroValue') === '-0.0°', txt(d, 'heroValue'));
+  // 실패
+  d.querySelector('[data-sim="fail"]').click(); await sleep(200);
+  check('보정 실패 카드 + 사유', txt(d, 'calGrade') === 'FAIL' && txt(d, 'calSub').includes('섞였'), txt(d, 'calSub'));
+  d.getElementById('calCloseBtn').click(); await sleep(100);
+  check('실패 닫으면 "보정 필요"', vis(d, 'calNeed'));
+  // 레퍼런스·연습 탭이 깨지지 않는지
+  d.querySelector('[data-mode="reference"]').click(); await sleep(100);
+  check('레퍼런스 탭 열림', vis(d, 'panel-reference'));
+  d.querySelector('[data-mode="practice"]').click(); await sleep(100);
+  check('연습 탭 열림', vis(d, 'panel-practice'));
+  check('시뮬레이션 중 스크립트 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 300));
+  w.close();
+
+  // ===== 2. FaceBLE01에 연결 (새 특성 없음) =====
+  ({ w, d, errors } = makeDom('', fakeBT(false)));
+  await sleep(100);
+  d.getElementById('connectBtn').click(); await sleep(400);
+  w._chars['19b10001-e8f2-537e-4f6c-d104768a1214'].push(w._f32([1.5, -2.5, 4.0])); await sleep(50);
+  check('[FaceBLE01] 큰 숫자 = Z (+4.0°)', vis(d, 'heroBox') && txt(d, 'heroValue') === '+4.0°' && txt(d, 'heroLabel') === 'Face Angle', txt(d, 'heroValue'));
+  check('[FaceBLE01] 3D 탭·보정 UI 숨김', !vis(d, 'tab3d') && !vis(d, 'calNeed') && !vis(d, 'calCard'));
+  check('[FaceBLE01] X/Y 보임 (디버그 펼침)', d.getElementById('debugBox').open === true && txt(d, 'ax') === '1.5°');
+  check('[FaceBLE01] 배터리 표시', txt(d, 'batLabel') === '3.95V');
+  check('[FaceBLE01] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 300));
+  w.close();
+
+  // ===== 3. FaceBLE02에 연결 (가짜 장치) =====
+  ({ w, d, errors } = makeDom('', fakeBT(true)));
+  await sleep(100);
+  d.getElementById('connectBtn').click(); await sleep(400);
+  check('[FaceBLE02] 보정 전 "보정 필요"', vis(d, 'calNeed'));
+  d.getElementById('calStartBtn').click(); await sleep(100);
+  const ctl = w._chars['19b10007-e8f2-537e-4f6c-d104768a1214'];
+  check('[FaceBLE02] 보정 시작 → 제어 특성에 1 쓰기', ctl.lastWrite && ctl.lastWrite[0] === 1, JSON.stringify(ctl.lastWrite));
+  const cal = w._chars['19b10006-e8f2-537e-4f6c-d104768a1214'];
+  cal.push(w._f32([4.5, 151.8, -0.88, 0.47, 0], [5, 0x04 | 0x80])); await sleep(50);
+  check('[FaceBLE02] 완료+부호 경고 표시', txt(d, 'calSub').includes('반대로'), txt(d, 'calGrade'));
+  cal.push(w._f32([4.5, 151.8, -0.88, 0.47, 0], [5, 0x04])); await sleep(50);
+  w._chars['19b10005-e8f2-537e-4f6c-d104768a1214'].push(w._f32([-3.25, 1, 2])); await sleep(50);
+  check('[FaceBLE02] 헤드 각도 수신 → 큰 숫자 -3.3° 클로즈', txt(d, 'heroValue') === '-3.3°' && txt(d, 'heroJudge') === '클로즈', txt(d, 'heroValue'));
+  d.getElementById('zeroBtn').click(); await sleep(50);
+  check('[FaceBLE02] 영점 → 제어 특성에 3 쓰기', ctl.lastWrite[0] === 3);
+  check('[FaceBLE02] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 300));
+  w.close();
+
+  console.log(fails ? `\n실패 ${fails}개` : '\n전부 통과');
+  process.exit(fails ? 1 : 0);
+})();
