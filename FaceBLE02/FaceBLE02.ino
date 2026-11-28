@@ -1,29 +1,47 @@
 // =============================================================
-// FaceBLE01 - BLE + 센서 통합 (페이스 각도 아이폰 전송)
+// FaceBLE02 - 축 보정 + 쿼터니언 자세 + 헤드 기준 각도 (v0.4.0)
 // 보드: Seeed XIAO nRF52840 Sense
 // 라이브러리: Seeed Arduino LSM6DS3, ArduinoBLE
 //
-// FaceTest02 기반 + BLE 추가
-//   - ArduinoBLE로 GATT 서비스 광고
-//   - 각도 데이터 12바이트 (float32 x3) Notify @10Hz
-//   - 상태 데이터 1바이트 Notify (변경 시)
-//   - BLE 연결 시 LED: 보라(파랑+빨강)
-//   - 시리얼 출력 그대로 유지 (디버깅용)
-//   - 배터리 전압 Notify (float32 V, 2초마다)
-//   - 배터리 저전압 (USB 연결 중에는 무시)
-//       3.50V 미만: 빨간 불 1초마다 깜빡 (경고)
-//       3.30V 미만 10초 지속: 빨간 불 3번 → 절전(System OFF)
-//   - 자동 절전: 움직임 없이 SLEEP_IDLE_MS 지나면 파란 불 5번 → 절전 (BLE 연결 중에도)
-//   - 절전에서 깨우기: 리셋 버튼 (깨면 처음부터 다시 시작, 영점 2초)
+// FaceBLE01(v0.2.0 기준선) 복사본에서 시작. 배터리·저전압·5분 절전·기기 이름은 그대로.
+// 지시서: TASK_v0.4.0.md (수정 이력 A~O 반영)
+// 수식은 tools/sim_axis_cal.py와 같다. 함수 이름 옆 [SIM: ...]이 대응 함수.
+//
+// 바뀐 것
+//   - 자세를 쿼터니언으로 적분 (센서→기준). 정지 중에만 가속도로 기울기 보정
+//   - 3동작 보정: 정지 → 열기·닫기 → 토우 올리기·내리기 → 로프트(검증)
+//   - 헤드 기준 open / loft / lie (어드레스 고정 기준 대비)
+//   - 정지 중 바이어스 따라가기: 초 단위 시간 상수 10초 (FaceBLE01은 샘플당 0.005)
+//   - 축별 적분 각도(19b10001)는 디버그용으로 그대로 10Hz 전송
+//
+// BLE (서비스 19b10000-e8f2-537e-4f6c-d104768a1214)
+//   19b10001 축별 각도 float32 x3, 10Hz        (FaceBLE01과 같음)
+//   19b10002 상태 uint8 1=정지 0=이동, 변경 시  (같음)
+//   19b10003 배터리 float32 V, 2초마다          (같음)
+//   19b10004 헤드 쿼터니언 float32 x4 (w,x,y,z), 헤드 좌표, 어드레스 대비, 20Hz
+//   19b10005 헤드 각도 float32 x3 (open, loft, lie 도), 20Hz
+//   19b10006 보정 상태 22바이트, 변경 시·연결 시
+//            [0] uint8 상태  [1] uint8 사유(FAIL)/경고 비트(DONE)
+//            [2..5] float 품질(도)  [6..9] float s-중력 각도(도)
+//            [10..21] float x3 어드레스 중력 방향(헤드 좌표)
+//   19b10007 제어 uint8 쓰기: 1=보정 시작 2=취소 3=어드레스 다시 잡기
 //
 // 시리얼 명령
 //   1 : 회전 속도 그래프 (gx, gy, gz, peak)
-//   2 : 각도 그래프 (angleX, angleY, angleZ, state)  <- 기본
+//   2 : 각도 그래프 (angleX, angleY, angleZ, open, state)  <- 기본
 //   3 : 1초마다 요약 글자 출력
-//   z : 각도를 0으로
+//   z : 축별 각도를 0으로
 //   r : 최대 회전 속도/한계 도달 횟수 초기화
-//   c : 영점 다시 잡기 (2초간 가만히)
-//   b : 배터리 상태 출력 (전압, ADC 값, USB, 충전 중)
+//   c : 영점 다시 잡기 (2초간 가만히) — 보정은 유지, 어드레스는 다음 정지 때 다시 잡음
+//   b : 배터리 상태 출력
+//   k : 축 보정 시작      x : 보정 취소
+//   a : 어드레스 다시 잡기 (다음 정지 순간)
+//   q : 보정 결과 출력 (C 행렬, 품질, 고유값 비율, 계산 시간)
+//
+// LED (우선순위: 저전압 깜빡 > 한계 빨강 > 보정 표시 > 평소 색)
+//   보정 정지 단계: 노랑 계속
+//   열기·닫기: 노랑 1번/초   토우: 노랑 2번/초   로프트: 노랑 3번/초
+//   보정 완료: 초록 3번 깜빡 (1.5초)   보정 실패: 빨강 빠르게 깜빡 (2초)
 // =============================================================
 
 #include <Arduino.h>
@@ -42,14 +60,24 @@ BLEByteCharacteristic stateChar("19b10002-e8f2-537e-4f6c-d104768a1214",
                                 BLERead | BLENotify);
 BLECharacteristic batteryChar("19b10003-e8f2-537e-4f6c-d104768a1214",
                               BLERead | BLENotify, 4);  // float32 볼트
+BLECharacteristic headQuatChar("19b10004-e8f2-537e-4f6c-d104768a1214",
+                               BLERead | BLENotify, 16);  // 4 x float32
+BLECharacteristic headAngleChar("19b10005-e8f2-537e-4f6c-d104768a1214",
+                                BLERead | BLENotify, 12);  // 3 x float32
+BLECharacteristic calStatusChar("19b10006-e8f2-537e-4f6c-d104768a1214",
+                                BLERead | BLENotify, 22);
+BLEByteCharacteristic controlChar("19b10007-e8f2-537e-4f6c-d104768a1214",
+                                  BLEWrite | BLEWriteWithoutResponse);
 
 // --- 자동 절전 ---
-const uint32_t SLEEP_IDLE_MS = 5UL * 60 * 1000;  // 5분 (11/28 30초로 절전·리셋 깨우기 확인 후 되돌림)
+const uint32_t SLEEP_IDLE_MS = 5UL * 60 * 1000;  // 5분
 uint32_t lastMotionMs = 0;
 
 // --- BLE 전송 주기 ---
-const uint32_t BLE_SEND_MS = 100;  // 10Hz
+const uint32_t BLE_SEND_MS  = 100;  // 19b10001: 10Hz (그대로)
+const uint32_t HEAD_SEND_MS = 50;   // 19b10004·19b10005: 20Hz (불안정하면 100으로)
 uint32_t lastBleSendMs = 0;
+uint32_t lastHeadSendMs = 0;
 
 // --- 배터리 (리포 3.7V 140mAh, BAT+/BAT- 패드) ---
 // 회로 (Seeed XIAO nRF52840 Sense 회로도):
@@ -59,7 +87,6 @@ uint32_t lastBleSendMs = 0;
 //        닿아 핀이 상할 수 있다. 충전 중에도 HIGH로 두지 말 것.
 //        → setup() 맨 처음에 LOW 출력으로 고정하고, 이후 절대 바꾸지 않는다.
 // 충전 전류: P0.13(HICHG)은 건드리지 않는다. 입력(하이 임피던스) = 약 50mA (140mAh의 0.36C).
-//            LOW 출력이면 100mA(0.7C)라 이 배터리에는 쓰지 않는다.
 // 충전 표시: P0.17(~CHG) LOW = 충전 중.
 const uint8_t PIN_CHG_STATUS   = 23;     // P0.17 (variant.cpp 디지털 표 23번)
 const float VBAT_DIVIDER       = (1000.0f + 510.0f) / 510.0f;  // 2.961
@@ -68,7 +95,7 @@ const float ADC_MAX            = 4095.0f; // 12비트
 const float VBAT_WARN_V        = 3.50f;
 const float VBAT_CUTOFF_V      = 3.30f;
 const uint32_t VBAT_READ_MS    = 2000;
-const int VBAT_CUTOFF_COUNT    = 5;      // 5회 연속(10초) 미만이면 꺼짐 — BLE 전송 순간 전압 처짐 무시
+const int VBAT_CUTOFF_COUNT    = 5;      // 5회 연속(10초) 미만이면 꺼짐
 const int VBAT_SAMPLES         = 16;
 
 float vbat = 0;
@@ -82,22 +109,60 @@ const float GYRO_LIMIT_DPS   = 2000.0f;
 const float SAT_THRESHOLD    = 1950.0f;
 const uint32_t PRINT_MS      = 20;
 const uint32_t SAT_FLASH_MS  = 300;
+const float ACC_LSB_G        = 0.000488f;  // ±16g 범위 (0.061mg x 8)
 
-// --- 정지 감지 파라미터 ---
+// --- 정지 감지 파라미터 (FaceBLE01과 같음, 바이어스만 다름) ---
 const float RMS_ALPHA         = 0.02f;
 const float STILL_ENTER_DPS   = 3.0f;
 const float STILL_EXIT_DPS    = 8.0f;
 const uint32_t STILL_ENTER_MS = 500;
-const float BIAS_ALPHA        = 0.005f;
+const float BIAS_TAU_S        = 10.0f;  // 정지 중 바이어스 따라가기 시간 상수 (11/28 레오 결정)
 const float DEADZONE_DPS      = 1.5f;
+
+// --- 자세 추적 ---
+const float TILT_KP      = 0.2f;   // 정지 중 기울기 보정 세기 [1/s] (시간 상수 5초)
+const float TILT_ACC_TOL = 0.05f;  // 가속도 크기 1g ± 5%일 때만
+const float ACC_LP_ALPHA = 0.02f;  // 정지 중 가속도 평균(어드레스 중력 비교용)
+
+// --- 축 보정 상수 (근거: tools/sim_axis_cal.py, PROGRESS.md) ---
+const uint32_t CAL_STILL_HOLD_MS    = 2000;
+const uint32_t CAL_STILL_TIMEOUT_MS = 10000;
+const float    CAL_MOTION_MIN_DPS   = 30.0f;
+const int      CAL_FIRST_SAMPLES    = 20;     // 부호를 정하는 "첫 움직임" 샘플 수
+const uint32_t CAL_END_STILL_MS     = 1000;   // 움직인 뒤 정지 1초 → 다음 단계
+const uint32_t CAL_STEP_TIMEOUT_MS  = 30000;
+const float    CAL_MIN_TOTAL_DEG    = 40.0f;
+const float    CAL_RATIO_FAIL       = 10.0f;
+const float    CAL_RATIO_WARN       = 25.0f;
+const float    CAL_ORTHO_TOL_DEG    = 20.0f;
+const float    CAL_LOFT_GOOD_DEG    = 10.0f;
+const float    CAL_LOFT_WARN_DEG    = 20.0f;
+const float    REATTACH_WARN_DEG    = 30.0f;
+const uint32_t CAL_DONE_FLASH_MS    = 1500;
+const uint32_t CAL_FAIL_FLASH_MS    = 2000;
+
+enum CalState : uint8_t { CAL_NONE = 0, CAL_STILL, CAL_OPENCLOSE, CAL_TOE, CAL_LOFT, CAL_DONE, CAL_FAIL };
+enum CalFail  : uint8_t { FAIL_NONE = 0, FAIL_NOT_STILL, FAIL_MIXED, FAIL_SMALL, FAIL_TOO_FAST,
+                          FAIL_SAME_MOTION, FAIL_LOFT_CHECK, FAIL_TIMEOUT, FAIL_CANCELED };
+// CAL_DONE일 때 [1]번 바이트는 경고 비트
+const uint8_t WARN_MIXED        = 0x01;  // 고유값 비율 25 미만
+const uint8_t WARN_LOFT         = 0x02;  // 로프트 검증 10~20°
+const uint8_t WARN_SIGN         = 0x04;  // 로프트 동작 부호가 l과 반대
+const uint8_t WARN_REATTACH     = 0x08;  // 어드레스 중력이 보정 때와 30° 이상 다름
+const uint8_t WARN_ADDR_PENDING = 0x80;  // 어드레스 아직 안 잡음 (다음 정지 때)
+
+const char* CAL_STATE_NAME[] = {"없음", "정지", "열기·닫기", "토우", "로프트", "완료", "실패"};
+const char* CAL_FAIL_NAME[]  = {"-", "정지 안 됨", "다른 방향 회전이 많이 섞임", "동작이 작음",
+                                "너무 빠름(천천히)", "같은 동작 반복 또는 섞임", "로프트 검증 실패",
+                                "시간 초과", "취소"};
 
 // --- 상태 ---
 enum State { ST_CAL, ST_MOVING, ST_STILL };
 State state = ST_CAL;
-State prevBleState = ST_CAL;  // BLE 상태 변경 감지용
+State prevBleState = ST_CAL;
 
 float bias[3]  = {0, 0, 0};
-float angle[3] = {0, 0, 0};
+float angle[3] = {0, 0, 0};   // 축별 적분 (디버그, 19b10001)
 float peakRate = 0;
 uint32_t satSamples = 0;
 char mode = '2';
@@ -113,6 +178,45 @@ uint32_t lastRateMs = 0;
 float loopHz = 0;
 
 bool bleConnected = false;
+
+// 자세
+float q[4]     = {1, 0, 0, 0};   // 센서 → 기준(위 = +Z)
+float qAddr[4] = {1, 0, 0, 0};
+float accLp[3] = {0, 0, 1};      // 정지 중 가속도 평균 [g]
+bool accLpValid = false;
+uint32_t quatUsSum = 0, quatUsMax = 0, quatUsCount = 0;
+float quatUsAvgShown = 0, quatUsMaxShown = 0;
+
+// 보정
+CalState calState = CAL_NONE;
+uint8_t calFail = FAIL_NONE;
+uint8_t calWarn = 0;
+bool calStatusDirty = true;
+uint32_t calStepT0 = 0;
+uint32_t calStillSince = 0;
+float calAccSum[3];
+uint32_t calAccN = 0;
+float calM[3][3];                 // Σ ω ωᵀ (rad/s)
+float calFirst[3];
+int calFirstN = 0;
+float calTotalDeg = 0;
+bool calMoved = false;
+uint32_t calEndStillSince = 0;
+uint32_t calEventMs = 0;
+
+bool hasFrame = false;            // C가 유효한가
+float C[3][3];                    // 행 = s, l, n (센서 → 헤드)
+float gCal[3];                    // 보정 때 중력(아래) 방향, 센서 좌표
+float gHead[3] = {0, 0, 0};       // 어드레스 때 중력, 헤드 좌표
+float calQuality = NAN;           // 로프트 검증 |90° − ∠(l_meas, n)|
+float calSG = NAN;                // s-중력 각도
+float calRatio[3] = {NAN, NAN, NAN};
+float calSN = NAN, calLmeasL = NAN, calDet = NAN;
+bool addrValid = false;
+bool addrPending = false;
+
+float headQ[4] = {1, 0, 0, 0};
+float headOpen = NAN, headLoft = NAN, headLie = NAN;
 
 // --- LED ---
 #if defined(LEDR) && defined(LEDG) && defined(LEDB)
@@ -143,6 +247,408 @@ void setLed(bool r, bool g, bool b) {
   digitalWrite(PIN_G, g ? LOW : HIGH);
   digitalWrite(PIN_B, b ? LOW : HIGH);
 #endif
+}
+
+// ================= 벡터·쿼터니언 =================
+// Arduino의 DEG_TO_RAD는 double이라 FPU(float 전용)를 못 쓴다 → float 상수 사용
+const float D2R_F = 0.017453292519943295f;
+const float R2D_F = 57.29577951308232f;
+static inline float dot3(const float a[3], const float b[3]) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+static inline float norm3(const float a[3]) { return sqrtf(dot3(a, a)); }
+static inline void cross3(const float a[3], const float b[3], float out[3]) {
+  float x = a[1]*b[2] - a[2]*b[1];
+  float y = a[2]*b[0] - a[0]*b[2];
+  float z = a[0]*b[1] - a[1]*b[0];
+  out[0] = x; out[1] = y; out[2] = z;
+}
+static inline bool normalize3(float a[3]) {
+  float n = norm3(a);
+  if (n < 1e-12f) return false;
+  a[0] /= n; a[1] /= n; a[2] /= n;
+  return true;
+}
+static float vecAngleDeg(const float a[3], const float b[3]) {
+  float c = dot3(a, b) / (norm3(a) * norm3(b));
+  if (c > 1.0f) c = 1.0f;
+  if (c < -1.0f) c = -1.0f;
+  return acosf(c) * R2D_F;
+}
+static float lineAngleDeg(const float a[3], const float b[3]) {   // 방향 무시, 0~90°
+  float c = fabsf(dot3(a, b)) / (norm3(a) * norm3(b));
+  if (c > 1.0f) c = 1.0f;
+  return acosf(c) * R2D_F;
+}
+
+static void quatMul(const float a[4], const float b[4], float out[4]) {
+  float w = a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3];
+  float x = a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2];
+  float y = a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1];
+  float z = a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0];
+  out[0] = w; out[1] = x; out[2] = y; out[3] = z;
+}
+static void quatNormalize(float a[4]) {
+  float n = sqrtf(a[0]*a[0] + a[1]*a[1] + a[2]*a[2] + a[3]*a[3]);
+  if (n < 1e-12f) { a[0] = 1; a[1] = a[2] = a[3] = 0; return; }
+  for (int i = 0; i < 4; i++) a[i] /= n;
+}
+// R(q)ᵀ·v : 기준 좌표 벡터를 센서 좌표로
+static void quatRotateInv(const float qq[4], const float v[3], float out[3]) {
+  float qc[4] = {qq[0], -qq[1], -qq[2], -qq[3]};
+  float p[4] = {0, v[0], v[1], v[2]}, t[4], r[4];
+  quatMul(qc, p, t);
+  quatMul(t, qq, r);
+  out[0] = r[1]; out[1] = r[2]; out[2] = r[3];
+}
+
+// a를 b로 돌리는 최소 회전 [SIM: qfrom_two_vectors]
+static void quatFromTwoVectors(const float a0[3], const float b0[3], float out[4]) {
+  float a[3] = {a0[0], a0[1], a0[2]}, b[3] = {b0[0], b0[1], b0[2]};
+  if (!normalize3(a) || !normalize3(b)) { out[0] = 1; out[1] = out[2] = out[3] = 0; return; }
+  float d = dot3(a, b);
+  if (d < -0.999999f) {
+    float ax[3], x[3] = {1, 0, 0}, y[3] = {0, 1, 0};
+    cross3(x, a, ax);
+    if (norm3(ax) < 1e-6f) cross3(y, a, ax);
+    normalize3(ax);
+    out[0] = 0; out[1] = ax[0]; out[2] = ax[1]; out[3] = ax[2];
+    return;
+  }
+  float c[3];
+  cross3(a, b, c);
+  out[0] = 1.0f + d; out[1] = c[0]; out[2] = c[1]; out[3] = c[2];
+  quatNormalize(out);
+}
+
+// 회전 벡터 방식 적분: q = q ⊗ [cos(|ω|dt/2), ω̂ sin(|ω|dt/2)]  [SIM: quat_integrate]
+static void quatIntegrate(float qq[4], const float wRad[3], float dt) {
+  float wn = norm3(wRad);
+  float th = wn * dt;
+  float dq[4];
+  if (th < 1e-6f) {           // 1차 근사 (0으로 나누기 방지)
+    dq[0] = 1.0f;
+    dq[1] = 0.5f * dt * wRad[0];
+    dq[2] = 0.5f * dt * wRad[1];
+    dq[3] = 0.5f * dt * wRad[2];
+  } else {
+    float s = sinf(th * 0.5f) / wn;
+    dq[0] = cosf(th * 0.5f);
+    dq[1] = wRad[0] * s;
+    dq[2] = wRad[1] * s;
+    dq[3] = wRad[2] * s;
+  }
+  float r[4];
+  quatMul(qq, dq, r);
+  quatNormalize(r);
+  for (int i = 0; i < 4; i++) qq[i] = r[i];
+}
+
+// 정지 중 가속도로 기울기 보정 (Mahony 비례항)  [SIM: tilt_correct]
+// acc: 센서 좌표 [g], 정지 중이면 위쪽 +1g
+static void tiltCorrect(float qq[4], const float acc[3], float dt) {
+  float an = norm3(acc);
+  if (fabsf(an - 1.0f) > TILT_ACC_TOL) return;
+  float a[3] = {acc[0] / an, acc[1] / an, acc[2] / an};
+  const float upRef[3] = {0, 0, 1};
+  float upEst[3], e[3];
+  quatRotateInv(qq, upRef, upEst);
+  cross3(a, upEst, e);
+  float w[3] = {TILT_KP * e[0], TILT_KP * e[1], TILT_KP * e[2]};
+  quatIntegrate(qq, w, dt);
+}
+
+// ================= 고유벡터 (거듭제곱법) [SIM: power_iter_top] =================
+static float powerIterTop(const float M[3][3], float v[3]) {
+  int col = 0;
+  if (M[1][1] > M[col][col]) col = 1;
+  if (M[2][2] > M[col][col]) col = 2;
+  v[0] = M[0][col] + 1e-9f; v[1] = M[1][col] + 1e-9f; v[2] = M[2][col] + 1e-9f;
+  if (!normalize3(v)) { v[0] = 1; v[1] = v[2] = 0; return 0; }
+  for (int it = 0; it < 60; it++) {
+    float w[3];
+    for (int i = 0; i < 3; i++) w[i] = M[i][0]*v[0] + M[i][1]*v[1] + M[i][2]*v[2];
+    if (!normalize3(w)) return 0;
+    v[0] = w[0]; v[1] = w[1]; v[2] = w[2];
+  }
+  float Mv[3];
+  for (int i = 0; i < 3; i++) Mv[i] = M[i][0]*v[0] + M[i][1]*v[1] + M[i][2]*v[2];
+  return dot3(v, Mv);
+}
+
+// 가장 큰 고유벡터와 첫째/둘째 고유값 비율  [SIM: top_two_eigs]
+static float topAxisAndRatio(const float M[3][3], float v1[3]) {
+  float l1 = powerIterTop(M, v1);
+  float M2[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++) M2[i][j] = M[i][j] - l1 * v1[i] * v1[j];
+  float v2[3];
+  float l2 = powerIterTop(M2, v2);
+  if (l2 < 1e-12f) return 1e9f;
+  return l1 / l2;
+}
+
+// ================= 헤드 각도 [SIM: head_quat, swing_twist_angles] =================
+void computeHeadAngles() {
+  if (!hasFrame || !addrValid) {
+    headOpen = headLoft = headLie = NAN;
+    return;
+  }
+  // q_rel = q_addr⁻¹ ⊗ q_now,  H = C·R_rel·Cᵀ → (w_rel, C·v_rel)
+  float qa[4] = {qAddr[0], -qAddr[1], -qAddr[2], -qAddr[3]};
+  float qr[4];
+  quatMul(qa, q, qr);
+  if (qr[0] < 0) for (int i = 0; i < 4; i++) qr[i] = -qr[i];
+  float v[3] = {qr[1], qr[2], qr[3]};
+  headQ[0] = qr[0];
+  for (int i = 0; i < 3; i++) headQ[i + 1] = dot3(C[i], v);
+
+  float w = headQ[0], x = headQ[1], y = headQ[2], z = headQ[3];
+  float k = sqrtf(w*w + x*x);
+  if (k < 1e-6f) {             // s축이 180° 뒤집힘: 트위스트 정의 불가
+    headOpen = 180.0f; headLoft = headLie = NAN;
+    return;
+  }
+  headOpen = 2.0f * atan2f(x, w) * R2D_F;
+  float c = w / k, s0 = x / k;
+  float sy = c * y - s0 * z;   // swing = H ⊗ twist⁻¹ = (k, 0, sy, sz)
+  float sz = c * z + s0 * y;
+  float vn = sqrtf(sy*sy + sz*sz);
+  if (vn < 1e-9f) { headLoft = headLie = 0; return; }
+  float ang = 2.0f * atan2f(vn, k) * R2D_F;
+  headLoft = ang * sy / vn;
+  headLie  = ang * sz / vn;
+}
+
+// ================= 축 보정 상태 머신 =================
+void calSetStatusDirty() { calStatusDirty = true; }
+
+void calFailWith(uint8_t code) {
+  calState = CAL_FAIL;
+  calFail = code;
+  calEventMs = millis();
+  hasFrame = false;
+  addrValid = false;
+  addrPending = false;
+  Serial.print("# 보정 실패: ");
+  Serial.println(CAL_FAIL_NAME[code]);
+  calSetStatusDirty();
+}
+
+void calMotionReset(uint32_t nowMs) {
+  for (int i = 0; i < 3; i++) {
+    calFirst[i] = 0;
+    for (int j = 0; j < 3; j++) calM[i][j] = 0;
+  }
+  calFirstN = 0;
+  calTotalDeg = 0;
+  calMoved = false;
+  calStepT0 = nowMs;
+  calEndStillSince = 0;
+}
+
+// [SIM: Firmware.cal_start]
+void calStart() {
+  calState = CAL_STILL;
+  calFail = FAIL_NONE;
+  calWarn = 0;
+  hasFrame = false;
+  addrValid = false;
+  addrPending = false;
+  calQuality = calSG = calSN = calLmeasL = calDet = NAN;
+  for (int i = 0; i < 3; i++) calRatio[i] = NAN;
+  calStepT0 = millis();
+  calStillSince = 0;
+  calAccN = 0;
+  Serial.println("# 보정 시작: 1) 어드레스 자세로 멈추세요 (2초)");
+  calSetStatusDirty();
+}
+
+void calCancel() {
+  if (calState >= CAL_STILL && calState <= CAL_LOFT) {
+    calFailWith(FAIL_CANCELED);
+  }
+}
+
+// 단계 끝: 축, 품질 판정  [SIM: Firmware._end_motion_step]
+void calEndMotionStep(uint32_t nowMs) {
+  if (calTotalDeg < CAL_MIN_TOTAL_DEG) { calFailWith(FAIL_SMALL); return; }
+  float v[3];
+  float ratio = topAxisAndRatio(calM, v);
+  if (dot3(v, calFirst) < 0) { v[0] = -v[0]; v[1] = -v[1]; v[2] = -v[2]; }
+  calRatio[calState - CAL_OPENCLOSE] = ratio;
+  Serial.print("# 단계 끝 ("); Serial.print(CAL_STATE_NAME[calState]);
+  Serial.print("): 축 "); Serial.print(v[0], 3); Serial.print(", "); Serial.print(v[1], 3); Serial.print(", "); Serial.print(v[2], 3);
+  Serial.print(" | 비율 "); Serial.print(ratio, 1);
+  Serial.print(" | 누적 "); Serial.print(calTotalDeg, 0); Serial.println("°");
+  if (ratio < CAL_RATIO_FAIL) { calFailWith(FAIL_MIXED); return; }
+  if (ratio < CAL_RATIO_WARN) calWarn |= WARN_MIXED;
+
+  if (calState == CAL_OPENCLOSE) {
+    for (int i = 0; i < 3; i++) C[0][i] = v[i];          // s
+    calState = CAL_TOE;
+    calMotionReset(nowMs);
+    Serial.println("# 3) 토우를 먼저 올리고, 내리세요. 2~3번 천천히");
+  } else if (calState == CAL_TOE) {
+    calSN = lineAngleDeg(v, C[0]);
+    if (fabsf(90.0f - calSN) > CAL_ORTHO_TOL_DEG) { calFailWith(FAIL_SAME_MOTION); return; }
+    float d = dot3(v, C[0]);
+    float n[3] = {v[0] - d * C[0][0], v[1] - d * C[0][1], v[2] - d * C[0][2]};
+    normalize3(n);
+    for (int i = 0; i < 3; i++) C[2][i] = n[i];          // n
+    cross3(C[2], C[0], C[1]);                            // l = n × s  [수정 A]
+    float sl[3];
+    cross3(C[0], C[1], sl);
+    calDet = dot3(sl, C[2]);                             // det(C) = (s × l)·n
+    calState = CAL_LOFT;
+    calMotionReset(nowMs);
+    Serial.println("# 4) 페이스를 먼저 하늘 쪽으로, 땅 쪽으로 기울이세요");
+  } else if (calState == CAL_LOFT) {
+    calQuality = fabsf(90.0f - vecAngleDeg(v, C[2]));   // [수정 E]
+    calLmeasL  = vecAngleDeg(v, C[1]);
+    calSG      = vecAngleDeg(C[0], gCal);
+    if (dot3(v, C[1]) < 0) calWarn |= WARN_SIGN;
+    if (calQuality > CAL_LOFT_WARN_DEG) { calFailWith(FAIL_LOFT_CHECK); return; }
+    if (calQuality > CAL_LOFT_GOOD_DEG) calWarn |= WARN_LOFT;
+    hasFrame = true;
+    calState = CAL_DONE;
+    calEventMs = nowMs;
+    // 첫 어드레스 중력 = 보정 때 중력
+    for (int i = 0; i < 3; i++) gHead[i] = dot3(C[i], gCal);
+    addrValid = false;
+    addrPending = true;                                  // 다음 정지 순간 q_addr
+    Serial.print("# 보정 완료: 품질 "); Serial.print(calQuality, 1);
+    Serial.print("° | s-중력 "); Serial.print(calSG, 1);
+    Serial.print("° | 경고 0x"); Serial.println(calWarn, HEX);
+  }
+  calSetStatusDirty();
+}
+
+// 샘플마다 [SIM: Firmware.cal_sample]
+// g: 바이어스·데드존 보정된 각속도 [dps], raw: 원래 값 [dps], acc: [g], accOk: 이번 샘플에 가속도를 읽었는가
+void calProcessSample(const float g[3], const float raw[3], const float acc[3], bool accOk, float dt, uint32_t nowMs) {
+  if (calState == CAL_STILL) {
+    if (state == ST_STILL && accOk) {
+      if (calStillSince == 0) {
+        calStillSince = nowMs;
+        calAccSum[0] = calAccSum[1] = calAccSum[2] = 0;
+        calAccN = 0;
+      }
+      for (int i = 0; i < 3; i++) calAccSum[i] += acc[i];
+      calAccN++;
+      if (nowMs - calStillSince >= CAL_STILL_HOLD_MS && calAccN > 0) {
+        for (int i = 0; i < 3; i++) gCal[i] = -calAccSum[i];   // [수정 C] 중력 = −가속도
+        normalize3(gCal);
+        calState = CAL_OPENCLOSE;
+        calMotionReset(nowMs);
+        Serial.println("# 2) 페이스를 먼저 열고, 닫으세요. 2~3번 천천히");
+        calSetStatusDirty();
+      }
+    } else {
+      calStillSince = 0;
+    }
+    if (calState == CAL_STILL && nowMs - calStepT0 > CAL_STILL_TIMEOUT_MS) calFailWith(FAIL_NOT_STILL);
+    return;
+  }
+  if (calState < CAL_OPENCLOSE || calState > CAL_LOFT) return;
+
+  if (fabsf(raw[0]) >= SAT_THRESHOLD || fabsf(raw[1]) >= SAT_THRESHOLD || fabsf(raw[2]) >= SAT_THRESHOLD) {
+    calFailWith(FAIL_TOO_FAST);
+    return;
+  }
+  float wn = norm3(g);
+  if (wn > CAL_MOTION_MIN_DPS && dt > 0.0f) {
+    float w[3] = {g[0] * D2R_F, g[1] * D2R_F, g[2] * D2R_F};
+    for (int i = 0; i < 3; i++)
+      for (int j = 0; j < 3; j++) calM[i][j] += w[i] * w[j];
+    calMoved = true;
+    if (calFirstN < CAL_FIRST_SAMPLES) {
+      for (int i = 0; i < 3; i++) calFirst[i] += w[i];
+      calFirstN++;
+      calTotalDeg += wn * dt;
+    } else {
+      float f[3] = {calFirst[0], calFirst[1], calFirst[2]};
+      normalize3(f);
+      calTotalDeg += fabsf(dot3(g, f)) * dt;   // [수정 N] Σ|ω·ŝ|dt, ŝ ≈ 첫 움직임 방향
+    }
+  }
+  // 끝 판정: 움직인 뒤 정지 1초 [수정 L]
+  if (calMoved && state == ST_STILL) {
+    if (calEndStillSince == 0) calEndStillSince = nowMs;
+    if (nowMs - calEndStillSince >= CAL_END_STILL_MS) {
+      calEndMotionStep(nowMs);
+      return;
+    }
+  } else {
+    calEndStillSince = 0;
+  }
+  if (nowMs - calStepT0 > CAL_STEP_TIMEOUT_MS) calFailWith(FAIL_TIMEOUT);
+}
+
+// [SIM: Firmware.capture_address]
+void captureAddress() {
+  for (int i = 0; i < 4; i++) qAddr[i] = q[i];
+  addrValid = true;
+  addrPending = false;
+  if (accLpValid) {
+    float gNow[3] = {-accLp[0], -accLp[1], -accLp[2]};
+    if (normalize3(gNow)) {
+      float diff = vecAngleDeg(gNow, gCal);
+      if (diff > REATTACH_WARN_DEG) calWarn |= WARN_REATTACH;
+      else calWarn &= ~WARN_REATTACH;
+      for (int i = 0; i < 3; i++) gHead[i] = dot3(C[i], gNow);
+      Serial.print("# 어드레스 잡음 (보정 때 중력과 ");
+      Serial.print(diff, 1);
+      Serial.println("° 차이)");
+    }
+  } else {
+    Serial.println("# 어드레스 잡음");
+  }
+  calSetStatusDirty();
+}
+
+void requestAddress() {
+  if (!hasFrame) {
+    Serial.println("# 보정이 안 돼 있어서 어드레스를 잡을 수 없음 (k로 보정)");
+    return;
+  }
+  addrPending = true;
+  Serial.println("# 다음 정지 순간 어드레스를 잡음");
+  calSetStatusDirty();
+}
+
+void printCalResult() {
+  Serial.print("# 보정 상태: "); Serial.print(CAL_STATE_NAME[calState]);
+  if (calState == CAL_FAIL) { Serial.print(" ("); Serial.print(CAL_FAIL_NAME[calFail]); Serial.print(")"); }
+  Serial.print(" | 경고 0x"); Serial.println(calWarn, HEX);
+  if (hasFrame) {
+    const char* rowName[3] = {"s", "l", "n"};
+    for (int r = 0; r < 3; r++) {
+      Serial.print("#   "); Serial.print(rowName[r]); Serial.print(" = ");
+      Serial.print(C[r][0], 4); Serial.print(", "); Serial.print(C[r][1], 4); Serial.print(", "); Serial.println(C[r][2], 4);
+    }
+    Serial.print("#   det "); Serial.print(calDet, 4);
+    Serial.print(" | s-n "); Serial.print(calSN, 1);
+    Serial.print("° | 품질 "); Serial.print(calQuality, 1);
+    Serial.print("° | l_meas-l "); Serial.print(calLmeasL, 1);
+    Serial.print("° | s-중력 "); Serial.print(calSG, 1); Serial.println("°");
+  }
+  Serial.print("#   고유값 비율 (열기/토우/로프트): ");
+  Serial.print(calRatio[0], 1); Serial.print(" / "); Serial.print(calRatio[1], 1); Serial.print(" / "); Serial.println(calRatio[2], 1);
+  Serial.print("#   어드레스 "); Serial.print(addrValid ? "있음" : "없음");
+  Serial.print(addrPending ? " (다음 정지 때 잡음)" : "");
+  Serial.print(" | 쿼터니언 계산 평균 "); Serial.print(quatUsAvgShown, 1);
+  Serial.print("us, 최대 "); Serial.print(quatUsMaxShown, 0); Serial.println("us");
+}
+
+void sendCalStatus() {
+  uint8_t buf[22];
+  buf[0] = (uint8_t)calState;
+  buf[1] = (calState == CAL_FAIL) ? calFail : (uint8_t)(calWarn | (addrPending ? WARN_ADDR_PENDING : 0));
+  memcpy(buf + 2, &calQuality, 4);
+  memcpy(buf + 6, &calSG, 4);
+  memcpy(buf + 10, &gHead[0], 4);
+  memcpy(buf + 14, &gHead[1], 4);
+  memcpy(buf + 18, &gHead[2], 4);
+  calStatusChar.writeValue(buf, 22);
 }
 
 // --- 배터리 ---
@@ -183,12 +689,12 @@ void printBattery() {
   Serial.println(vbatLowCount);
 }
 
-// 절전(System OFF): 주변 장치를 끄고 깊은 잠. 리셋 버튼으로 깨면 처음부터 다시 시작한다.
+// 절전(System OFF): 주변 장치를 끄고 깊은 잠. 리셋 버튼으로 깨면 처음부터 다시 시작한다 (보정도 지워짐).
 // 알림: 저전압 = 빨간 불 3번, 무동작 = 파란 불 5번
 void enterSleep(const char* reason, bool lowBattery) {
   Serial.print("# 절전 진입: ");
   Serial.println(reason);
-  Serial.println("# 다시 켜기: 리셋 버튼");
+  Serial.println("# 다시 켜기: 리셋 버튼 (보정 다시 필요)");
   delay(100);
 
   BLE.stopAdvertise();
@@ -201,7 +707,7 @@ void enterSleep(const char* reason, bool lowBattery) {
     setLed(lowBattery, false, !lowBattery); delay(200);
     setLed(false, false, false);            delay(200);
   }
-  setLed(false, false, false);  // LED 핀 HIGH(꺼짐) 상태는 System OFF에서도 유지됨
+  setLed(false, false, false);
 
   digitalWrite(PIN_LSM6DS3TR_C_POWER, LOW);  // IMU 전원 끔
   // P0.14는 LOW 그대로 둔다 (System OFF에서도 GPIO 설정은 유지됨)
@@ -214,9 +720,9 @@ void updateBattery(uint32_t nowMs) {
   if (lastVbatMs != 0 && nowMs - lastVbatMs < VBAT_READ_MS) return;
   lastVbatMs = nowMs;
   vbat = readBatteryV();
-  batteryChar.writeValue((uint8_t*)&vbat, 4);  // 연결돼 있고 구독 중이면 Notify
+  batteryChar.writeValue((uint8_t*)&vbat, 4);
 
-  if (usbPowered()) {   // USB 전원이면 꺼질 이유 없음
+  if (usbPowered()) {
     vbatLowCount = 0;
     vbatWarn = false;
     return;
@@ -248,7 +754,18 @@ void readGyroBurst(float raw[3]) {
   }
 }
 
-// --- 자이로 영점 잡기 ---
+// 가속도 버스트 읽기 (OUTX_L_XL 0x28), 단위 g
+bool readAccelBurst(float acc[3]) {
+  uint8_t buf[6];
+  if (imu.readRegisterRegion(buf, 0x28, 6) != IMU_SUCCESS) return false;
+  for (int i = 0; i < 3; i++) {
+    int16_t v = (int16_t)(buf[i * 2] | ((int16_t)buf[i * 2 + 1] << 8));
+    acc[i] = v * ACC_LSB_G;
+  }
+  return true;
+}
+
+// --- 자이로 영점 잡기 + 자세 초기화 ---
 void calibrateGyro() {
   Serial.println("# 영점 잡는 중: 2초 동안 보드를 책상 위에 가만히 두세요 (파란 불)");
   setLed(false, false, true);
@@ -256,15 +773,37 @@ void calibrateGyro() {
 
   const int N = 800;
   double s[3] = {0, 0, 0};
-  float raw[3];
+  double sa[3] = {0, 0, 0};
+  int na = 0;
+  float raw[3], acc[3];
   for (int n = 0; n < N; n++) {
     readGyroBurst(raw);
     for (int i = 0; i < 3; i++) s[i] += raw[i];
+    if ((n & 7) == 0 && readAccelBurst(acc)) {
+      for (int i = 0; i < 3; i++) sa[i] += acc[i];
+      na++;
+    }
     delay(2);
   }
   for (int i = 0; i < 3; i++) {
     bias[i] = s[i] / N;
     angle[i] = 0;
+  }
+  // 자세 초기화: 가속도(위) → 기준 +Z
+  if (na > 0) {
+    float a[3] = {(float)(sa[0] / na), (float)(sa[1] / na), (float)(sa[2] / na)};
+    const float up[3] = {0, 0, 1};
+    quatFromTwoVectors(a, up, q);
+    for (int i = 0; i < 3; i++) accLp[i] = a[i];
+    accLpValid = true;
+  } else {
+    q[0] = 1; q[1] = q[2] = q[3] = 0;
+  }
+  // 자세가 새로 시작됐으므로 어드레스는 다음 정지 때 다시 잡는다 (보정 C는 유지)
+  if (hasFrame) {
+    addrValid = false;
+    addrPending = true;
+    calSetStatusDirty();
   }
 
   Serial.print("# 영점 완료. 가만히 있을 때 값(dps): ");
@@ -282,6 +821,7 @@ void calibrateGyro() {
 void printHelp() {
   Serial.println("# 명령: 1=회전속도 그래프  2=각도 그래프  3=요약 글자");
   Serial.println("#       z=각도 0으로  r=최대값 초기화  c=영점 다시  b=배터리");
+  Serial.println("#       k=축 보정 시작  x=보정 취소  a=어드레스 다시  q=보정 결과");
 }
 
 void handleCommands() {
@@ -305,10 +845,32 @@ void handleCommands() {
         vbat = readBatteryV();
         printBattery();
         break;
+      case 'k': case 'K':
+        calStart();
+        break;
+      case 'x': case 'X':
+        calCancel();
+        break;
+      case 'a': case 'A':
+        requestAddress();
+        break;
+      case 'q': case 'Q':
+        printCalResult();
+        break;
       default:
         break;
     }
   }
+}
+
+void handleControlWrite() {
+  if (!controlChar.written()) return;
+  uint8_t v = controlChar.value();
+  Serial.print("# BLE 제어: ");
+  Serial.println(v);
+  if (v == 1) calStart();
+  else if (v == 2) calCancel();
+  else if (v == 3) requestAddress();
 }
 
 // --- BLE 초기화 ---
@@ -318,23 +880,68 @@ void setupBLE() {
     return;
   }
 
-  BLE.setLocalName("FaceClub");   // 광고 이름
-  BLE.setDeviceName("FaceClub");  // GAP 기기 이름 (기본값 "Arduino" — iOS가 이 이름을 캐시함)
+  BLE.setLocalName("FaceClub");
+  BLE.setDeviceName("FaceClub");
   BLE.setAdvertisedService(faceService);
 
   faceService.addCharacteristic(anglesChar);
   faceService.addCharacteristic(stateChar);
   faceService.addCharacteristic(batteryChar);
+  faceService.addCharacteristic(headQuatChar);
+  faceService.addCharacteristic(headAngleChar);
+  faceService.addCharacteristic(calStatusChar);
+  faceService.addCharacteristic(controlChar);
   BLE.addService(faceService);
 
-  // 초기값 설정
-  uint8_t zeros[12] = {0};
+  uint8_t zeros[16] = {0};
   anglesChar.writeValue(zeros, 12);
   stateChar.writeValue((uint8_t)0);
   batteryChar.writeValue((uint8_t*)&vbat, 4);
+  float qi[4] = {1, 0, 0, 0};
+  headQuatChar.writeValue((uint8_t*)qi, 16);
+  float nan3[3] = {NAN, NAN, NAN};
+  headAngleChar.writeValue((uint8_t*)nan3, 12);
+  sendCalStatus();
+  calStatusDirty = false;
+  controlChar.writeValue((uint8_t)0);
 
   BLE.advertise();
   Serial.println("# BLE 광고 시작: FaceClub");
+}
+
+// --- LED ---
+// 보정 중이면 true와 색을 돌려준다
+bool calLed(uint32_t nowMs, bool& r, bool& g, bool& b) {
+  uint32_t ph = nowMs % 1000;
+  int blinks = 0;
+  switch (calState) {
+    case CAL_STILL:     r = true; g = true; b = false; return true;
+    case CAL_OPENCLOSE: blinks = 1; break;
+    case CAL_TOE:       blinks = 2; break;
+    case CAL_LOFT:      blinks = 3; break;
+    case CAL_DONE:
+      if (nowMs - calEventMs < CAL_DONE_FLASH_MS) {
+        bool on = ((nowMs - calEventMs) % 500) < 250;
+        r = false; g = on; b = false;
+        return true;
+      }
+      return false;
+    case CAL_FAIL:
+      if (nowMs - calEventMs < CAL_FAIL_FLASH_MS) {
+        bool on = ((nowMs - calEventMs) % 200) < 100;
+        r = on; g = false; b = false;
+        return true;
+      }
+      return false;
+    default:
+      return false;
+  }
+  bool on = false;
+  for (int i = 0; i < blinks; i++) {
+    if (ph >= (uint32_t)(i * 250) && ph < (uint32_t)(i * 250 + 120)) on = true;
+  }
+  r = on; g = on; b = false;   // 노랑
+  return true;
 }
 
 void setup() {
@@ -361,7 +968,7 @@ void setup() {
     }
   }
 
-  Serial.println("# FaceBLE01 시작");
+  Serial.println("# FaceBLE02 시작 (v0.4.0 축 보정, 실기기 미검증)");
   printHelp();
   updateBattery(millis());
   printBattery();
@@ -372,14 +979,13 @@ void setup() {
   lastRateMs = millis();
   lastPrintMs = millis();
   lastBleSendMs = millis();
+  lastHeadSendMs = millis();
   lastMotionMs = millis();
 }
 
 void loop() {
-  // BLE 폴링
   BLE.poll();
 
-  // BLE 연결 상태 추적
   BLEDevice central = BLE.central();
   bool nowConnected = central && central.connected();
   if (nowConnected != bleConnected) {
@@ -387,12 +993,14 @@ void loop() {
     if (bleConnected) {
       Serial.print("# BLE 연결됨: ");
       Serial.println(central.address());
+      calStatusDirty = true;   // 다시 연결되면 현재 보정 상태를 알림
     } else {
       Serial.println("# BLE 연결 해제됨");
     }
   }
 
   handleCommands();
+  handleControlWrite();
 
   // 1) 자이로 버스트 읽기
   float raw[3];
@@ -434,26 +1042,42 @@ void loop() {
       break;
   }
 
-  // 5) 바이어스 업데이트 + 각도 적분
+  // 4.5) 정지 중에만 가속도 읽기 (스윙 중 루프 속도 유지)
+  float acc[3] = {0, 0, 0};
+  bool accOk = false;
   if (state == ST_STILL) {
-    for (int i = 0; i < 3; i++) {
-      bias[i] += BIAS_ALPHA * (raw[i] - bias[i]);
-      g[i] = raw[i] - bias[i];
-    }
-    if (dt > 0.0f) {
-      for (int i = 0; i < 3; i++) {
-        if (fabsf(g[i]) > DEADZONE_DPS) {
-          angle[i] += g[i] * dt;
-        }
-      }
-    }
-  } else if (state == ST_MOVING) {
-    if (dt > 0.0f) {
-      for (int i = 0; i < 3; i++) {
-        angle[i] += g[i] * dt;
-      }
+    accOk = readAccelBurst(acc);
+    if (accOk) {
+      for (int i = 0; i < 3; i++) accLp[i] += ACC_LP_ALPHA * (acc[i] - accLp[i]);
+      accLpValid = true;
     }
   }
+
+  // 5) 바이어스 업데이트 + 각도 적분
+  if (state == ST_STILL) {
+    float a = (dt > 0.0f) ? dt / BIAS_TAU_S : 0.0f;
+    for (int i = 0; i < 3; i++) {
+      bias[i] += a * (raw[i] - bias[i]);
+      g[i] = raw[i] - bias[i];
+      if (fabsf(g[i]) <= DEADZONE_DPS) g[i] = 0.0f;   // 데드존 (ω에 적용)
+    }
+  }
+  if (dt > 0.0f && (state == ST_STILL || state == ST_MOVING)) {
+    for (int i = 0; i < 3; i++) angle[i] += g[i] * dt;   // 축별 (디버그)
+
+    uint32_t t0 = micros();
+    float wRad[3] = {g[0] * D2R_F, g[1] * D2R_F, g[2] * D2R_F};
+    quatIntegrate(q, wRad, dt);
+    if (state == ST_STILL && accOk) tiltCorrect(q, acc, dt);
+    uint32_t us = micros() - t0;
+    quatUsSum += us;
+    quatUsCount++;
+    if (us > quatUsMax) quatUsMax = us;
+  }
+
+  // 5.5) 축 보정 + 어드레스
+  calProcessSample(g, raw, acc, accOk, dt, nowMs);
+  if (addrPending && hasFrame && state == ST_STILL) captureAddress();
 
   // 6) 최대 회전 속도와 한계 도달
   float m = fmaxf(fabsf(g[0]), fmaxf(fabsf(g[1]), fabsf(g[2])));
@@ -467,42 +1091,55 @@ void loop() {
   // 6.5) 배터리 (2초마다)
   updateBattery(nowMs);
 
-  // 6.6) 자동 절전: 정지 상태가 SLEEP_IDLE_MS 이어지면
+  // 6.6) 자동 절전
   if (state == ST_MOVING) lastMotionMs = nowMs;
   if (nowMs - lastMotionMs >= SLEEP_IDLE_MS) {
     enterSleep("움직임 없음", false);
   }
 
-  // 7) LED: 저전압 경고 깜빡 > BLE 연결=보라 > 빨강(한계) > 시안(정지) > 초록(이동)
+  // 7) LED: 저전압 경고 깜빡 > 빨강(한계) > 보정 표시 > BLE 연결=보라 > 시안(정지) > 초록(이동)
+  bool lr, lg, lb;
   if (vbatWarn && (nowMs % 1000) < 150) {
     setLed(true, false, false);
+  } else if (nowMs < satFlashUntil) {
+    setLed(true, false, false);
+  } else if (calLed(nowMs, lr, lg, lb)) {
+    setLed(lr, lg, lb);
   } else if (bleConnected) {
-    if (nowMs < satFlashUntil)       setLed(true, false, false);   // 빨강 (한계)
-    else if (state == ST_STILL)      setLed(true, false, true);    // 보라 (연결+정지)
-    else                             setLed(true, false, true);    // 보라 (연결+이동)
+    setLed(true, false, true);
+  } else if (state == ST_STILL) {
+    setLed(false, true, true);
   } else {
-    if (nowMs < satFlashUntil)       setLed(true, false, false);
-    else if (state == ST_STILL)      setLed(false, true, true);    // 시안
-    else                             setLed(false, true, false);   // 초록
+    setLed(false, true, false);
   }
 
-  // 8) BLE 데이터 전송 (10Hz)
+  // 8) BLE 데이터 전송
   if (bleConnected && nowMs - lastBleSendMs >= BLE_SEND_MS) {
     lastBleSendMs = nowMs;
-
-    // 각도 데이터: 3 x float32 = 12바이트 (little-endian)
     uint8_t buf[12];
     memcpy(buf + 0, &angle[0], 4);
     memcpy(buf + 4, &angle[1], 4);
     memcpy(buf + 8, &angle[2], 4);
     anglesChar.writeValue(buf, 12);
 
-    // 상태: 변경 시에만 전송
     uint8_t stateVal = (state == ST_STILL) ? 1 : 0;
     if (state != prevBleState) {
       stateChar.writeValue(stateVal);
       prevBleState = state;
     }
+  }
+  if (nowMs - lastHeadSendMs >= HEAD_SEND_MS) {
+    lastHeadSendMs = nowMs;
+    computeHeadAngles();
+    if (bleConnected && hasFrame && addrValid) {
+      headQuatChar.writeValue((uint8_t*)headQ, 16);
+      float ang[3] = {headOpen, headLoft, headLie};
+      headAngleChar.writeValue((uint8_t*)ang, 12);
+    }
+  }
+  if (bleConnected && calStatusDirty) {
+    calStatusDirty = false;
+    sendCalStatus();
   }
 
   // 9) 루프 속도 + 요약 출력
@@ -511,6 +1148,9 @@ void loop() {
     loopHz = loopCount * 1000.0f / (nowMs - lastRateMs);
     loopCount = 0;
     lastRateMs = nowMs;
+    quatUsAvgShown = quatUsCount ? (float)quatUsSum / quatUsCount : 0;
+    quatUsMaxShown = quatUsMax;
+    quatUsSum = quatUsCount = quatUsMax = 0;
     if (mode == '3') {
       Serial.print("최대: ");
       Serial.print(peakRate, 0);
@@ -520,6 +1160,15 @@ void loop() {
       Serial.print(angle[0], 1); Serial.print("/");
       Serial.print(angle[1], 1); Serial.print("/");
       Serial.print(angle[2], 1);
+      Serial.print(" | 헤드 ");
+      if (hasFrame && addrValid) {
+        Serial.print("open "); Serial.print(headOpen, 1);
+        Serial.print(" loft "); Serial.print(headLoft, 1);
+        Serial.print(" lie "); Serial.print(headLie, 1);
+      } else {
+        Serial.print("보정 ");
+        Serial.print(CAL_STATE_NAME[calState]);
+      }
       Serial.print(" | ");
       Serial.print(state == ST_STILL ? "정지" : "이동");
       Serial.print(" | BLE:");
@@ -530,7 +1179,9 @@ void loop() {
       Serial.print(isCharging() ? " 충전중" : "");
       Serial.print(" | ");
       Serial.print(loopHz, 0);
-      Serial.println(" Hz");
+      Serial.print(" Hz | 쿼터니언 ");
+      Serial.print(quatUsAvgShown, 1);
+      Serial.println("us");
     }
   }
 
@@ -547,6 +1198,9 @@ void loop() {
       Serial.print("angleX:");  Serial.print(angle[0], 1);
       Serial.print(",angleY:"); Serial.print(angle[1], 1);
       Serial.print(",angleZ:"); Serial.print(angle[2], 1);
+      if (hasFrame && addrValid) {
+        Serial.print(",open:"); Serial.print(headOpen, 1);
+      }
       Serial.print(",state:");  Serial.println(state == ST_STILL ? 5 : 0);
     }
   }
