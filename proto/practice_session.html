@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>세션 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .bar { display: flex; align-items: center; gap: 8px; background: #16213e; border-radius: 12px; padding: 10px 12px; font-size: 0.85em; }
+  .bar .dot { width: 9px; height: 9px; border-radius: 50%; background: #51cf66; box-shadow: 0 0 0 4px rgba(81,207,102,0.2); }
+  .bar .r { margin-left: auto; color: #889; font-size: 0.9em; }
+  .btn { background: #0066ff; color: #fff; border: none; border-radius: 12px; padding: 13px; width: 100%; font-weight: 800; font-size: 1em; margin-top: 10px; text-align: center; }
+  .btn.red { background: #c92a2a; } .btn.ghost { background: #22305a; color: #ccd3e0; font-weight: 700; }
+  .flow { display: flex; flex-direction: column; gap: 6px; }
+  .step { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; font-size: 0.84em; line-height: 1.4; }
+  .step .i { width: 22px; height: 22px; border-radius: 50%; background: #22305a; display: flex; align-items: center; justify-content: center; font-size: 0.75em; font-weight: 800; color: #aab; }
+  .step .i.auto { background: rgba(81,207,102,0.2); color: #51cf66; }
+  .step .i.tap { background: rgba(0,102,255,0.25); color: #74c0fc; }
+  .muted { color: #889; }
+  .prog { height: 10px; border-radius: 6px; background: #22305a; overflow: hidden; margin-top: 8px; }
+  .prog span { display: block; height: 100%; background: linear-gradient(90deg, #51cf66, #94d82d); }
+  .day { background: #16213e; border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .day .h { font-size: 0.75em; color: #889; margin-bottom: 6px; }
+  .exprow { display: grid; grid-template-columns: 1fr 56px 52px; gap: 6px; font-size: 0.82em; padding: 6px 0; border-bottom: 1px solid #1f2b4d; align-items: center; }
+  .exprow:last-child { border-bottom: none; }
+  .badge { font-size: 0.7em; font-weight: 800; padding: 2px 7px; border-radius: 10px; text-align: center; }
+  .b-ok { background: rgba(81,207,102,0.18); color: #51cf66; } .b-unk { background: rgba(252,196,25,0.18); color: #fcc419; } .b-run { background: rgba(77,171,247,0.18); color: #4dabf7; }
+  .toast { background: #22305a; border-radius: 12px; padding: 10px 12px; font-size: 0.85em; margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+  .toast b { color: #fff; }
+  .legend { font-size: 0.7em; color: #889; margin-top: 8px; }
+  .legend span { margin-right: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>① 세션 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">세션 = 연습 한 번의 시작과 끝. 이게 정해져야 ⑥ 세션 요약이 언제 뜰지 정해짐. 장면마다 흐름(누르는 곳 / 저절로 되는 곳)을 같이 적음.</div>
+
+  <section id="SE1">
+    <h2>SE1. 자동 세션</h2>
+    <p>첫 스윙에 시작, 10분 동안 스윙이 없으면 끝. 버튼 없음. 가장 편하지만, 쉬다가 다시 치면 세션이 둘로 갈리거나 요약이 늦게 뜸.</p>
+    <div class="scene">
+      <div class="bar"><span class="dot"></span><b>연습 중</b> · 스윙 12번 · 14분<span class="r">마지막 스윙 2분 전</span></div>
+      <div class="toast">⏱ 10분 동안 스윙이 없어서 <b>오늘 연습을 정리했어요</b>. 요약 보기 ›</div>
+      <div class="flow" style="margin-top:10px">
+        <div class="step"><span class="i auto">자</span><span>첫 스윙 → 세션 시작</span></div>
+        <div class="step"><span class="i auto">자</span><span>10분 동안 스윙 없음 → 세션 끝 → 요약 알림</span></div>
+      </div>
+      <div class="legend"><span><b style="color:#51cf66">자</b> = 저절로</span><span><b style="color:#74c0fc">탭</b> = 누름</span></div>
+    </div>
+  </section>
+
+  <section id="SE2">
+    <h2>SE2. 시작·끝 버튼</h2>
+    <p>"연습 시작" / "연습 끝"을 직접 누름. 경계가 분명하고 요약이 바로 뜸. 대신 누르는 걸 잊으면 기록이 섞임.</p>
+    <div class="scene">
+      <div class="scene-tag">시작 전</div>
+      <div class="btn">연습 시작</div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">연습 중</div>
+      <div class="bar"><span class="dot"></span><b>연습 중</b> · 스윙 12번 · 14분</div>
+      <div class="btn red">연습 끝 → 요약 보기</div>
+      <div class="flow" style="margin-top:10px">
+        <div class="step"><span class="i tap">탭</span><span>연습 시작</span></div>
+        <div class="step"><span class="i tap">탭</span><span>연습 끝 → 요약</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="SE3">
+    <h2>SE3. 실험 = 세션</h2>
+    <p>② 실험을 만들면 시작, 실험을 "확인"하면 그 실험 끝. 하루에 여러 실험이면 하루 요약으로 묶임. 실험 없이 치면 "자유 연습"으로 자동 기록. 연습 구조(실험 → 확인)와 그대로 맞음.</p>
+    <div class="scene">
+      <div class="scene-tag">연습 중</div>
+      <div class="bar"><span class="dot"></span><b>실험 중</b> · 왼손 등을 덜 돌린다 · 12번<span class="r">14분</span></div>
+      <div class="btn ghost">이 실험 끝내고 확인하기</div>
+      <div class="day">
+        <div class="h">오늘 11/29 — 실험 2개 · 자유 연습 1번</div>
+        <div class="exprow"><span>왼손 등을 하늘 쪽으로 덜 돌린다</span><span class="muted">12번</span><span class="badge b-run">진행 중</span></div>
+        <div class="exprow"><span>백스윙 톱에서 한 박자 쉰다</span><span class="muted">10번</span><span class="badge b-unk">모르겠음</span></div>
+        <div class="exprow"><span class="muted">자유 연습</span><span class="muted">6번</span><span></span></div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="step"><span class="i tap">탭</span><span>실험 만들기 → 그 실험 시작</span></div>
+        <div class="step"><span class="i tap">탭</span><span>확인하기 → 실험 끝 (판단·메모) → 실험 요약</span></div>
+        <div class="step"><span class="i auto">자</span><span>실험 없이 친 스윙 → 자유 연습으로 묶임</span></div>
+        <div class="step"><span class="i auto">자</span><span>하루가 지나거나 앱을 닫으면 → 하루 요약 (⑥ 일지)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="SE4">
+    <h2>SE4. 스윙 수 목표</h2>
+    <p>"오늘 20번"처럼 정하면 진행 막대가 차고, 다 채우면 요약. 끝이 분명하고 성취감이 있음. 대신 숫자 채우기가 목적이 되어 숙제처럼 느껴질 수 있음.</p>
+    <div class="scene">
+      <div class="bar"><span class="dot"></span><b>연습 중</b> · 14 / 20번<span class="r">14분</span></div>
+      <div class="prog"><span style="width:70%"></span></div>
+      <div class="flow" style="margin-top:10px">
+        <div class="step"><span class="i tap">탭</span><span>목표 정하기 (10 / 20 / 30 / 직접)</span></div>
+        <div class="step"><span class="i auto">자</span><span>목표만큼 치면 → 요약</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
