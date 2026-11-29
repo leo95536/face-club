@@ -3,6 +3,17 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-29 23:09 — [범위 밖, 레오 승인] 펼친 실험: 그래프 제목 구체화, 겹치는 요소 빼기
+- 레오: "스윙별 페이스 각도 (임팩트)"처럼 구체적으로. 겹치는 요소는 빼고 보자.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `FaceClubUITests/TapFlowTests.swift`):
+  - 그래프 제목 "스윙별 페이스 각도 (임팩트)". 앞은 굵게, 괄호는 보통 굵기.
+  - 스윙 리스트 머리 "스윙 8 … 눌러서 3D" → "스윙 목록".
+    - 스윙 수는 카드 머리말에 있고, "눌러서 3D"는 그래프 안에 있어 뺌.
+  - 스윙 줄 테스트는 그래프 접근성 이름으로 기다리게 바꿈.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 4개 통과. 화면 `docs/ios_app/graph_title.png`.
+- 남은 논의: 스윙 리스트 길이, 다시 하기 위치, 그날 일지(여러 날 실험), 회차 구분.
+- 커밋: `3777cd7` Name the graph by impact and drop duplicate swing list hints. 이 기록은 아래 커밋.
+
 ## 2026-11-29 23:06 — [범위 밖, 레오 승인] 펼친 실험 그래프: 제목 변경, "눌러서 3D"를 그래프 안으로
 - 레오: 임팩트 그래프 제목 변경 필요. "눌러서 3D"는 그래프 안 오른쪽 위로.
 - 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift` `SwingFlow`, `FaceClubUITests/TapFlowTests.swift`):
