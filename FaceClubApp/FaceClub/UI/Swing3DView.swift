@@ -5,9 +5,10 @@ import SwiftUI
 /// 3D 장면: 실시간 헤드 + 잔상 (레오 아이디어 11/29: 그립 끝을 한 점(손)에 고정하고 8컷 클럽을 겹쳐 그림)
 final class Scene3D {
     enum View { case oblique, golfer, top, front }
-    /// 기본 시점 (레오 11/29): 골퍼를 정면에서 보던 관찰자가 높이는 그대로, 오른쪽(타깃 쪽)으로 옆걸음해 1시 방향에서 봄.
-    /// 각도 = 정면에서 타깃 쪽으로 돌린 양 (정면 = 12시일 때 1시 = 30°). 위아래 각도는 바꾸지 않음
-    static let obliqueDeg = 30.0
+    /// 기본 시점 (레오 11/29): 골퍼를 정면에서 보던 관찰자가 높이는 그대로, 오른쪽(타깃 쪽)으로 옆걸음해서 봄.
+    /// 각도 = 정면에서 타깃 쪽으로 돌린 양. 위아래 각도는 바꾸지 않음
+    /// 실시간: 처음 30°(1시)에서 레오 요청으로 3배 → 90°. 잔상: 스윙 원이 옆으로 납작해지지 않게 30°
+    static let obliqueDeg = 90.0
     static let ghostDeg = 30.0
     enum GhostMode: String, CaseIterable { case all = "전체", back = "백스윙", down = "다운스윙" }
     static let stepSec = 0.7
@@ -325,7 +326,7 @@ struct GhostPanel: View {
                 Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
                 Button { arrow.toggle() } label: {
                     Label("페이스 방향", systemImage: arrow ? "arrow.up.right.circle.fill" : "arrow.up.right.circle")
-                        .foregroundStyle(arrow ? C.sky : C.gray)
+                        .foregroundStyle(arrow ? Color(IronModel.arrowColor) : C.gray)
                 }
                 .buttonStyle(.plain)
                 Spacer()

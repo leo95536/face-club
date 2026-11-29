@@ -256,16 +256,19 @@ enum IronModel {
         // 페이스 법선: 페이스 면 z' = z − tan(loft)·y 이므로 법선 ∝ (0, tan(loft), 1)
         let faceNormal = simd_normalize(SIMD3<Double>(0, tl, 1))
         func faceArrowNode(len: Double, thick: Double = 1) -> SCNNode {
-            let a = arrow(dir: faceNormal, len: len, color: UIColor(red: 0.30, green: 0.67, blue: 0.97, alpha: 1), thick: thick)
+            let a = arrow(dir: faceNormal, len: len, color: arrowColor, thick: thick)
             a.simdPosition = SIMD3<Float>(0.03, 0.30, Float(0.016 - tl * 0.30))    // 페이스 판 앞면 가운데
             return a
         }
-        helpers.addChildNode(faceArrowNode(len: 1.25))
+        helpers.addChildNode(faceArrowNode(len: 1.5, thick: 2.4))
 
         // 잔상용 화살표는 멀리서 보므로 굵고 길게
-        return Built(club: club, headOnly: head, helpers: helpers, faceArrow: faceArrowNode(len: 2.6, thick: 2.6), gripEnd: gripStart + sh * 1.0,
+        return Built(club: club, headOnly: head, helpers: helpers, faceArrow: faceArrowNode(len: 3.2, thick: 5), gripEnd: gripStart + sh * 1.0,
                      headCenter: SIMD3(0.03, 0.30, -0.025 - tl * 0.30))
     }
+
+    /// 페이스 수직 화살표 색: 진한 분홍 (판정색 빨강·초록·하늘, 길 주황·보라, 타깃 초록과 겹치지 않게)
+    static let arrowColor = UIColor(red: 1.0, green: 0.24, blue: 0.65, alpha: 1)
 
     static func unlit(_ c: UIColor) -> SCNMaterial {
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = c; m.isDoubleSided = true; return m
