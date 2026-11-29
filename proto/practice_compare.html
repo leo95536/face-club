@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>비교 보기 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.78em; margin-bottom: 6px; }
+  .legend span b { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { background: #16213e; border-radius: 12px; padding: 8px; }
+  .card .h { font-size: 0.75em; color: #aab; display: flex; justify-content: space-between; }
+  .card .v { font-size: 1.35em; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 4px; border-bottom: 1px solid #1f2b4d; text-align: right; }
+  th:first-child, td:first-child { text-align: left; color: #aab; }
+  th { color: #889; font-weight: 600; }
+  .diff { font-weight: 800; }
+  .pin { display: flex; align-items: center; gap: 8px; background: #16213e; border-radius: 10px; padding: 8px 10px; font-size: 0.85em; margin-bottom: 8px; }
+  .pin .p { color: #fcc419; font-weight: 800; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat div { background: #16213e; border-radius: 10px; padding: 8px; text-align: center; }
+  .stat .t { font-size: 0.72em; color: #889; } .stat .v { font-size: 1.15em; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⑤ 비교 보기 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">가짜 스윙으로 그림. 비교는 "무엇이 달랐는지"를 보여줄 뿐, "어떻게 하라"는 말은 하지 않음. 곡선 = 스윙 동안 open (가로 = 스윙 진행 0~100%).</div>
+
+  <section id="V1">
+    <h2>V1. 곡선 겹치기</h2>
+    <p>목록에서 2~3개를 골라 흐름 곡선을 한 그래프에 겹침. 어느 단계에서 갈라지는지 바로 보임. 3개가 넘으면 복잡.</p>
+    <div class="scene">
+      <div class="legend"><span><b style="background:#ffd43b"></b>#3 ★ −0.6°</span><span><b style="background:#4dabf7"></b>#4 −3.4°</span><span><b style="background:#ff8787"></b>#1 +2.8°</span></div>
+      <canvas id="c1"></canvas>
+    </div>
+  </section>
+
+  <section id="V2">
+    <h2>V2. 카드 나란히 + 단계별 값</h2>
+    <p>두 스윙을 카드로 나란히 두고, 8단계 값을 한 줄씩 맞댐. 숫자로 정확히 비교. 모양은 작게만 보임.</p>
+    <div class="scene">
+      <div class="pair">
+        <div class="card"><div class="h"><span>#3 ★ 14:03</span></div><div class="v sq">−0.6°</div><canvas id="c2a"></canvas></div>
+        <div class="card"><div class="h"><span>#4 14:04</span></div><div class="v close">−3.4°</div><canvas id="c2b"></canvas></div>
+      </div>
+      <table id="t2"></table>
+    </div>
+  </section>
+
+  <section id="V3">
+    <h2>V3. 기준 스윙 고정</h2>
+    <p>잘 된 스윙 하나를 "기준"으로 고정해 두면, 새 스윙마다 기준과의 차이를 자동으로 보여줌. 위 = 두 곡선, 아래 = 차이(새 스윙 − 기준). 연습하면서 계속 볼 수 있음.</p>
+    <div class="scene">
+      <div class="pin">📌 기준: <span class="p">#3 ★ −0.6°</span> <span style="margin-left:auto;color:#889">바꾸기 ›</span></div>
+      <canvas id="c3"></canvas>
+    </div>
+  </section>
+
+  <section id="V4">
+    <h2>V4. 실험끼리 비교</h2>
+    <p>실험 두 개의 평균 곡선 + 흩어짐 띠, 임팩트 점. "이 실험을 했을 때 스윙이 전체적으로 어떻게 달라졌나". 스윙 하나하나가 아니라 묶음 비교.</p>
+    <div class="scene">
+      <div class="legend"><span><b style="background:#69db7c"></b>왼손 등을 덜 돌린다 (12번)</span><span><b style="background:#b197fc"></b>그립을 약하게 (8번)</span></div>
+      <canvas id="c4"></canvas>
+      <div class="stat">
+        <div><div class="t">임팩트 평균 · 흩어짐</div><div class="v sq">−0.4° <span style="font-size:0.7em;color:#889">±1.9</span></div></div>
+        <div><div class="t">임팩트 평균 · 흩어짐</div><div class="v open">+2.9° <span style="font-size:0.7em;color:#889">±2.4</span></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+function setup(id, h) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h); return { g, W, H: h };
+}
+// 스윙 곡선: top(톱 open), imp(임팩트), fin, tTop(톱 위치 비율)
+function curve(p) {
+  const out = [];
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100; let o;
+    const a = p.tTop, b = 0.72;
+    if (t < a) o = p.top * (0.5 - 0.5 * Math.cos(Math.PI * t / a));
+    else if (t < b) { const u = (t - a) / (b - a); o = p.top + (p.imp - p.top) * Math.pow(u, p.k || 2); }
+    else { const u = (t - b) / (1 - b); o = p.imp + (p.fin - p.imp) * (1 - (1 - u) * (1 - u)); }
+    out.push(o);
+  }
+  return out;
+}
+const STAGES = [0, 0.18, 0.36, 0.55, 0.64, 0.72, 0.84, 1.0];
+const SNAME = ['어드', '테이크', '하프', '톱', '다운', '임팩트', '팔로', '피니시'];
+function axes(g, W, H, L, R, T, B, ymin, ymax, stages) {
+  const Y = v => T + (B - T) * (ymax - v) / (ymax - ymin), X = t => L + (R - L) * t;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.strokeStyle = '#1f2b4d'; g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right';
+  for (let v = Math.ceil(ymin / 15) * 15; v <= ymax; v += 15) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.fillText((v > 0 ? '+' : '') + v, L - 3, Y(v) + 3); }
+  if (stages) { STAGES.forEach((t, k) => { g.strokeStyle = 'rgba(255,255,255,0.06)'; g.beginPath(); g.moveTo(X(t), T); g.lineTo(X(t), B); g.stroke(); g.fillStyle = k === 5 ? '#fcc419' : '#667'; g.textAlign = k === 7 ? 'right' : k === 0 ? 'left' : 'center'; g.fillText(SNAME[k], X(t), B + 11); }); }
+  g.textAlign = 'left';
+  return { X, Y };
+}
+function path(g, X, Y, pts, color, w, dash) {
+  g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath();
+  pts.forEach((o, i) => { const x = X(i / (pts.length - 1)); i ? g.lineTo(x, Y(o)) : g.moveTo(x, Y(o)); }); g.stroke(); g.setLineDash([]);
+}
+const S3 = { top: 28, imp: -0.6, fin: -44, tTop: 0.55, k: 2 };
+const S4 = { top: 31, imp: -3.4, fin: -52, tTop: 0.55, k: 1.4 };   // 다운스윙 초반부터 빨리 닫음
+const S1 = { top: 26, imp: 2.8, fin: -38, tTop: 0.55, k: 2.8 };    // 늦게 닫음
+// V1
+(function () {
+  const { g, W, H } = setup('c1', 210);
+  const { X, Y } = axes(g, W, H, 26, W - 8, 8, H - 18, -60, 40, true);
+  path(g, X, Y, curve(S1), '#ff8787', 2); path(g, X, Y, curve(S4), '#4dabf7', 2); path(g, X, Y, curve(S3), '#ffd43b', 3);
+  // 갈라지는 구간 표시
+  g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(X(0.55), 8, X(0.72) - X(0.55), H - 26);
+  g.fillStyle = '#ccd'; g.font = '10px -apple-system'; g.fillText('여기서 갈라짐', X(0.56), 20);
+})();
+// V2
+(function () {
+  [['c2a', S3, '#ffd43b'], ['c2b', S4, '#4dabf7']].forEach(([id, p, c]) => {
+    const { g, W, H } = setup(id, 60);
+    const { X, Y } = axes(g, W, H, 4, W - 4, 4, H - 4, -60, 40, false);
+    path(g, X, Y, curve(p), c, 2);
+  });
+  const a = curve(S3), b = curve(S4);
+  const rows = STAGES.map((t, k) => { const i = Math.round(t * 100); const va = a[i], vb = b[i], d = vb - va; return [SNAME[k], va, vb, d]; });
+  document.getElementById('t2').innerHTML = '<tr><th>단계</th><th>#3 ★</th><th>#4</th><th>차이</th></tr>' +
+    rows.map(r => '<tr><td>' + r[0] + '</td><td>' + fmt(r[1]) + '</td><td>' + fmt(r[2]) + '</td><td class="diff" style="color:' + (Math.abs(r[3]) < 2 ? '#889' : r[3] > 0 ? '#ff6b6b' : '#4dabf7') + '">' + fmt(r[3]) + '</td></tr>').join('');
+})();
+// V3
+(function () {
+  const { g, W, H } = setup('c3', 270);
+  const ref = curve(S3), now = curve(S4);
+  let { X, Y } = axes(g, W, H, 26, W - 8, 8, 150, -60, 40, false);
+  path(g, X, Y, ref, 'rgba(255,212,59,0.9)', 2.5, [5, 4]); path(g, X, Y, now, '#e9ecef', 2.5);
+  g.font = '10px -apple-system'; g.fillStyle = '#ffd43b'; g.fillText('┅ 기준 #3', 30, 18); g.fillStyle = '#e9ecef'; g.fillText('━ 방금 스윙 #4', 100, 18);
+  // 차이 그래프
+  const T2 = 172, B2 = H - 18, L = 26, R = W - 8;
+  const Yd = v => T2 + (B2 - T2) * (10 - v) / 20, Xd = t => L + (R - L) * t;
+  g.strokeStyle = '#1f2b4d'; g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right';
+  [-10, 0, 10].forEach(v => { g.beginPath(); g.moveTo(L, Yd(v)); g.lineTo(R, Yd(v)); g.stroke(); g.fillText((v > 0 ? '+' : '') + v, L - 3, Yd(v) + 3); });
+  g.textAlign = 'left';
+  for (let i = 1; i <= 100; i++) {
+    const d = now[i] - ref[i]; g.fillStyle = d > 0 ? 'rgba(255,107,107,0.55)' : 'rgba(77,171,247,0.55)';
+    g.fillRect(Xd((i - 1) / 100), Math.min(Yd(0), Yd(d)), Xd(i / 100) - Xd((i - 1) / 100) + 0.5, Math.abs(Yd(d) - Yd(0)));
+  }
+  STAGES.forEach((t, k) => { g.fillStyle = k === 5 ? '#fcc419' : '#667'; g.textAlign = k === 7 ? 'right' : k === 0 ? 'left' : 'center'; g.fillText(SNAME[k], Xd(t), B2 + 12); });
+  g.textAlign = 'left'; g.fillStyle = '#aab'; g.font = '10px -apple-system'; g.fillText('차이 (방금 − 기준): 빨강 = 더 열림, 파랑 = 더 닫힘', L, T2 - 6);
+  const iImp = 72; g.fillStyle = '#fcc419'; g.font = 'bold 11px -apple-system';
+  g.fillText('임팩트 ' + fmt(now[iImp] - ref[iImp]), Xd(0.72) + 6, Yd(now[iImp] - ref[iImp]) + 14);
+})();
+// V4
+(function () {
+  const { g, W, H } = setup('c4', 220);
+  const { X, Y } = axes(g, W, H, 26, W - 8, 8, H - 18, -60, 40, true);
+  function band(p, sp, color) {
+    const m = curve(p);
+    g.fillStyle = color.replace('1)', '0.18)'); g.beginPath();
+    m.forEach((o, i) => { const x = X(i / 100), s = sp * (0.3 + Math.sin(Math.PI * i / 100)); i ? g.lineTo(x, Y(o + s)) : g.moveTo(x, Y(o + s)); });
+    for (let i = 100; i >= 0; i--) { const x = X(i / 100), s = sp * (0.3 + Math.sin(Math.PI * i / 100)); g.lineTo(x, Y(m[i] - s)); }
+    g.closePath(); g.fill();
+    path(g, X, Y, m, color, 2.5);
+  }
+  band({ top: 27, imp: -0.4, fin: -45, tTop: 0.55, k: 2 }, 3, 'rgba(105,219,124,1)');
+  band({ top: 30, imp: 2.9, fin: -40, tTop: 0.55, k: 2.6 }, 5, 'rgba(177,151,252,1)');
+  [-1.8, 0.6, -0.9, 1.4, -2.5, 0.2].forEach((v, i) => { g.fillStyle = '#69db7c'; g.beginPath(); g.arc(X(0.72) - 8 + i * 3, Y(v), 2.5, 0, Math.PI * 2); g.fill(); });
+  [3.4, 1.1, 5.2, 2.0, 0.6, 4.1].forEach((v, i) => { g.fillStyle = '#b197fc'; g.beginPath(); g.arc(X(0.72) + 6 + i * 3, Y(v), 2.5, 0, Math.PI * 2); g.fill(); });
+})();
+</script>
+</body>
+</html>

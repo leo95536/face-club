@@ -50,6 +50,9 @@
   th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #1f2b4d; vertical-align: top; }
   th { color: #889; font-weight: 600; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; }
+  .filters span { flex: 1; text-align: center; padding: 8px 0; border-radius: 10px; background: #16213e; color: #aab; font-weight: 700; font-size: 0.85em; }
+  .filters span.on { background: #0066ff; color: #fff; }
   .btn { background: #22305a; color: #ccd3e0; border: none; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 0.85em; text-align: center; }
 </style>
 </head>
@@ -64,6 +67,19 @@
     <div class="scene">
       <div class="exp">실험: <b>임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</b></div>
       <div id="r1"></div>
+    </div>
+  </section>
+
+  <section id="RF">
+    <h2>R1 + 필터 (레오 결정 11/29)</h2>
+    <p>기본 홈은 R1 한 줄 목록. 위 필터로 "★ 별표만" 고르면 잘된 스윙만 R3처럼 크게(곡선 + 메모 + 잔상 보기). 데이터는 전부 저장되고 보기만 걸러짐.</p>
+    <div class="scene">
+      <div class="filters"><span>전체 8</span><span class="on">★ 별표 2</span><span>메모 3</span></div>
+      <div id="rf"></div>
+    </div>
+    <div class="scene">
+      <div class="filters"><span class="on">전체 8</span><span>★ 별표 2</span><span>메모 3</span></div>
+      <div id="rfAll"></div>
     </div>
   </section>
 
@@ -166,6 +182,10 @@ SW.forEach(s => {
 });
 ev.push({ type: 'end', h: '14:08 확인', b: '내 판단 <span class="badge b-ok">좋았음</span> · 평균 <b class="sq">−0.4°</b> ±1.9' });
 document.getElementById('r4').innerHTML = ev.map(e => '<div class="ev ' + (e.type === 'sw' ? 'sw' : e.type === 'memo' ? 'memo' : '') + '" style="--c:' + (e.c || '#22305a') + '"><div class="h">' + e.h + '</div><div class="b">' + e.b + '</div></div>').join('');
+// R1 + 필터
+const rowHtml = s => '<div class="line"><span class="n">#' + s.n + '</span><span class="t">' + s.t + '</span><canvas data-imp="' + s.imp + '" data-n="' + s.n + '" data-h="22"></canvas><span class="v ' + cls(s.imp) + '">' + fmt(s.imp) + '</span><span class="pm ' + pmCls(s.pred) + '" style="color:' + (s.pred === '△' ? '#fcc419' : '') + '">' + s.pred + '</span><span class="star ' + (s.star ? '' : 'off') + '">★</span></div>';
+document.getElementById('rf').innerHTML = SW.filter(s => s.star).map(s => '<div class="kept"><div><div class="v ' + cls(s.imp) + '">#' + s.n + ' ' + fmt(s.imp) + ' <span class="star">★</span></div><div class="s">' + s.memo + '</div><div class="s" style="color:#4dabf7;margin-top:4px">잔상 보기 › · 단계별 재생 ›</div></div><canvas data-imp="' + s.imp + '" data-n="' + s.n + '" data-h="56"></canvas></div>').join('');
+document.getElementById('rfAll').innerHTML = SW.map(s => rowHtml(s) + (s.memo ? '<div style="margin:2px 0 6px 32px;font-size:0.78em;background:#16213e;border-left:3px solid #fcc419;border-radius:6px;padding:5px 8px;color:#e9ecef">' + s.memo + '</div>' : '')).join('');
 // 곡선 그리기
 document.querySelectorAll('canvas[data-imp]').forEach(cv => spark(cv, +cv.dataset.imp, +cv.dataset.n, +cv.dataset.h));
 </script>
