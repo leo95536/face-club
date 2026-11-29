@@ -3,6 +3,18 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 00:42 — [범위 밖, 레오 승인] 그날 일지 화면 없앰
+- 레오: 없애자.
+- 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/HomeView.swift`, `UI/SwingViewer.swift`, `UI/SettingsView.swift`, `App/FaceClubApp.swift`, `App/DebugShots.swift`, `Practice/PracticeStore.swift`, `FaceClubUITests/TapFlowTests.swift`):
+  - `JournalView`, `Route.journal`, 카드의 "그날 일지 ›"(`DayLink`) 지움.
+  - 실험 저장 / 연습 마치기 → 홈으로 가서 그 카드(실험 / 오늘 자유 연습)를 펼침.
+  - "다음에 해 볼 것"은 실험 결과 화면 "느낀 점" 아래로. 오늘 적어 둔 게 있으면 미리 채움. 새 실험 화면 제안 문구는 "11/30에 적어 둔 다음에 해 볼 것".
+  - 일지 "모든 스윙"에 있던 **기준 스윙 고르기**를 스윙 3D 화면으로 옮김 ([기준 스윙으로] / [기준 스윙 해제]). 설정 안내 문구도 맞춤.
+  - UI 테스트: 일지 테스트 → "실험 결과 저장 → 홈에서 그 카드 펼침".
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 9개 통과. 부분 화면 `docs/ios_app/parts/confirm_next.png`.
+- 결정한 것: 자유 연습을 마칠 때는 "다음에 해 볼 것"을 적는 곳이 없음. 자유 연습 메모가 그 역할.
+- 커밋: `32a015e` Remove the day journal screen. 이 기록은 아래 커밋.
+
 ## 2026-11-30 00:35 — [범위 밖, 레오 승인] 스윙 메모를 스윙 3D 화면에서 적고 고치기 (A)
 - 레오: A(스윙 3D 화면으로 옮기기). 그리고 그날 일지가 왜 필요한가? 마무리해서 보는 건 홈에 이미 있음.
 - 한 일 (`FaceClubApp/FaceClub/UI/SwingViewer.swift`, `UI/HomeView.swift`, `UI/PracticeViews.swift`, `Practice/PracticeStore.swift`, `FaceClubUITests/TapFlowTests.swift`):
