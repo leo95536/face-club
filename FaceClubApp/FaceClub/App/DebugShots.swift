@@ -18,8 +18,8 @@ enum DebugShots {
         let s = m.store
         s.data = DemoData.make()
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
-        UserDefaults.standard.set(shot == "exptree" ? "exp" : "date", forKey: "home.tab")
-        UserDefaults.standard.set(shot == "exptree" ? 14 : 30, forKey: "home.range")
+        UserDefaults.standard.set(0, forKey: "home.range")
+        UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
 
         func swing(_ imp: Double, pred: FaceClass?) {
             if let f = Simulator.film(impact: imp) { m.link.lastFilm = f; s.record(f) }
