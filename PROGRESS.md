@@ -3,6 +3,26 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 00:25 — [범위 밖, 레오 승인] 홈: 카드 여러 개 펼치기, 자유 연습도 실험과 같은 형태 + 메모
+- 레오:
+  - 펼친 실험 아래 자유 연습을 누르면 자유 연습이 위로 튀고 아래가 바뀌는데 보이지도 않음.
+  - 자유 연습도 메모를 넣고 같은 형태로 해야 하지 않나.
+  - 자유 연습 스윙 목록에 왜 글자가 있나.
+- 원인: 홈은 카드를 하나만 펼칠 수 있어서, 자유 연습을 누르면 위의 실험이 닫히며 그 높이만큼 화면이 위로 당겨짐.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `Practice/PracticeData.swift`, `Practice/PracticeStore.swift`, `App/DebugShots.swift`, `FaceClubUITests/TapFlowTests.swift`):
+  - 카드를 여러 개 펼칠 수 있게. 다른 카드를 펼쳐도 앞 카드는 그대로라 화면이 튀지 않음.
+  - 아래 고정 버튼은 마지막으로 펼친 게 실험일 때만 [다시 연습하기].
+  - 자유 연습 = 실험 카드와 같은 형태.
+    - 접힘: "스윙 4" → "자유 연습" → 메모 한 줄.
+    - 펼침: 메모 칸 → 평균 / 스퀘어 / 예측 적중 → 그래프 → 스윙 5줄 → 그날 일지.
+    - 그날 자유 연습 메모는 `PDay.memo`에 저장 (예전 백업도 읽힘).
+  - 숫자 칸은 실험·자유 연습 공통 `StatRow`.
+  - UI 테스트 추가: 실험을 펼친 채 자유 연습을 펼쳐도 둘 다 열려 있음.
+- 스윙 목록 글자: 스윙마다 다는 메모. 치는 화면 "이번 스윙" 목록에서 줄을 누르면 적을 수 있음. 데모 기록이 일부 스윙에 "손목보다 몸이 먼저 돌았을 때"를 넣어 둠.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 8개 통과. 부분 화면 `docs/ios_app/parts/free_open.png`.
+- 레오에게 필요한 것: 스윙별 메모를 목록에 계속 보일지, 기능째 뺄지 결정.
+- 커밋: `d6c8208` Keep cards open independently and give free practice a memo. 이 기록은 아래 커밋.
+
 ## 2026-11-30 00:17 — [범위 밖, 레오 승인] 그날 일지 J3 반영: 하루 것만 + 홈 카드로 이동
 - 레오: J3로.
 - 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/HomeView.swift`, `App/FaceClubApp.swift`, `FaceClubUITests/TapFlowTests.swift`):
