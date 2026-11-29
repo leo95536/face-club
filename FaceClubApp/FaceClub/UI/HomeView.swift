@@ -186,82 +186,17 @@ struct HomeView: View {
                  : "조건에 맞는 실험이 없어요")
                 .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
         }
-        let exps = items.filter { if case .exp = $0 { return true } else { return false } }
-        let frees = items.filter { if case .free = $0 { return true } else { return false } }
-        if HomeDebug.free == "f3" {
-            mixedDayGroups(exps + frees, match: match)
-        } else {
-            if !exps.isEmpty { dayGroups(exps, match: match) }
-            if !frees.isEmpty {
-                SectionHeader("자유 연습").padding(.top, 8)
-                if HomeDebug.free == "f2" { freeCards(frees) } else { group(frees, match: match) }
-            }
-        }
-    }
-
-    /// 한 그룹 상자 안에 구분선으로 나눈 행들 (Apple 건강·설정)
-    private func group(_ items: [Item], match: Set<String>) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { k, item in
-                if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
-                switch item {
-                case .exp(let e, let depth):
-                    ExpNode(exp: e, depth: depth, open: openItem == e.id,
-                            tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
-                            onDay: { path.append(.journal($0)) }, onSwing: openSheet)
-                        .opacity(match.contains(e.id) ? 1 : 0.4)
-                case .free(let day, let sw):
-                    FreeNode(day: day, swings: sw, open: openItem == "free" + day,
-                             tap: { withAnimation(.snappy) { openItem = openItem == "free" + day ? nil : "free" + day } },
-                             onDay: { path.append(.journal($0)) }, onSwing: openSheet)
-                }
-            }
-        }
-        .background(C.card, in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    /// 실험을 마지막으로 한 날짜별 상자 하나씩: 첫 실험 옆에만 날짜 블록, 나머지는 왼쪽을 비움 (레오 11/29 G1)
-    private func dayGroups(_ items: [Item], match: Set<String>) -> some View {
-        var days: [(String, [PExp])] = []
-        for case .exp(let e, _) in items {
-            let d = PracticeStore.day(e.lastStart)
-            if days.last?.0 == d { days[days.count - 1].1.append(e) } else { days.append((d, [e])) }
-        }
-        return VStack(spacing: 12) {
-            ForEach(days, id: \.0) { day, exps in
-                VStack(spacing: 0) {
-                    ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
-                        if k > 0 { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
-                        ExpNode(exp: e, depth: 0, open: openItem == e.id, day: k == 0 ? day : nil,
-                                tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
-                                onDay: { path.append(.journal($0)) }, onSwing: openSheet)
-                            .opacity(match.contains(e.id) ? 1 : 0.4)
-                    }
-                }
-                .background(C.card, in: RoundedRectangle(cornerRadius: 14))
-            }
-        }
-    }
-
-    /// F2: 자유 연습도 날짜 블록 카드로 (날짜마다 상자 하나)
-    private func freeCards(_ items: [Item]) -> some View {
-        VStack(spacing: 12) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                if case .free(let day, let sw) = item {
-                    freeNode(day, sw, block: true).background(C.card, in: RoundedRectangle(cornerRadius: 14))
-                }
-            }
-        }
+        dayGroups(items, match: match)   // 날짜 상자 하나 = 그날 한 실험들 + 자유 연습 (레오 11/29 F3)
     }
 
     private func freeNode(_ day: String, _ sw: [PSwing], block: Bool) -> FreeNode {
         FreeNode(day: day, swings: sw, open: openItem == "free" + day,
                  tap: { withAnimation(.snappy) { openItem = openItem == "free" + day ? nil : "free" + day } },
-                 onDay: { path.append(.journal($0)) }, onSwing: openSheet, card: true, block: block)
+                 onDay: { path.append(.journal($0)) }, onSwing: openSheet, block: block)
     }
 
-    /// F3: 날짜 상자 하나에 그날 한 실험들 + 자유 연습을 함께 (날짜 블록은 첫 줄에만)
-    private func mixedDayGroups(_ items: [Item], match: Set<String>) -> some View {
+    /// 날짜 상자 하나에 그날 한 실험들 + 자유 연습 (날짜 블록은 첫 줄에만, 실험은 마지막으로 한 날 기준). 레오 11/29 G1 + F3
+    private func dayGroups(_ items: [Item], match: Set<String>) -> some View {
         var exps: [String: [PExp]] = [:], frees: [String: [PSwing]] = [:]
         for it in items {
             switch it {
@@ -494,17 +429,6 @@ struct ExpNode: View {
     }
 }
 
-/// 자유 연습 표시 시안 (f1 지금 / f2 날짜 블록 카드 / f3 날짜 상자에 섞기) — 비교용, 결정 후 지움
-enum HomeDebug {
-    static var free: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.free") ?? "f1"
-        #else
-        "f1"
-        #endif
-    }
-}
-
 /// 자유 연습 하루 한 행
 struct FreeNode: View {
     @Environment(AppModel.self) private var m
@@ -514,15 +438,10 @@ struct FreeNode: View {
     let tap: () -> Void
     var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
-    /// 실험 카드와 같은 모양 (날짜 블록 자리 + 머리말 · 제목 · 한 줄)
-    var card = false
+    /// 그날 첫 줄이면 날짜 블록, 아니면 빈 자리 (실험 카드와 같은 모양)
     var block = true
 
     var body: some View {
-        if card { cardBody } else { oldBody }
-    }
-
-    private var cardBody: some View {
         let v = swings.filter { !m.store.masked($0) }.imps
         let sq = v.filter { abs($0) <= 2 }.count
         return VStack(alignment: .leading, spacing: 14) {
@@ -556,28 +475,6 @@ struct FreeNode: View {
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
 
-    private var oldBody: some View {
-        let v = swings.filter { !m.store.masked($0) }.imps
-        return VStack(alignment: .leading, spacing: 12) {
-            Button(action: tap) {
-                HStack(spacing: 14) {
-                    Text(Fmt.dayLabel(day)).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    if !v.isEmpty { Stat(label: "평균", value: Fmt.deg(v.mean), color: FaceClass(v.mean).color) }
-                    Stat(label: "스윙", value: "\(swings.count)")
-                    Spacer()
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(C.gray)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if open {
-                SwingFlow(list: swings, onSwing: onSwing)
-                SwingRows(list: swings, onSwing: onSwing)
-                DayLink { onDay(day) }
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 14)
-    }
 }
 
 struct DayLink: View {
