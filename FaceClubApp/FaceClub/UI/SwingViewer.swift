@@ -56,7 +56,7 @@ struct SwingViewer: View {
                 }
             }
             if masked {
-                Text("실험을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
+                Text("연습을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
             } else if let f = store.film(of: s) {
                 GhostPanel(film: f, id: s.id, height: height)

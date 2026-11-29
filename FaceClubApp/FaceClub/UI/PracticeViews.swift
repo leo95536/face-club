@@ -62,7 +62,7 @@ struct NewExpView: View {
                 let past = Array(store.data.exps.filter { $0.ended != nil }.suffix(8).reversed())
                 if !past.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        MoreRow(closed: "지난 실험 문장 가져오기", open: $showPast)
+                        MoreRow(closed: "지난 연습 가져오기", open: $showPast)
                         if showPast {
                             VStack(spacing: 0) {
                                 ForEach(Array(past.enumerated()), id: \.element.id) { k, e in
@@ -121,7 +121,7 @@ struct HitView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let e {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("이번 실험").font(.caption).foregroundStyle(C.gray)
+                        Text("이번 연습").font(.caption).foregroundStyle(C.gray)
                         Text(e.text).font(.headline)
                     }
                 }
@@ -134,7 +134,7 @@ struct HitView: View {
                 }
                 main.frame(maxWidth: .infinity, minHeight: 300)
                 if e != nil {
-                    Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.big)
+                    Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.big)
                 } else {
                     Button("연습 마치기") { store.endFree(); m.homeFocus = "free" + PracticeStore.today; path = [] }.buttonStyle(.big)
                 }
@@ -142,7 +142,7 @@ struct HitView: View {
                     MoreRow(closed: "이번 스윙 \(sess.count)", open: $showList)
                     if showList {
                         if sess.contains(where: store.masked) {
-                            Label("가린 결과는 " + (e != nil ? "실험을 마치면" : "연습을 마치면") + " 보여요", systemImage: "eye.slash").font(.caption).foregroundStyle(C.gray)
+                            Label("가린 결과는 " + (e != nil ? "연습을 마치면" : "연습을 마치면") + " 보여요", systemImage: "eye.slash").font(.caption).foregroundStyle(C.gray)
                         }
                         SwingListView(list: sess)
                         if link.lastFilm != nil, let last = sess.last, !store.masked(last) {
@@ -153,7 +153,7 @@ struct HitView: View {
             }
             .padding(16)
         }
-        .navigationTitle(e != nil ? "실험 중" : "자유 연습")
+        .navigationTitle(e != nil ? "연습 중" : "자유 연습")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Text("\(sess.count)번").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(C.gray) } }
         .onAppear { store.inHit = true; UIApplication.shared.isIdleTimerDisabled = true }
@@ -298,13 +298,13 @@ struct ConfirmView: View {
                 let _ = {
                     if nb > 0 { groups.append(DotGroup(from: 0, to: nb - 1, label: again ? "지난 회차 \(nb)번" : "전 \(nb)번")); means.append(DotMean(from: 0, to: nb - 1, v: before.imps.mean)) }
                     if !during.isEmpty {
-                        groups.append(DotGroup(from: nb, to: vals.count - 1, label: again ? "\(e.roundCount)회차 \(during.count)번" : "실험 \(during.count)번"))
+                        groups.append(DotGroup(from: nb, to: vals.count - 1, label: again ? "\(e.roundCount)회차 \(during.count)번" : "이번 \(during.count)번"))
                         means.append(DotMean(from: nb, to: vals.count - 1, v: during.imps.mean))
                     }
                 }()
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(again ? "이번 실험 · \(e.roundCount)회차" : "이번 실험").font(.caption).foregroundStyle(C.gray)
+                        Text(again ? "이번 연습 · \(e.roundCount)회차" : "이번 연습").font(.caption).foregroundStyle(C.gray)
                         Text(e.text).font(.title3.weight(.bold))
                     }
                     if !during.isEmpty {
@@ -354,10 +354,10 @@ struct ConfirmView: View {
                     if verdict == nil { verdict = Verdict(rawValue: e.verdict ?? "") }   // 다시 한 실험은 지난 판단을 미리 채움
                 }
             } else {
-                Text("진행 중인 실험이 없어요").foregroundStyle(C.gray).padding(30)
+                Text("진행 중인 연습이 없어요").foregroundStyle(C.gray).padding(30)
             }
         }
-        .navigationTitle("실험 결과")
+        .navigationTitle("연습 결과")
         .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
         .navigationBarTitleDisplayMode(.inline)
     }

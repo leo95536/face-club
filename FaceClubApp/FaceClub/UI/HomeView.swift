@@ -192,8 +192,8 @@ struct HomeView: View {
         }
         let (match, items) = buildItems(list, cut: cut)
         if items.isEmpty {
-            Text(store.data.swings.isEmpty && store.data.exps.isEmpty ? "첫 실험을 시작해 보세요.\n바꿔 볼 것 하나를 적고, 쳐 보면서 느껴요."
-                 : "조건에 맞는 실험이 없어요")
+            Text(store.data.swings.isEmpty && store.data.exps.isEmpty ? "첫 연습을 시작해 보세요.\n바꿔 볼 것 하나를 적고, 쳐 보면서 느껴요."
+                 : "조건에 맞는 연습이 없어요")
                 .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
         }
         dayGroups(items, match: match)   // 날짜 상자 하나 = 그날 한 실험들 + 자유 연습 (레오 11/29 F3)
@@ -266,7 +266,7 @@ struct HomeView: View {
         HStack(spacing: 8) {
             if m.store.activeExp != nil {
                 Button("이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
-                Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
+                Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
             } else if let last = opened.last, let e = m.store.data.exps.first(where: { $0.id == last }) {   // 마지막으로 펼친 게 실험일 때
                 // 마친 실험을 펼치면 아래 버튼이 그 실험에 맞춰 바뀜 (레오 11/29 Q4). 접으면 원래대로
                 Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)

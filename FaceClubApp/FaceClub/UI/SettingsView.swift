@@ -87,7 +87,7 @@ struct SettingsView: View {
                 }
                 group("기록", footer: m.simOn ? "데모 기록은 실제 기록과 따로 저장돼요" : "앱을 지우면 기록도 지워져요. 가끔 내보내 두세요.") {
                     SettingsRow(icon: "internaldrive", title: "이 폰", chevron: false) {
-                        Text("스윙 \(store.data.swings.count) · 실험 \(store.data.exps.count)").foregroundStyle(C.gray).monospacedDigit()
+                        Text("스윙 \(store.data.swings.count) · 연습 \(store.data.exps.count)").foregroundStyle(C.gray).monospacedDigit()
                     }
                     divider
                     if let u = exportURL {
@@ -139,7 +139,7 @@ struct SettingsView: View {
             defer { if ok { url.stopAccessingSecurityScopedResource() } }
             do {
                 let n = try store.importJSON(Data(contentsOf: url))
-                note = "불러왔어요 · 스윙 \(n.swings), 실험 \(n.exps)"
+                note = "불러왔어요 · 스윙 \(n.swings), 연습 \(n.exps)"
                 refreshExport()
             } catch { note = "백업 파일을 읽지 못했어요" }
         }
