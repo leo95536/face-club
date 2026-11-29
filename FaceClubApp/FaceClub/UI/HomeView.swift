@@ -64,6 +64,7 @@ struct HomeView: View {
     @AppStorage("home.range") private var range = 30
     @AppStorage("home.graph") private var graph = false
     @State private var openExp: String?
+    @AppStorage("home.verdict") private var verdict = "all"     // 실험 탭 판단 필터
 
     var body: some View {
         ScrollView {
@@ -156,16 +157,40 @@ struct HomeView: View {
         let store = m.store
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.start) >= cut }
+        let count = { (v: String) in list.filter { $0.verdict == v }.count }
+        Toggles(items: [("all", "전체 \(list.count)"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
         if list.isEmpty {
             Text(store.data.exps.isEmpty ? "아직 실험이 없어요.\n아래 \"새 실험\"으로 시작하세요." : "이 기간에는 실험이 없어요")
                 .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
         } else {
-            let ids = Set(list.map(\.id))
-            let roots = list.filter { $0.parent == nil || !ids.contains($0.parent!) }
-            ForEach(flatten(roots.reversed(), in: list, depth: 0), id: \.0.id) { e, depth in
+            let (match, shown) = filtered(list)
+            let shownIds = Set(shown.map(\.id))
+            let roots = shown.filter { $0.parent == nil || !shownIds.contains($0.parent!) }
+            if shown.isEmpty {
+                Text("이 판단의 실험이 없어요").foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
+            }
+            ForEach(flatten(roots.reversed(), in: shown, depth: 0), id: \.0.id) { e, depth in
                 ExpNode(exp: e, depth: depth, open: openExp == e.id) { openExp = openExp == e.id ? nil : e.id }
+                    .opacity(match.contains(e.id) ? 1 : 0.4)
             }
         }
+    }
+
+    /// 판단 필터: 맞는 실험 + 그 실험이 이어 쓴 윗 실험들(흐리게 남겨 가지 모양을 지킴)
+    private func filtered(_ list: [PExp]) -> (match: Set<String>, shown: [PExp]) {
+        let ids = Set(list.map(\.id))
+        let match = Set(list.filter { verdict == "all" || $0.verdict == verdict }.map(\.id))
+        var keep = match
+        for id in match {
+            var p = list.first { $0.id == id }?.parent
+            var guardN = 0
+            while let pid = p, ids.contains(pid), guardN < 50 {   // 부모를 따라 위로 (순환 방지)
+                keep.insert(pid)
+                p = list.first { $0.id == pid }?.parent
+                guardN += 1
+            }
+        }
+        return (match, list.filter { keep.contains($0.id) })
     }
 
     /// 실험 가지: 이어 쓴 실험을 부모 아래에 들여 씀
