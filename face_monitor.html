@@ -448,6 +448,16 @@
   .sim-bar button { background: #5c4a00; color: #fff; border: none; border-radius: 6px; padding: 5px 8px; font-size: 0.95em; cursor: pointer; }
 
   /* ---- 연습 고리 ---- */
+  .pv-fbar { display: flex; gap: 6px; align-items: center; margin: 0 0 12px; flex-wrap: wrap; }
+  .pv-tg { display: flex; background: #0f1629; border-radius: 999px; padding: 3px; }
+  .pv-tg button, .pv-tg1 { border: none; background: none; color: #8a94a8; font-size: 0.82em; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+  .pv-tg button.on, .pv-tg1.on { background: #2c3a63; color: #fff; }
+  .pv-tg1 { background: #0f1629; }
+  .pv-note { display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: #fcc419; margin: 0 0 10px; }
+  .pv-note:empty { display: none; }
+  .pv-dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(26,26,46,0), #1a1a2e 35%); display: flex; gap: 8px; max-width: 520px; margin: 0 auto; }
+  .pv-dock .pv-btn { margin-top: 0; }
+  #pv-home { padding-bottom: 84px; }
   .pv-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
   .pv-head h2 { font-size: 1.15em; flex: 1; }
   .pv-ib { background: #22305a; color: #ccd3e0; border: none; border-radius: 10px; padding: 8px 10px; font-size: 0.85em; font-weight: 700; cursor: pointer; }
@@ -741,7 +751,6 @@
 <section id="pv-hit" class="pv" hidden><div id="pv-hit-body"></div></section>
 <section id="pv-confirm" class="pv" hidden><div id="pv-confirm-body"></div></section>
 <section id="pv-journal" class="pv" hidden><div id="pv-journal-body"></div></section>
-<section id="pv-history" class="pv" hidden><div id="pv-history-body"></div></section>
 <section id="pv-settings" class="pv" hidden><div id="pv-settings-body"></div></section>
 <input type="file" id="pvImportFile" accept="application/json,.json" hidden>
 
@@ -1384,7 +1393,7 @@ function onFocusChanged() {
 }
 
 // ---------- mode ----------
-const PV_MODES = ['home', 'exp', 'hit', 'confirm', 'journal', 'history', 'settings'];
+const PV_MODES = ['home', 'exp', 'hit', 'confirm', 'journal', 'settings'];
 function setMode(m) {
   if (mode === 'reference' && m !== 'reference' && refActive) refStop();
   if (m !== 'practice') practiceRecording = false;
@@ -3105,7 +3114,7 @@ let pvLook = false;                                    // 연습 중 "보는 중
 let pvExpDraft = { text: '', parent: null, from: null };
 let pvVerdictDraft = null;
 let pvJournalDay = null;
-let pvHistTab = 'date', pvHistRange = 30;
+let pvHistTab = 'date', pvHistRange = 30, pvShowGraph = false;
 let pvFilter = 'all', pvChecked = [], pvOpenRow = null, pvOpenExp = null;
 let pvAfter = [];
 let pvAudio = null;
@@ -3267,6 +3276,11 @@ function pvCreateExp() {
   pvExpDraft = { text: '', parent: null, from: null };
   pvHit = { id: null, step: 'wait', dir: null, out: null };
   pvSave(); setMode('hit');
+}
+function pvUseNext(day) {
+  const d = pvData.days[day]; if (!d) return;
+  pvExpDraft.text = d.next; pvExpDraft.from = day;
+  const ta = $('pvExpText'); ta.value = d.next; ta.focus();
 }
 function pvUsePast(id) {
   const e = pvExpById(id); if (!e) return;
@@ -3458,7 +3472,7 @@ function pvDrawGrowth(cv, range, H, compact) {
 function pvRender() {
   if (PV_MODES.indexOf(mode) < 0) return;
   pvAfter = [];
-  const f = { home: pvRenderHome, exp: pvRenderExp, hit: pvRenderHit, confirm: pvRenderConfirm, journal: pvRenderJournal, history: pvRenderHistory, settings: pvRenderSettings }[mode];
+  const f = { home: pvRenderHome, exp: pvRenderExp, hit: pvRenderHit, confirm: pvRenderConfirm, journal: pvRenderJournal, settings: pvRenderSettings }[mode];
   $('pv-' + mode + '-body').innerHTML = f();
   pvAfter.forEach(function(fn) { try { fn(); } catch (e) { console.error(e); } });
 }
@@ -3469,7 +3483,11 @@ function pvSensorHtml() {
   else { col = '#51cf66'; t = '센서 준비됨'; }
   return '<div class="pv-status"><span class="d" style="background:' + col + '"></span><span style="flex:1">' + t + '</span>' + act + '</div>';
 }
-function pvRefreshStatus() { const el = document.getElementById('pvSensor'); if (el) { const h = pvSensorHtml(); if (el.innerHTML !== h) el.innerHTML = h; } }
+function pvRefreshStatus() {
+  const el = document.getElementById('pvSensor'); if (!el) return;
+  const h = el.classList.contains('pv-note') ? (isConnected && !headReady() ? pvCalNote() : '') : pvSensorHtml();
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
 function pvLastNext() {
   const ds = Object.keys(pvData.days).sort().reverse();
   for (let i = 0; i < ds.length; i++) { const d = pvData.days[ds[i]]; if (d.next && !d.used) return { day: ds[i], text: d.next }; }
@@ -3478,32 +3496,21 @@ function pvLastNext() {
 function pvBack(to) { return '<button class="pv-ib" onclick="setMode(\'' + to + '\')">‹</button>'; }
 
 function pvRenderHome() {
-  const e = pvActiveExp(), sw = pvData.swings, today = pvDay(Date.now());
-  const nToday = sw.filter(function(s) { return pvDay(s.t) === today; }).length;
-  let h = '<div class="pv-head"><h2>연습</h2><button class="pv-ib" onclick="setMode(\'history\')">📈 히스토리</button><button class="pv-ib" onclick="setMode(\'settings\')">⚙</button></div>';
-  h += '<div class="pv-card" id="pvSensor">' + pvSensorHtml() + '</div>';
-  if (e) {
-    const n = pvExpSwings(e), last = n.length ? n[n.length - 1].t : e.start, idle = Date.now() - last > PV_IDLE_MS;
-    h += '<div class="pv-card blue"><div class="pv-lab">진행 중인 실험 · 스윙 ' + n.length + '번</div><div class="pv-big">' + pvEsc(e.text) + '</div>' +
-      (idle ? '<div class="pv-lab" style="margin-top:6px;color:#fcc419">10분 넘게 쉬었어요. 확인하고 마칠까요?</div>' : '') +
-      '<div class="pv-row2"><button class="pv-btn' + (idle ? ' ghost' : '') + '" onclick="pvGoHit()">이어서 치기</button><button class="pv-btn' + (idle ? '' : ' ghost') + '" onclick="setMode(\'confirm\')">확인하기</button></div></div>';
-  } else {
-    const nx = pvLastNext();
-    if (nx) h += '<div class="pv-card gold"><div class="pv-lab">다음에 해 볼 것 · ' + pvMD(nx.day) + ' 일지에서</div><div class="pv-big">' + pvEsc(nx.text) + '</div>' +
-      '<button class="pv-btn" onclick="pvNewExp(pvData.days[\'' + nx.day + '\'].next, \'' + nx.day + '\')">이걸로 실험 만들기</button></div>';
-    h += '<button class="pv-btn' + (nx ? ' ghost' : '') + '" onclick="pvNewExp(\'\')">새 실험 만들기</button>';
-    h += '<button class="pv-btn ghost" onclick="pvStartFree()">그냥 치기 (자유 연습)</button>';
-  }
-  h += '<div style="height:10px"></div>';
-  if (sw.length) {
-    h += '<div class="pv-card"><div class="pv-lab">내 흐름 · 최근 2주 (점 = 하루 임팩트 평균, 점선 = 예측이 맞은 비율)</div><canvas id="pvHomeGrowth"></canvas>' +
-      '<div class="pv-tools"><button onclick="setMode(\'history\')">히스토리 ›</button>' + (nToday ? '<button onclick="pvOpenDay(\'' + today + '\')">오늘 일지 · ' + nToday + '번 ›</button>' : '') + '</div></div>';
-    pvAfter.push(function() { pvDrawGrowth($('pvHomeGrowth'), 14, 140, true); });
-  } else {
-    h += '<div class="pv-card"><div class="pv-lab">아직 기록이 없어요</div><div style="font-size:0.88em;line-height:1.5">센서를 연결하고 보정한 다음, "그냥 치기"로 몇 번 쳐 보세요. 스윙마다 자동으로 기록돼요.</div></div>';
-  }
+  const e = pvActiveExp();
+  const cal = isConnected && !headReady();
+  let h = '<div class="pv-note" id="pvSensor">' + (cal ? pvCalNote() : '') + '</div>';
+  h += '<div class="pv-fbar">' +
+    '<div class="pv-tg">' + [['date', '날짜'], ['exp', '실험']].map(function(x) { return '<button class="' + (pvHistTab === x[0] ? 'on' : '') + '" onclick="pvHistSet(\'tab\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="pv-tg">' + [[14, '2주'], [30, '1달'], [0, '전체']].map(function(r) { return '<button class="' + (pvHistRange === r[0] ? 'on' : '') + '" onclick="pvHistSet(\'range\',' + r[0] + ')">' + r[1] + '</button>'; }).join('') + '</div>' +
+    '<button class="pv-tg1' + (pvShowGraph ? ' on' : '') + '" onclick="pvShowGraph=!pvShowGraph;pvRender()">그래프</button>' +
+    '<button class="pv-tg1" style="margin-left:auto" onclick="setMode(\'settings\')">⚙</button></div>';
+  h += pvHistoryHtml();
+  h += '<div class="pv-dock">' + (e
+    ? '<button class="pv-btn" onclick="pvGoHit()">실험 이어서 치기</button><button class="pv-btn ghost" onclick="setMode(\'confirm\')">확인</button>'
+    : '<button class="pv-btn" onclick="pvNewExp(\'\')">새 실험</button><button class="pv-btn ghost" onclick="pvStartFree()">그냥 치기</button>') + '</div>';
   return h;
 }
+function pvCalNote() { return '<span style="flex:1">보정이 필요해요</span><button class="pv-ib" onclick="setMode(\'monitor\')">보정하기 ›</button>'; }
 
 function pvRenderExp() {
   const rec = pvData.swings.slice(-PV_RECENT), v = rec.map(function(s) { return s.imp; });
@@ -3515,6 +3522,8 @@ function pvRenderExp() {
   } else {
     h += '<div class="pv-ask">아직 기록이 적어요. 바꿔 보고 싶은 것 <b>한 가지</b>를 적고, 쳐 보면서 몸이 어떻게 느끼는지 보세요.</div>';
   }
+  const nx = pvLastNext();
+  if (nx && !pvExpDraft.text) h += '<div class="pv-past" onclick="pvUseNext(\'' + nx.day + '\')"><div class="m" style="margin:0 0 3px">' + pvMD(nx.day) + ' 일지에 적은 "다음에 해 볼 것" · 눌러서 쓰기</div><div class="s gold">' + pvEsc(nx.text) + '</div></div>';
   h += '<div class="pv-card"><div class="pv-lab">이번에 바꿔 볼 것 한 가지 (내 말로)</div>' +
     '<textarea class="pv-text" id="pvExpText" placeholder="예: ___할 때 ___을 ___ 해 본다" oninput="pvExpDraft.text=this.value">' + pvEsc(pvExpDraft.text) + '</textarea>' +
     '<div class="pv-lab" id="pvExpParent" style="margin-top:6px">' + (pvExpDraft.parent && pvExpById(pvExpDraft.parent) ? '이어 쓰는 실험: ' + pvEsc(pvExpById(pvExpDraft.parent).text.slice(0, 30)) : '') + '</div>' +
@@ -3620,7 +3629,7 @@ function pvRenderJournal() {
   const day = pvJournalDay || pvDay(Date.now());
   const list = pvData.swings.filter(function(s) { return pvDay(s.t) === day; });
   const v = list.filter(function(s) { return !pvMasked(s); }).map(function(s) { return s.imp; });
-  let h = '<div class="pv-head">' + pvBack('home') + '<h2>일지 · ' + pvDayLabel(day) + '</h2><button class="pv-ib" onclick="setMode(\'history\')">📈</button></div>';
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>일지 · ' + pvDayLabel(day) + '</h2></div>';
   // 그날의 묶음: 실험별 + 자유 연습
   const groups = [], exps = [];
   let cur = null;
@@ -3662,16 +3671,17 @@ function pvRenderJournal() {
 
 function pvHistSet(k, v) { if (k === 'tab') pvHistTab = v; else pvHistRange = v; pvRender(); }
 function pvExpToggle(id) { pvOpenExp = pvOpenExp === id ? null : id; pvRender(); }
-function pvRenderHistory() {
-  let h = '<div class="pv-head">' + pvBack('home') + '<h2>히스토리</h2></div>';
-  h += '<div class="pv-tabs2"><button class="' + (pvHistTab === 'date' ? 'on' : '') + '" onclick="pvHistSet(\'tab\',\'date\')">날짜</button><button class="' + (pvHistTab === 'exp' ? 'on' : '') + '" onclick="pvHistSet(\'tab\',\'exp\')">실험</button></div>';
-  if (!pvData.swings.length) return h + '<div class="pv-card">아직 기록이 없어요.</div>';
+function pvHistoryHtml() {
+  let h = '';
+  const cut = pvHistRange ? pvDay(Date.now() - (pvHistRange - 1) * 86400000) : '';
   if (pvHistTab === 'date') {
-    h += '<div class="pv-tabs2">' + [[14, '2주'], [30, '1달'], [0, '전체']].map(function(r) { return '<button class="' + (pvHistRange === r[0] ? 'on' : '') + '" onclick="pvHistSet(\'range\',' + r[0] + ')">' + r[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="pv-card"><div class="pv-lab">● 하루 임팩트 평균 (띠 = 흩어짐) · <span class="gold">┅ 예측이 맞은 비율</span></div><canvas id="pvGrowth"></canvas></div>';
-    pvAfter.push(function() { pvDrawGrowth($('pvGrowth'), pvHistRange, 250, false); });
-    const st = pvDayStats(pvHistRange).reverse();
-    st.forEach(function(x, i) {
+    const st = pvDayStats(pvHistRange);
+    if (!st.length) return '<div class="pv-lab" style="text-align:center;padding:30px 0">' + (pvData.swings.length ? '이 기간에는 기록이 없어요' : '아직 기록이 없어요.<br>위에서 연결하고, 아래 "그냥 치기"로 시작하세요.') + '</div>';
+    if (pvShowGraph) {
+      h += '<div class="pv-card"><div class="pv-lab">● 하루 임팩트 평균 (띠 = 흩어짐) · <span class="gold">┅ 예측이 맞은 비율</span></div><canvas id="pvGrowth"></canvas></div>';
+      pvAfter.push(function() { pvDrawGrowth($('pvGrowth'), pvHistRange, 230, false); });
+    }
+    st.reverse().forEach(function(x, i) {
       const ids = [];
       x.list.forEach(function(s) { if (s.exp && ids.indexOf(s.exp) < 0) ids.push(s.exp); });
       h += '<div class="pv-day" onclick="pvOpenDay(\'' + x.day + '\')"><div class="h"><b style="color:#fff;font-size:1.15em">' + pvDayLabel(x.day) + '</b><span>스윙 ' + x.n + '번</span></div>';
@@ -3681,22 +3691,23 @@ function pvRenderHistory() {
       h += '<div class="h" style="margin-top:6px"><span>임팩트 <b class="' + PV_CSS[pvCls(x.m)] + '">' + pvFmt(x.m) + '</b> ±' + x.sd.toFixed(1) + ' · 예측 ' + pvPct(x.acc) + '</span></div><canvas id="pvStrip' + i + '"></canvas></div>';
       pvAfter.push(function() { pvDrawDots($('pvStrip' + i), x.list.map(function(s) { return { v: s.imp, masked: pvMasked(s) }; }), { H: 54 }); });
     });
-  } else {
-    // ⑦ H2 실험 가지: 이어 쓴 실험은 아래로 들여 씀
-    const kids = {}, roots = [];
-    pvData.exps.forEach(function(e) { if (e.parent && pvExpById(e.parent)) (kids[e.parent] = kids[e.parent] || []).push(e); else roots.push(e); });
-    if (!roots.length) return h + '<div class="pv-card">아직 실험이 없어요. 홈에서 "새 실험 만들기"로 시작해요.</div>';
-    const node = function(e, depth) {
-      const n = pvExpSwings(e), m = pvMean(n.map(function(s) { return s.imp; }));
-      let s = '<div class="pv-node" style="margin-left:' + Math.min(depth, 4) * 16 + 'px" onclick="pvExpToggle(\'' + e.id + '\')"><div class="s">' + (depth ? '↳ ' : '') + pvEsc(e.text) + '</div>' +
-        '<div class="m">' + pvMD(pvDay(e.start)) + ' · ' + n.length + '번' + (isFinite(m) ? ' · 평균 ' + pvFmt(m) + ' · 예측 ' + pvPct(pvAcc(n)) : '') + ' · ' + pvBadge(e) + '</div>' +
-        (e.memo && pvOpenExp === e.id ? '<div class="pv-quote">' + pvEsc(e.memo) + '</div>' : '') + '</div>';
-      (kids[e.id] || []).forEach(function(k) { s += node(k, depth + 1); });
-      return s;
-    };
-    h += '<div class="pv-lab">↳ = 지난 실험을 이어 쓴 것 · 눌러서 메모 보기</div>';
-    roots.slice().reverse().forEach(function(e) { h += node(e, 0); });
+    return h;
   }
+  // ⑦ H2 실험 가지: 이어 쓴 실험은 아래로 들여 씀 (기간 필터 적용)
+  const list = pvData.exps.filter(function(e) { return !cut || pvDay(e.start) >= cut; });
+  if (!list.length) return '<div class="pv-lab" style="text-align:center;padding:30px 0">' + (pvData.exps.length ? '이 기간에는 실험이 없어요' : '아직 실험이 없어요.<br>아래 "새 실험"으로 시작하세요.') + '</div>';
+  const kids = {}, roots = [], inList = {};
+  list.forEach(function(e) { inList[e.id] = 1; });
+  list.forEach(function(e) { if (e.parent && inList[e.parent]) (kids[e.parent] = kids[e.parent] || []).push(e); else roots.push(e); });
+  const node = function(e, depth) {
+    const n = pvExpSwings(e), m = pvMean(n.map(function(s) { return s.imp; }));
+    let s = '<div class="pv-node" style="margin-left:' + Math.min(depth, 4) * 16 + 'px" onclick="pvExpToggle(\'' + e.id + '\')"><div class="s">' + (depth ? '↳ ' : '') + pvEsc(e.text) + '</div>' +
+      '<div class="m">' + pvMD(pvDay(e.start)) + ' · ' + n.length + '번' + (isFinite(m) ? ' · 평균 ' + pvFmt(m) + ' · 예측 ' + pvPct(pvAcc(n)) : '') + ' · ' + pvBadge(e) + '</div>' +
+      (e.memo && pvOpenExp === e.id ? '<div class="pv-quote">' + pvEsc(e.memo) + '</div>' : '') + '</div>';
+    (kids[e.id] || []).forEach(function(k) { s += node(k, depth + 1); });
+    return s;
+  };
+  roots.slice().reverse().forEach(function(e) { h += node(e, 0); });
   return h;
 }
 
