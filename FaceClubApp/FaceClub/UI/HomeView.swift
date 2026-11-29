@@ -124,9 +124,7 @@ struct HomeView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if UserDefaults.standard.bool(forKey: "debug.open") {
                     UserDefaults.standard.removeObject(forKey: "debug.open")
-                    openItem = UserDefaults.standard.string(forKey: "debug.list") != nil
-                        ? m.store.data.exps.max { m.store.swings(ofExp: $0.id).count < m.store.swings(ofExp: $1.id).count }?.id   // 리스트 시안: 스윙이 가장 많은 실험
-                        : m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
+                    openItem = m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
                 }
             }
             #endif
@@ -205,11 +203,7 @@ struct HomeView: View {
                 case .exp(let e, let depth):
                     ExpNode(exp: e, depth: depth, open: openItem == e.id,
                             tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
-                            onDay: { path.append(.journal($0)) }, onSwing: openSheet,
-                            onResume: {
-                                if m.store.activeExp?.id == e.id { m.store.resetHit(); path.append(.hit) }
-                                else if m.store.resumeExp(e.id) { path.append(.hit) }
-                            })
+                            onDay: { path.append(.journal($0)) }, onSwing: openSheet)
                         .opacity(match.contains(e.id) ? 1 : 0.4)
                 case .free(let day, let sw):
                     FreeNode(day: day, swings: sw, open: openItem == "free" + day,
@@ -235,11 +229,7 @@ struct HomeView: View {
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
                         ExpNode(exp: e, depth: 0, open: openItem == e.id, day: k == 0 ? day : nil,
                                 tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
-                                onDay: { path.append(.journal($0)) }, onSwing: openSheet,
-                                onResume: {
-                                    if m.store.activeExp?.id == e.id { m.store.resetHit(); path.append(.hit) }
-                                    else if m.store.resumeExp(e.id) { path.append(.hit) }
-                                })
+                                onDay: { path.append(.journal($0)) }, onSwing: openSheet)
                             .opacity(match.contains(e.id) ? 1 : 0.4)
                     }
                 }
@@ -272,9 +262,9 @@ struct HomeView: View {
             if m.store.activeExp != nil {
                 Button("이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
                 Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
-            } else if HomeDebug.list == "q4", let e = m.store.data.exps.first(where: { $0.id == openItem }) {
-                // 펼친 실험이 있으면 아래 버튼이 그 실험에 맞춰 바뀜
-                Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("이 실험 다시 하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
+            } else if let e = m.store.data.exps.first(where: { $0.id == openItem }) {
+                // 마친 실험을 펼치면 아래 버튼이 그 실험에 맞춰 바뀜 (레오 11/29 Q4). 접으면 원래대로
+                Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 쳐 보기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
                 Button("새 실험") { path.append(.newExp) }.buttonStyle(.bigGhost)
             } else {
                 Button("새 실험") { path.append(.newExp) }.buttonStyle(.big)
@@ -344,7 +334,6 @@ struct ExpNode: View {
     let tap: () -> Void
     var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
-    var onResume: () -> Void = {}
 
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
@@ -386,7 +375,6 @@ struct ExpNode: View {
         let sq = imps.filter { abs($0) <= 2 }.count
         // 메모 → 평균 / 스퀘어 / 예측 적중 (레오 11/29 S3, 메모를 맨 위로)
         VStack(alignment: .leading, spacing: 12) {
-            if HomeDebug.list == "q3" { resumeButton }
             ExpMemoField(exp: exp)
             HStack(spacing: 0) {
                 meanV
@@ -394,34 +382,8 @@ struct ExpNode: View {
                 BigStat(label: "예측 적중", value: acc)
             }
             SwingFlow(list: n, onSwing: onSwing)
-            SwingRows(list: n, onSwing: onSwing, limit: HomeDebug.list == "q1" ? nil : 5)
-            if HomeDebug.list == "q1" || HomeDebug.list == "q2" { resumeButton }
+            SwingRows(list: n, onSwing: onSwing, limit: 5)   // 처음 5줄 + 모두 보기 (레오 11/29 Q4). 다시 하기는 아래 고정 버튼
             DayLink { onDay(PracticeStore.day(exp.lastStart)) }
-        }
-    }
-}
-
-/// 펼친 실험 리스트 길이·다시 하기 위치 시안 (q1~q4) — 비교용, 결정 후 지움
-enum HomeDebug {
-    static var list: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.list") ?? "q1"
-        #else
-        "q1"
-        #endif
-    }
-}
-
-extension ExpNode {
-    /// 같은 실험을 다시 하기 (다른 실험이 진행 중이면 안내만)
-    @ViewBuilder var resumeButton: some View {
-        let active = m.store.activeExp
-        if active?.id == exp.id {
-            Button("이어서 치기", action: onResume).buttonStyle(PillButtonStyle(primary: true))
-        } else if active == nil {
-            Button(action: onResume) { Label("이 실험 다시 하기", systemImage: "arrow.clockwise") }.buttonStyle(PillButtonStyle(primary: true))
-        } else {
-            Text("진행 중인 실험을 먼저 마쳐 주세요").font(.caption).foregroundStyle(C.gray)
         }
     }
 }
