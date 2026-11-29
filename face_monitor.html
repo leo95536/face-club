@@ -635,6 +635,8 @@
     <div class="section-header">
       <h2>스윙 필름</h2>
       <div>
+        <button class="small-btn" id="ghostPrevBtn" hidden>◀</button>
+        <button class="small-btn" id="ghostNextBtn" hidden>▶</button>
         <button class="small-btn" id="filmGhostBtn">잔상</button>
         <button class="small-btn" id="filmPlayBtn">▶ 슬로 재생</button>
         <button class="small-btn" id="filmLiveBtn" hidden>실시간</button>
@@ -1949,6 +1951,39 @@ function presetOrbit(view, fs) {
   return { theta: Math.atan2(d[0], d[2]), phi: Math.atan2(d[1], h), r: r };
 }
 
+function startGhostPlay() { ghostPlay = { start: performance.now() }; ghostStep = 0; }
+
+// 잔상 단계 진행: 0단계부터 하나씩. 재생 중에는 클럽 하나가 실제 기록된 자세를 따라 다음 단계까지 움직이고,
+// 도착하면 그 자리에 잔상이 남는다. 지나간 길만 색칠
+function ghostFrame() {
+  if (!gl3.ghost || !lastFilm) return;
+  const cuts = lastFilm.cuts, sm = lastFilm.samples;
+  let shown = ghostStep, pos = cuts[Math.min(ghostStep, 7)].i, moverQ = null;
+  if (ghostPlay) {
+    const p = (performance.now() - ghostPlay.start) / GHOST_STEP_MS;
+    const k = Math.floor(p), f = p - k;
+    if (k >= 7) { ghostPlay = null; ghostStep = 7; shown = 7; pos = sm.length - 1; renderFilmButtons(); }
+    else {
+      shown = k;
+      const s = cuts[k].i + (cuts[k + 1].i - cuts[k].i) * f;     // 두 단계 사이를 실제 샘플을 따라
+      const i0 = Math.min(Math.floor(s), sm.length - 1), i1 = Math.min(i0 + 1, sm.length - 1);
+      moverQ = qslerp4(sm[i0].q, sm[i1].q, s - i0);
+      pos = s;
+    }
+  }
+  ghostShown = shown;
+  gl3.ghostClubs.forEach(function(h, k) { h.visible = k <= shown; });
+  gl3.ghostSegs.forEach(function(seg) { seg.visible = seg.userData.i <= pos + 0.999; });
+  gl3.ghostMover.visible = !!moverQ;
+  if (moverQ) gl3.ghostMover.matrix.copy(gl3.ghostClubMatrix(moverQ));
+  const c = cuts[Math.min(shown, 7)];
+  $('view3dNums').innerHTML = '<b>잔상</b> (그립 끝 고정) · ' + (Math.min(shown, 7) + 1) + '/8<br>' +
+    c.name.replace(' (추정)', '') + ' ' + fmt(c.open) + (Math.min(shown, 7) === 5 ? '' : '<br>임팩트 ' + fmt(cuts[5].open));
+}
+function renderFilmButtons() {
+  if (!$('filmBox').hidden) $('filmPlayBtn').textContent = filmGhost ? '▶ 단계별 재생' : '▶ 슬로 재생';
+}
+
 // 잔상 (레오 아이디어, 11/29): 그립 끝을 가운데 한 점(손)에 고정하고, 8컷마다 클럽을 그 점 기준으로 돌려 겹쳐 그린다.
 // 헤드 위치 = 손 + 실제 잰 클럽 자세 × 클럽 길이 (손이 움직이는 것만 빼고 봄). 원호 색 = open, 컷마다 이름·각도.
 function rgbForOpen(o) {   // 파랑(닫힘) · 흰색(스퀘어) · 빨강(열림), ±45°에서 가장 진함
@@ -1981,6 +2016,8 @@ function updateGhost() {
     return Hc.clone().sub(G).applyMatrix4(rot).applyMatrix4(new T.Matrix4().extractRotation(rootM)).add(C);
   }
   gl3.ghostLabels = [];
+  gl3.ghostClubs = [];
+  gl3.ghostSegs = [];
   lastFilm.cuts.forEach(function(c, k) {
     const imp = k === lastFilm.impactIdx;
     const op = imp ? 1 : 0.35 + 0.06 * k;
@@ -1997,7 +2034,8 @@ function updateGhost() {
     holder.matrix.copy(clubMatrix(c.q));
     holder.add(clone);
     ghost.add(holder);
-    gl3.ghostLabels.push({ pos: headWorld(c.q), name: c.name, open: c.open, imp: imp });
+    gl3.ghostClubs.push(holder);
+    gl3.ghostLabels.push({ pos: headWorld(c.q), name: c.name, open: c.open, imp: imp, k: k });
   });
   // 헤드가 지나간 길 (모든 샘플), 색 = open
   const pts = lastFilm.samples.map(function(sm) { return { p: headWorld(sm.q), o: sm.open }; });
@@ -2009,8 +2047,20 @@ function updateGhost() {
                            new T.MeshBasicMaterial({ color: new T.Color(col[0], col[1], col[2]), toneMapped: false }));
     seg.position.copy(a).add(b).multiplyScalar(0.5);
     seg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    seg.userData.i = i;                    // 이 구간은 샘플 i−1 → i
     ghost.add(seg);
+    gl3.ghostSegs.push(seg);
   }
+  // 재생 중 움직이는 클럽 (불투명)
+  const mover = new T.Group();
+  mover.matrixAutoUpdate = false;
+  const moverClub = gl3.built.group.clone(true);
+  moverClub.children[moverClub.children.length - 1].visible = false;
+  mover.add(moverClub);
+  mover.visible = false;
+  ghost.add(mover);
+  gl3.ghostMover = mover;
+  gl3.ghostClubMatrix = clubMatrix;
   // 손(고정점)
   const hand = new T.Mesh(new T.SphereGeometry(0.16, 24, 16), new T.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6 }));
   hand.position.copy(C);
@@ -2037,6 +2087,7 @@ function drawGhostLabels() {
     .sort(function(a, b) { return (gl3.ghostLabels[b].imp ? 1 : 0) - (gl3.ghostLabels[a].imp ? 1 : 0); });   // 임팩트 먼저 자리 잡기
   order.forEach(function(i) {
     const L = gl3.ghostLabels[i];
+    if (L.k > ghostShown) return;          // 아직 안 나온 단계
     const p = L.pos.clone().project(gl3.camera);
     const px = (p.x + 1) / 2 * W, py = (1 - p.y) / 2 * H;
     const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1;
@@ -2103,6 +2154,7 @@ function render3d() {
     if (!gl3Orbit || !gl3Orbit.ghost) gl3Orbit = { theta: Math.PI / 2 + 0.22, phi: 0.08, r: 19, ghost: true };
     placeCamera(gl3Orbit, gl3.ghostCenter);
     gl3.grid.visible = gl3Helpers; gl3.targetArrow.visible = gl3Helpers;
+    ghostFrame();
     gl3.renderer.render(gl3.scene, gl3.camera);
     drawGhostLabels();
     return;
@@ -2145,9 +2197,7 @@ function draw3d() {
   $('view3dMsg').hidden = ready;
   $('view3dMsg').textContent = !isConnected ? '연결하세요' : (calState === CAL_DONE ? '어드레스에서 멈추세요' : '보정 후에 표시됩니다');
   const ghostOn = filmGhost && lastFilm && gl3State === 'ready';
-  $('view3dNums').innerHTML = ghostOn
-    ? '<b>잔상</b> (그립 끝 고정)<br>임팩트 ' + fmt(lastFilm.cuts[5].open) + '<br>원호 색 = open'
-    : ready
+  if (!ghostOn) $('view3dNums').innerHTML = ready
     ? (shown.label ? '<b>' + shown.label + '</b><br>' : '') +
       'open ' + fmt(shown.open) + '<br>loft ' + fmt(shown.loft) + '<br>lie ' + fmt(shown.lie) + '<br>' + (headModel().h > 0 ? '오른손' : '왼손') + ' 기준'
     : '';
@@ -2176,7 +2226,11 @@ let swingRec = null;      // 스윙 중 기록 [{t, q, open, loft, lie}]
 let lastFilm = null;      // { cuts:[{name, i, t, q, open, loft, lie}], auto, dur, n, peak, samples }
 let filmSel = -1;         // 선택한 컷 (−1 = 실시간)
 let filmPlay = null;      // 슬로 재생 { start }
-let filmGhost = false;    // 잔상 보기 (시안 ⑤, 테스트): 8컷 헤드를 스윙 원호에 겹쳐 그림
+let filmGhost = false;    // 잔상 보기: 그립 끝을 고정하고 8컷 클럽을 겹쳐 그림
+let ghostStep = 7;        // 손으로 넘길 때 보이는 마지막 단계 (0~7)
+let ghostPlay = null;     // 단계별 재생 { start }
+let ghostShown = 7;       // 이번 프레임에 보이는 마지막 단계 (글자 표시용)
+const GHOST_STEP_MS = 700;
 const FILM_SLOW = 4;      // 재생 배속 (1/4)
 
 function qconj4(q) { return [q[0], -q[1], -q[2], -q[3]]; }
@@ -2217,6 +2271,7 @@ function filmOnState(started, ended) {
       lastFilm = f;
       filmSel = -1;
       filmPlay = null;
+      if (filmGhost) startGhostPlay();   // 잔상 보는 중이면 새 스윙도 단계별로 재생
       renderFilm();
     }
   }
@@ -2398,6 +2453,10 @@ function renderFilm() {
     f.cuts.forEach(function(c, k) { drawPoseThumb(cvs[k], c.q, view3d); });
   }
   $('filmLiveBtn').hidden = filmSel < 0 && !filmPlay && !filmGhost;
+  $('ghostPrevBtn').hidden = !filmGhost;
+  $('ghostNextBtn').hidden = !filmGhost;
+  $('filmGhostBtn').textContent = filmGhost ? '잔상 끄기' : '잔상';
+  $('filmPlayBtn').textContent = filmGhost ? '▶ 단계별 재생' : '▶ 슬로 재생';
 }
 
 // three.js를 못 쓸 때(WebGL 없음·불러오기 실패)의 단순 2D 그림. 필름 썸네일에도 쓴다
@@ -2756,13 +2815,20 @@ $('calRetryBtn').addEventListener('click', function() { calResultShown = false; 
 $('calCancelBtn').addEventListener('click', function() { sendControl(2); });
 $('calCloseBtn').addEventListener('click', function() { calResultShown = true; renderCal(); });
 $('filmPlayBtn').addEventListener('click', function() {
+  if (filmGhost) { startGhostPlay(); renderFilm(); return; }   // 잔상 모드: 단계별 재생
   if (!lastFilm) return;
   filmSel = -1;
   filmPlay = { start: performance.now() };
   renderFilm();
 });
 $('filmLiveBtn').addEventListener('click', function() { filmSel = -1; filmPlay = null; filmGhost = false; renderFilm(); });
-$('filmGhostBtn').addEventListener('click', function() { filmGhost = !filmGhost; filmSel = -1; filmPlay = null; renderFilm(); });
+$('filmGhostBtn').addEventListener('click', function() {
+  filmGhost = !filmGhost; filmSel = -1; filmPlay = null;
+  if (filmGhost) startGhostPlay();       // 켜면 단계별로 재생
+  renderFilm();
+});
+$('ghostPrevBtn').addEventListener('click', function() { ghostPlay = null; ghostStep = Math.max(0, ghostStep - 1); renderFilm(); });
+$('ghostNextBtn').addEventListener('click', function() { ghostPlay = null; ghostStep = Math.min(7, ghostStep + 1); renderFilm(); });
 document.querySelectorAll('[data-view]').forEach(function(b) {
   b.addEventListener('click', function() {
     if (b.dataset.view === 'helpers') { gl3Helpers = !gl3Helpers; return; }
@@ -2811,7 +2877,7 @@ if (simMode) {
   // 시연용: ?sim=1&demo=film → 자동 연결·보정 완료 → 3D 탭 → 풀스윙 (스윙 필름 바로 보기)
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo === 'film' || demo === 'ghost') {
-    if (demo === 'ghost') setTimeout(function() { filmGhost = true; renderFilm(); }, 4000);   // 풀스윙 뒤 잔상 켬
+    if (demo === 'ghost') setTimeout(function() { filmGhost = true; startGhostPlay(); renderFilm(); }, 4000);   // 풀스윙 뒤 잔상 단계별 재생
     setTimeout(function() {
       simConnect();
       simCal(CAL_DONE, 0, 3.2, 28.0);
