@@ -13,7 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
-                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") { groupedList } else {
+                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") || only.hasPrefix("b") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -34,7 +34,8 @@ struct CardConceptsView: View {
          "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색",
          "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게",
          "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만",
-         "r1": "R1. ▾만", "r2": "R2. 미니 점 + ▾", "r3": "R3. 평균 + ▾", "r4": "R4. 평균 + 미니 점, ▾ 없음"][only] ?? only
+         "r1": "R1. ▾만", "r2": "R2. 미니 점 + ▾", "r3": "R3. 평균 + ▾", "r4": "R4. 평균 + 미니 점, ▾ 없음",
+         "b1": "B1. 회차 · 판단 (지금)", "b2": "B2. + 스윙 수", "b3": "B3. + 스윙 수 · 예측 적중", "b4": "B4. + 메모 첫 줄"][only] ?? only
     }
     private var note: String {
         [
@@ -54,6 +55,10 @@ struct CardConceptsView: View {
             "v3": "부품 2 비교 — 문장 왼쪽에 판단 색 얇은 띠, 글자 없음 (Things·Linear)",
             "v4": "부품 2 비교 — 오른쪽 ▾ 옆에 판단 아이콘 ✓ ? ✕, 글자 없음 (미리 알림·Todoist)",
             "r1": "부품 3 비교 (G1 + V1) — 오른쪽은 펼침 표시만",
+            "b1": "부품 4 비교 (G1 + V1 + R1) — 아래 줄은 회차와 판단만",
+            "b2": "부품 4 비교 — 판단 뒤에 회색으로 스윙 수",
+            "b3": "부품 4 비교 — 판단 뒤에 스윙 수와 예측 적중률",
+            "b4": "부품 4 비교 — 판단 줄 아래에 메모 첫 줄을 회색으로 (메일·메모 앱 미리보기)",
             "r2": "부품 3 비교 — 그 실험 스윙들의 임팩트 미니 점(가운데 초록 = ±2°) + ▾ (Arccos·WHOOP)",
             "r3": "부품 3 비교 — 그 실험 평균 임팩트를 판정 색 숫자로 + ▾ (Strava·건강)",
             "r4": "부품 3 비교 — 평균 숫자 위, 미니 점 아래. ▾ 없이 카드 전체를 누름 (건강 요약 카드)",
@@ -253,12 +258,18 @@ extension CardConceptsView {
                 case "v3", "v4":
                     if let round { Text(round).font(.caption).foregroundStyle(C.gray) }
                 default:
+                    let sw = m.store.swings(ofExp: e.id)
                     HStack(spacing: 6) {
                         if let round { Text(round + " ·").foregroundStyle(C.gray) }
                         Circle().fill(vc).frame(width: 6, height: 6)
                         Text(verdictName(e)).foregroundStyle(vc)
+                        if only == "b2" || only == "b3" { Text("· 스윙 \(sw.count)").foregroundStyle(C.gray) }
+                        if only == "b3", sw.contains(where: { $0.pred != nil }) { Text("· 적중 " + Fmt.pct(sw.predAccuracy)).foregroundStyle(C.gray) }
                     }
                     .font(.caption)
+                    if only == "b4", !e.memo.isEmpty {
+                        Text(e.memo).font(.caption).foregroundStyle(C.gray).lineLimit(1)
+                    }
                 }
             }
             Spacer(minLength: 6)
