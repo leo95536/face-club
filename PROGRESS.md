@@ -3,6 +3,20 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 00:46 — [범위 밖, 레오 승인] "새 실험" → "새 연습"
+- 레오: 새 실험을 새 연습으로.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `UI/PracticeViews.swift`): 홈 아래 버튼과 새 실험 화면 제목을 "새 연습"으로.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 9개 통과. 부분 화면 `docs/ios_app/parts/dock.png`.
+- 남은 문제: 아래 버튼이 [새 연습] [자유 연습]이라 둘의 차이가 이름만으로는 안 보임.
+  - 앱 안에는 아직 "실험"이 남아 있음: 실험 중, 실험 마치기, 실험 결과, 이번 실험.
+  - 다음 논의로 용어 정리 제안.
+- 다음 논의 후보:
+  1. 용어 정리.
+  2. 스윙 목록의 스윙 메모 표시.
+  3. 스윙 3D 화면 정리 (메모 · 기준 스윙 · 3D 조작이 한 화면에 많음).
+  4. 보드 도착(12/3~4) 전 실기기 확인 순서 준비.
+- 커밋: `e5f2a75` Rename 새 실험 to 새 연습. 이 기록은 아래 커밋.
+
 ## 2026-11-30 00:42 — [범위 밖, 레오 승인] 그날 일지 화면 없앰
 - 레오: 없애자.
 - 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/HomeView.swift`, `UI/SwingViewer.swift`, `UI/SettingsView.swift`, `App/FaceClubApp.swift`, `App/DebugShots.swift`, `Practice/PracticeStore.swift`, `FaceClubUITests/TapFlowTests.swift`):
