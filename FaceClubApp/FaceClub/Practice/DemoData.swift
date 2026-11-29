@@ -42,17 +42,21 @@ enum DemoData {
                                        parent: e.parent.flatMap { ids[$0] }))
                 }
                 for _ in 0..<b.n {
-                    let imp = ((mu - (b.k != nil ? 0.6 * prog : 0) + sdv * gauss()) * 10).rounded() / 10
+                    let want = mu - (b.k != nil ? 0.6 * prog : 0) + sdv * gauss()
+                    let sm = Simulator.samples(impact: want)
+                    let f = SwingAnalyzer.analyze(sm)
+                    let imp = ((f?.impact?.open ?? want) * 10).rounded() / 10
                     let cls = FaceClass(imp)
                     let right = rnd() < acc
                     let wrong = FaceClass.allCases.filter { $0 != cls }
                     let pred: FaceClass? = rnd() < 0.85 ? (right ? cls : wrong[Int(rnd() * 2)]) : nil
                     d.swings.append(PSwing(id: "s_demo\(d.swings.count)", t: t, exp: eid, imp: imp,
                                            loft: (gauss() * 20).rounded() / 10, lie: (gauss() * 15).rounded() / 10,
-                                           peak: (1150 + 250 * rnd()).rounded(), curve: curve(imp), ti: (ti * 100).rounded() / 100,
+                                           peak: (f?.peak ?? 1150).rounded(), curve: f.map(PracticeStore.curve) ?? curve(imp),
+                                           ti: f.flatMap { $0.impact }.map { (Double($0.i) / Double(sm.count - 1) * 100).rounded() / 100 } ?? (ti * 100).rounded() / 100,
                                            pred: pred?.rawValue, conf: pred == nil ? nil : (rnd() < 0.6 ? "sure" : "unsure"),
                                            shown: true, out: "shown", star: abs(imp) < 0.6 && rnd() < 0.5,
-                                           memo: abs(imp) < 0.3 && rnd() < 0.5 ? "손목보다 몸이 먼저 돌았을 때" : ""))
+                                           memo: abs(imp) < 0.3 && rnd() < 0.5 ? "손목보다 몸이 먼저 돌았을 때" : "", film: PFilm(sm)))
                     t += 45000
                 }
                 t += 120000

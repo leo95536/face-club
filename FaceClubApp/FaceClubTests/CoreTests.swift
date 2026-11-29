@@ -298,3 +298,25 @@ final class TourTests: XCTestCase {
         XCTAssertFalse(m.link.connected)
     }
 }
+
+final class SwingFilmTests: XCTestCase {
+    func testRecordedSwingKeepsItsFilmFor3D() throws {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json")
+        s.data = PData()
+        s.startFree(); s.inHit = true
+        let f = try XCTUnwrap(Simulator.film(impact: 1.2))
+        s.record(f)
+        let sw = try XCTUnwrap(s.data.swings.first)
+        XCTAssertNotNil(sw.film)
+        // 저장(JSON) → 다시 읽기 → 다시 분석해도 같은 임팩트
+        let back = try JSONDecoder().decode(PData.self, from: s.exportJSON())
+        let f2 = try XCTUnwrap(s.film(of: try XCTUnwrap(back.swings.first)))
+        XCTAssertEqual(f2.impact?.open ?? .nan, sw.imp, accuracy: 0.1)
+        XCTAssertEqual(f2.cuts.count, 8)
+        // 가짜 기록도 스윙마다 3D가 있고, 기록된 임팩트 = 3D 임팩트
+        let demo = DemoData.make()
+        let ds = demo.swings[10]
+        let df = try XCTUnwrap(SwingAnalyzer.analyze(try XCTUnwrap(ds.film).samples))
+        XCTAssertEqual(df.impact?.open ?? .nan, ds.imp, accuracy: 0.1)
+    }
+}

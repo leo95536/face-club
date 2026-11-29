@@ -122,7 +122,9 @@ final class Simulator {
     }
 
     /// 타이머 없이 가짜 스윙 한 번을 바로 분석한 결과 (둘러보기·화면 확인용)
-    static func film(impact: Double) -> Film? {
+    static func film(impact: Double) -> Film? { SwingAnalyzer.analyze(samples(impact: impact)) }
+
+    static func samples(impact: Double) -> [HeadSample] {
         var sm: [HeadSample] = []
         var t = 0.0
         while t <= swingTotal + 1e-9 {
@@ -130,7 +132,7 @@ final class Simulator {
             sm.append(HeadSample(t: t, q: Quat.fromPose(open: p.open, loft: p.loft, lie: p.lie), open: p.open, loft: p.loft, lie: p.lie))
             t += sampleStep
         }
-        return SwingAnalyzer.analyze(sm)
+        return sm
     }
 
     /// 오른손 기준 가짜 스윙: 톱 −200° → 임팩트 0° → 피니시 +210°. 임팩트 열림 = 3 + offset

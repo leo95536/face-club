@@ -19,6 +19,7 @@
 		6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */; };
 		7B8A5CA5ED4D3A2A7FECCD49 /* SensorLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A88403E08EB207C70D215A /* SensorLink.swift */; };
 		823B7757D30FAE31EB1D4FBB /* PracticeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6965ED08B233B562393AA24B /* PracticeStore.swift */; };
+		849F3F212BCB7B886FAB142B /* SwingViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 550E4851F3E82DE0A82F6566 /* SwingViewer.swift */; };
 		9DE33CCAD2D43FBEF5B8FD53 /* LegacyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AD087B903948DEF939CF0D /* LegacyViews.swift */; };
 		B489BA8DF840282E63953687 /* DebugShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C63F67B668E31A5FE555582 /* DebugShots.swift */; };
 		B867E227D25F9719A45E058A /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6293B1613272C7168A803980 /* CoreTests.swift */; };
@@ -52,6 +53,7 @@
 		45D6DA0256296F15A5917CB1 /* PolyMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolyMesh.swift; sourceTree = "<group>"; };
 		4C63F67B668E31A5FE555582 /* DebugShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugShots.swift; sourceTree = "<group>"; };
 		5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingAnalyzer.swift; sourceTree = "<group>"; };
+		550E4851F3E82DE0A82F6566 /* SwingViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingViewer.swift; sourceTree = "<group>"; };
 		6293B1613272C7168A803980 /* CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreTests.swift; sourceTree = "<group>"; };
 		6965ED08B233B562393AA24B /* PracticeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeStore.swift; sourceTree = "<group>"; };
 		7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swing3DView.swift; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */,
 				EC72F037F40A7934F17031F6 /* SettingsView.swift */,
 				7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */,
+				550E4851F3E82DE0A82F6566 /* SwingViewer.swift */,
 				2CBBC71864105C8DA1AF08A0 /* Theme.swift */,
 			);
 			path = UI;
@@ -276,6 +279,7 @@
 				28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */,
 				DC748F65ECA3D05A29D2F811 /* Swing3DView.swift in Sources */,
 				02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */,
+				849F3F212BCB7B886FAB142B /* SwingViewer.swift in Sources */,
 				DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

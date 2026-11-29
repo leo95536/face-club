@@ -19,6 +19,10 @@ struct DotsChart: View {
     var means: [DotMean] = []
     var height: CGFloat = 170
     var axis = true
+    /// 점을 눌러 스윙 고르기 (있으면 점에 흰 테두리 = 눌러지는 점)
+    var selected: Int? = nil
+    var onSelect: ((Int) -> Void)? = nil
+    var scrub = false              // 옆으로 쓸어서도 고르기
 
     private var lim: Double {
         max(6, ((vals.filter { !$0.masked }.map { abs($0.v) }.max() ?? 0) + 1).rounded(.up))
@@ -38,6 +42,9 @@ struct DotsChart: View {
                     .annotation(position: .top, spacing: 2) { Text(g.label).font(.caption2).foregroundStyle(C.gray) }
             }
             RuleMark(y: .value("0", 0)).foregroundStyle(Color.white.opacity(0.12))
+            if let sel = selected, sel < vals.count {
+                RuleMark(x: .value("sel", Double(sel))).foregroundStyle(Color.white.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
             ForEach(Array(means.enumerated()), id: \.offset) { _, m in
                 RuleMark(xStart: .value("x", Double(m.from) - 0.4), xEnd: .value("x", Double(m.to) + 0.4), y: .value("m", m.v))
                     .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
@@ -49,6 +56,18 @@ struct DotsChart: View {
                 if d.masked {
                     PointMark(x: .value("i", Double(d.id)), y: .value("v", -lim * 0.9))
                         .symbol { Circle().strokeBorder(C.gray, lineWidth: 1.5).frame(width: 8, height: 8) }
+                } else if onSelect != nil {
+                    let on = d.id == selected
+                    let size: CGFloat = on ? 16 : (vals.count > 40 ? 8 : vals.count > 20 ? 10 : 12)
+                    PointMark(x: .value("i", Double(d.id)), y: .value("v", max(-lim, min(lim, d.v))))
+                        .symbol {
+                            Circle().fill(FaceClass(d.v).color.opacity(d.dim ? 0.4 : 1))
+                                .overlay(Circle().stroke(Color.white.opacity(on ? 1 : 0.55), lineWidth: on ? 2.5 : 1))
+                                .frame(width: size, height: size)
+                        }
+                        .annotation(position: .top, spacing: 1) {
+                            if d.star { Text("★").font(.system(size: 9)).foregroundStyle(C.gold) }
+                        }
                 } else {
                     PointMark(x: .value("i", Double(d.id)), y: .value("v", max(-lim, min(lim, d.v))))
                         .foregroundStyle(FaceClass(d.v).color.opacity(d.dim ? 0.4 : 1))
@@ -62,6 +81,17 @@ struct DotsChart: View {
         .chartXScale(domain: -0.5...xMax)
         .chartYScale(domain: -lim...lim)
         .chartXAxis(.hidden)
+        .chartOverlay { proxy in
+            if onSelect != nil {
+                GeometryReader { geo in
+                    Rectangle().fill(.clear).contentShape(Rectangle())
+                        .onTapGesture(coordinateSpace: .local) { pick($0, proxy, geo) }
+                        .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { v in
+                            if scrub && abs(v.translation.width) > abs(v.translation.height) { pick(v.location, proxy, geo) }
+                        })
+                }
+            }
+        }
         .chartYAxis {
             if axis {
                 AxisMarks(position: .leading, values: [-lim, 0, lim]) { v in
@@ -72,6 +102,16 @@ struct DotsChart: View {
         .frame(height: height)
         .padding(.vertical, groups.isEmpty ? 6 : 14).padding(.horizontal, 8)
         .background(C.deep, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+extension DotsChart {
+    fileprivate func pick(_ loc: CGPoint, _ proxy: ChartProxy, _ geo: GeometryProxy) {
+        guard let pf = proxy.plotFrame else { return }
+        let x = loc.x - geo[pf].origin.x
+        guard let v: Double = proxy.value(atX: x) else { return }
+        let i = max(0, min(vals.count - 1, Int(v.rounded())))
+        if i != selected || !scrub { onSelect?(i) }
     }
 }
 

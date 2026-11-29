@@ -305,6 +305,10 @@ struct JournalView: View {
     @Binding var path: [Route]
     @State private var next = ""
     @State private var showSwings = false
+    // 스윙 3D 보기 시안 (11/29 비교용): A 점 → 시트, B 그래프 아래 패널, C 스윙 줄 + 패널
+    @AppStorage("journal.concept") private var concept = "B"
+    @State private var sel: Int?
+    @State private var sheetOpen = false
 
     var body: some View {
         let store = m.store
@@ -319,11 +323,50 @@ struct JournalView: View {
         var exps: [String] = []
         for g in groups where g.key != "free" && !exps.contains(g.key) { exps.append(g.key) }
 
+        let selIndex = Binding<Int>(get: { min(sel ?? list.count - 1, max(0, list.count - 1)) }, set: { sel = $0 })
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("시안 (비교용)").font(.caption).foregroundStyle(C.gold)
+                    Toggles(items: [("A", "A 시트"), ("B", "B 패널"), ("C", "C 스윙 줄")], sel: $concept)
+                }
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
                           groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
-                          height: 190)
+                          height: 190,
+                          selected: list.isEmpty ? nil : (concept == "A" ? sel : selIndex.wrappedValue),
+                          onSelect: list.isEmpty ? nil : { i in sel = i; if concept == "A" { sheetOpen = true } },
+                          scrub: concept == "B")
+                if !list.isEmpty {
+                    Label(concept == "A" ? "점을 누르면 그 스윙을 3D로 봐요" : concept == "B" ? "점을 누르거나 옆으로 쓸어서 스윙을 골라요" : "아래 스윙을 눌러 골라요 (점도 눌러져요)",
+                          systemImage: "hand.tap").font(.caption).foregroundStyle(C.sky)
+                }
+                if concept == "C" && !list.isEmpty {
+                    ScrollViewReader { sp in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
+                                    let on = i == selIndex.wrappedValue
+                                    let masked = store.masked(s)
+                                    Button { sel = i } label: {
+                                        VStack(spacing: 2) {
+                                            Text("#\(i + 1)").font(.caption2).foregroundStyle(C.gray)
+                                            Text(masked ? "🙈" : Fmt.deg(s.imp)).font(.caption.weight(.heavy)).foregroundStyle(masked ? C.gray : FaceClass(s.imp).color)
+                                        }
+                                        .frame(width: 58).padding(.vertical, 7)
+                                        .background(on ? C.raised : C.deep, in: RoundedRectangle(cornerRadius: 10))
+                                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? .white : .clear, lineWidth: 1.5))
+                                    }
+                                    .buttonStyle(.plain).id(i)
+                                }
+                            }
+                        }
+                        .onChange(of: sel) { _, v in if let v { withAnimation { sp.scrollTo(v, anchor: .center) } } }
+                        .onAppear { sp.scrollTo(selIndex.wrappedValue, anchor: .center) }
+                    }
+                }
+                if concept != "A" && !list.isEmpty {
+                    SwingViewer(list: list, index: selIndex, height: 300)
+                }
                 (Text("\(list.count)번") + (visible.isEmpty ? Text("") : Text(" · 평균 ") + Text(Fmt.deg(visible.mean)).bold().foregroundColor(FaceClass(visible.mean).color)))
                     .foregroundStyle(C.gray).frame(maxWidth: .infinity)
                 ForEach(Array(exps.enumerated()), id: \.offset) { i, id in
@@ -354,7 +397,26 @@ struct JournalView: View {
         }
         .navigationTitle(Fmt.dayLabel(day))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { next = store.data.days[day]?.next ?? "" }
+        .onAppear {
+            next = store.data.days[day]?.next ?? ""
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "debug.sheet") {
+                UserDefaults.standard.removeObject(forKey: "debug.sheet")
+                sel = max(0, list.count - 4); sheetOpen = true
+            }
+            #endif
+        }
+        .sheet(isPresented: $sheetOpen) {
+            NavigationStack {
+                ScrollView { SwingViewer(list: list, index: selIndex, height: 420).padding(16) }
+                    .screenBackground()
+                    .navigationTitle(Fmt.dayLabel(day))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기") { sheetOpen = false } } }
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
     }
 }
 

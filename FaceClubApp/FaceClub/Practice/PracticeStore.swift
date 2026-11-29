@@ -104,6 +104,15 @@ final class PracticeStore {
 
     var baseSwing: PSwing? { swing(data.set.base) }
 
+    /// 그 스윙의 3D용 분석 (자세 기록이 있을 때). 같은 스윙은 다시 계산하지 않음
+    @ObservationIgnored private var filmCache: [String: Film] = [:]
+    func film(of s: PSwing) -> Film? {
+        if let f = filmCache[s.id] { return f }
+        guard let pf = s.film, let f = SwingAnalyzer.analyze(pf.samples) else { return nil }
+        filmCache[s.id] = f
+        return f
+    }
+
     // MARK: - 피드백 빈도 (⑧ 레오 결정: 자동 기본 + 설정)
 
     func autoLevel() -> (lv: Int, acc: Double, n: Int) {
@@ -156,6 +165,7 @@ final class PracticeStore {
                        peak: f.peak.rounded(), curve: Self.curve(f),
                        ti: (max(0, min(1, Double(c.i) / Double(f.samples.count - 1))) * 100).rounded() / 100,
                        out: inHit ? nil : "free")
+        s.film = PFilm(f.samples)
         if inHit { s.shown = false; hit = Hit(id: s.id, step: .predict) }
         data.swings.append(s)
         save()

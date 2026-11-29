@@ -3,6 +3,30 @@ import Foundation
 // 웹(face_monitor.html)의 백업 파일과 같은 모양. 웹에서 "파일로 내보내기"한 기록을 그대로 불러올 수 있다.
 // 시각 t, start, ended는 웹처럼 1970년부터의 밀리초.
 
+/// 스윙 한 번의 헤드 자세 기록 (20Hz). 이걸로 지난 스윙도 3D 잔상을 다시 그린다. 스윙당 약 3KB
+struct PFilm: Codable, Equatable {
+    var t: [Double]          // 초 (스윙 시작 0)
+    var q: [Double]          // w,x,y,z 이어 붙임
+    var o: [Double]          // open
+    var lo: [Double]         // loft
+    var li: [Double]         // lie
+
+    init(_ sm: [HeadSample]) {
+        let r = { (v: Double, d: Double) in (v * d).rounded() / d }
+        let t0 = sm.first?.t ?? 0
+        t = sm.map { r($0.t - t0, 1000) }
+        q = sm.flatMap { [r($0.q.w, 1e5), r($0.q.x, 1e5), r($0.q.y, 1e5), r($0.q.z, 1e5)] }
+        o = sm.map { r($0.open, 100) }; lo = sm.map { r($0.loft, 100) }; li = sm.map { r($0.lie, 100) }
+    }
+
+    var samples: [HeadSample] {
+        t.indices.map { i in
+            HeadSample(t: t[i], q: Quat(w: q[4 * i], x: q[4 * i + 1], y: q[4 * i + 2], z: q[4 * i + 3]).normalized,
+                       open: o[i], loft: lo[i], lie: li[i])
+        }
+    }
+}
+
 struct PSwing: Codable, Identifiable, Equatable {
     var id: String
     var t: Double
@@ -19,11 +43,13 @@ struct PSwing: Codable, Identifiable, Equatable {
     var out: String?             // shown hidden bundle quiet alert skipped free
     var star: Bool
     var memo: String
+    var film: PFilm?             // 3D용 자세 기록 (웹에서 온 기록·예전 기록은 없음)
 
     init(id: String, t: Double, exp: String?, imp: Double, loft: Double?, lie: Double?, peak: Double, curve: [Double], ti: Double,
-         pred: String? = nil, conf: String? = nil, shown: Bool = true, out: String? = nil, star: Bool = false, memo: String = "") {
+         pred: String? = nil, conf: String? = nil, shown: Bool = true, out: String? = nil, star: Bool = false, memo: String = "", film: PFilm? = nil) {
         self.id = id; self.t = t; self.exp = exp; self.imp = imp; self.loft = loft; self.lie = lie; self.peak = peak
         self.curve = curve; self.ti = ti; self.pred = pred; self.conf = conf; self.shown = shown; self.out = out; self.star = star; self.memo = memo
+        self.film = film
     }
 
     init(from dec: Decoder) throws {
@@ -43,6 +69,7 @@ struct PSwing: Codable, Identifiable, Equatable {
         out = try c.decodeIfPresent(String.self, forKey: .out)
         star = try c.decodeIfPresent(Bool.self, forKey: .star) ?? false
         memo = try c.decodeIfPresent(String.self, forKey: .memo) ?? ""
+        film = try c.decodeIfPresent(PFilm.self, forKey: .film)
     }
 }
 
