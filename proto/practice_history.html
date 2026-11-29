@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>히스토리 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .badge { display: inline-block; font-size: 0.66em; font-weight: 800; padding: 2px 7px; border-radius: 10px; }
+  .b-ok { background: rgba(81,207,102,0.18); color: #51cf66; } .b-no { background: rgba(255,107,107,0.18); color: #ff6b6b; }
+  .b-unk { background: rgba(252,196,25,0.18); color: #fcc419; } .b-none { background: rgba(136,136,153,0.18); color: #99a; }
+  .dayrow { background: #16213e; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .dayrow .h { display: flex; justify-content: space-between; font-size: 0.75em; color: #889; margin-bottom: 4px; }
+  .dayrow .e { font-size: 0.86em; line-height: 1.35; margin: 3px 0; display: flex; gap: 6px; align-items: center; }
+  .dayrow .e span.s { flex: 1; }
+  .dayrow .foot { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; margin-top: 6px; }
+  .dayrow .nums { font-size: 0.78em; color: #aab; }
+  .dayrow .nums b { font-size: 1.05em; }
+  canvas { display: block; width: 100%; border-radius: 6px; }
+  .tree { position: relative; }
+  .node { background: #16213e; border-radius: 12px; padding: 9px 10px; margin-bottom: 6px; position: relative; }
+  .node .s { font-size: 0.88em; line-height: 1.35; }
+  .node .m { font-size: 0.72em; color: #889; margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .node.child { margin-left: 22px; }
+  .node.child:before { content: '↳'; position: absolute; left: -18px; top: 9px; color: #556; }
+  .node.child2 { margin-left: 44px; }
+  .node.child2:before { content: '↳'; position: absolute; left: -18px; top: 9px; color: #556; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal .dn { font-size: 0.66em; color: #667; text-align: center; padding-bottom: 2px; }
+  .cal .d { aspect-ratio: 1; border-radius: 6px; background: #16213e; font-size: 0.7em; color: #889; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .cal .d.sel { outline: 2px solid #fff; }
+  .cal .d b { font-size: 0.85em; color: #fff; }
+  .mini { background: #16213e; border-radius: 12px; padding: 10px; margin-top: 8px; font-size: 0.82em; line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs span { flex: 1; text-align: center; padding: 7px 0; border-radius: 10px; background: #16213e; color: #aab; font-weight: 700; font-size: 0.8em; }
+  .tabs span.on { background: #0066ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⑦ 히스토리 목록 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">같은 가짜 기록(11/20~11/29, 연습한 날 7일, 실험 6개)으로 그림. 맨 바깥 화면. 누르면 ⑥ 일지(그날·그 실험)로 들어감.</div>
+
+  <section id="H1">
+    <h2>H1. 날짜별 일지 목록</h2>
+    <p>하루 = 한 칸. 그날 실험(문장 + 내 판단), 임팩트 평균·흩어짐, 작은 점 흐름. 최근이 위. 가장 익숙하고 훑어보기 쉬움.</p>
+    <div class="scene" id="h1"></div>
+  </section>
+
+  <section id="H2">
+    <h2>H2. 실험 가지 목록</h2>
+    <p>실험 문장 중심. "고쳐 쓰기"로 이어진 실험이 가지처럼 연결됨. 내 실험이 어떻게 다듬어졌는지(무엇을 바꿔 봤고 무엇이 남았는지)가 보임. 날짜 감각은 약함.</p>
+    <div class="scene"><div class="tree" id="h2"></div></div>
+  </section>
+
+  <section id="H3">
+    <h2>H3. 달력</h2>
+    <p>연습한 날 색 = 그날 스퀘어(±2°) 비율 (진할수록 높음), 숫자 = 스윙 수. 날짜를 누르면 아래에 그날 요약. "얼마나 꾸준히 했나"가 보임.</p>
+    <div class="scene">
+      <div class="cal" id="h3"></div>
+      <div class="mini" id="h3d"></div>
+    </div>
+  </section>
+
+  <section id="H4">
+    <h2>H4. 성장 그래프</h2>
+    <p>날짜별 임팩트 평균(점)과 흩어짐(띠), 예측이 맞은 비율(선). "좋았음" 실험은 초록 깃발. 길게 볼 때 내가 어떻게 바뀌었는지. 하루하루의 내용은 안 보임.</p>
+    <div class="scene">
+      <div class="tabs"><span>2주</span><span class="on">1달</span><span>전체</span></div>
+      <canvas id="h4"></canvas>
+    </div>
+  </section>
+</div>
+
+<script>
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+const cls = v => v > 2 ? 'open' : v < -2 ? 'close' : 'sq';
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+const VB = { ok: ['b-ok', '좋았음'], no: ['b-no', '아님'], unk: ['b-unk', '모르겠음'], none: ['b-none', '확인 안 함'] };
+// 가짜 날짜별 기록
+const DAYS = [
+  { d: '11/29 (토)', n: 20, mean: 0.8, sd: 1.7, sqr: 0.70, pred: 0.70, exps: [['임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다', 'ok']], seed: 1 },
+  { d: '11/28 (금)', n: 18, mean: 2.1, sd: 1.9, sqr: 0.55, pred: 0.58, exps: [['백스윙 톱에서 한 박자 쉬고 내려온다', 'unk'], ['그립을 평소보다 약하게 잡는다', 'no']], seed: 2 },
+  { d: '11/27 (목)', n: 15, mean: 2.6, sd: 2.4, sqr: 0.45, pred: 0.52, exps: [['다운스윙 중간부터 왼손 등을 덜 돌린다', 'unk']], seed: 3 },
+  { d: '11/25 (화)', n: 22, mean: 3.1, sd: 2.8, sqr: 0.36, pred: 0.45, exps: [['임팩트에서 오른손을 덜 덮는다', 'no']], seed: 4 },
+  { d: '11/24 (월)', n: 12, mean: 3.4, sd: 3.1, sqr: 0.33, pred: 0.40, exps: [['자유 연습', 'none']], seed: 5 },
+  { d: '11/22 (토)', n: 25, mean: 3.9, sd: 3.3, sqr: 0.28, pred: 0.36, exps: [['자유 연습', 'none']], seed: 6 },
+  { d: '11/20 (목)', n: 10, mean: 4.2, sd: 3.6, sqr: 0.20, pred: 0.30, exps: [['자유 연습', 'none']], seed: 7 },
+];
+function rnd(seed) { let x = Math.sin(seed * 9301 + 49297) * 233280; return () => { x = Math.sin(x) * 10000; return x - Math.floor(x); }; }
+function dots(cv, day, h) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth; cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h);
+  const Y = v => 3 + (h - 6) * (7 - v) / 14; g.fillStyle = 'rgba(81,207,102,0.15)'; g.fillRect(0, Y(2), W, Y(-2) - Y(2));
+  const r = rnd(day.seed);
+  for (let i = 0; i < day.n; i++) {
+    const shrink = 1 - 0.5 * i / day.n;
+    const v = day.mean * shrink + (r() - 0.5) * 2 * day.sd * shrink;
+    g.fillStyle = col(v); g.beginPath(); g.arc(4 + (W - 8) * i / (day.n - 1), Y(v), 2.2, 0, Math.PI * 2); g.fill();
+  }
+}
+// H1
+document.getElementById('h1').innerHTML = DAYS.slice(0, 4).map((d, k) =>
+  '<div class="dayrow"><div class="h"><span><b style="color:#fff">' + d.d + '</b></span><span>스윙 ' + d.n + '번</span></div>' +
+  d.exps.map(e => '<div class="e"><span class="s">' + e[0] + '</span><span class="badge ' + VB[e[1]][0] + '">' + VB[e[1]][1] + '</span></div>').join('') +
+  '<div class="foot"><div class="nums">임팩트 <b class="' + cls(d.mean) + '">' + fmt(d.mean) + '</b> ±' + d.sd.toFixed(1) + ' · 예측 ' + Math.round(d.pred * 100) + '%</div><canvas data-day="' + k + '"></canvas></div></div>').join('');
+document.querySelectorAll('canvas[data-day]').forEach(cv => dots(cv, DAYS[+cv.dataset.day], 34));
+// H2
+const TREE = [
+  { s: '임팩트에서 오른손을 덜 덮는다', v: 'no', d: '11/25', n: 22, m: 3.1, lvl: 0 },
+  { s: '다운스윙 중간부터 왼손 등을 덜 돌린다', v: 'unk', d: '11/27', n: 15, m: 2.6, lvl: 0, note: '오른손 대신 왼손으로 바꿔 봄' },
+  { s: '임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다', v: 'ok', d: '11/29', n: 20, m: 0.8, lvl: 1, note: '"언제"를 임팩트 직전으로 옮김' },
+  { s: '같은 느낌을 템포 빠르게 해도 유지되는지', v: 'none', d: '다음에 해 볼 것', n: 0, m: null, lvl: 2 },
+  { s: '그립을 평소보다 약하게 잡는다', v: 'no', d: '11/28', n: 8, m: 2.9, lvl: 0 },
+  { s: '백스윙 톱에서 한 박자 쉬고 내려온다', v: 'unk', d: '11/28', n: 10, m: 2.1, lvl: 0 },
+];
+document.getElementById('h2').innerHTML = TREE.map(t =>
+  '<div class="node ' + (t.lvl === 1 ? 'child' : t.lvl === 2 ? 'child2' : '') + '"><div class="s">' + t.s + '</div><div class="m">' +
+  '<span class="badge ' + VB[t.v][0] + '">' + (t.n ? VB[t.v][1] : '아직 안 함') + '</span><span>' + t.d + (t.n ? ' · ' + t.n + '번 · 평균 <b class="' + cls(t.m) + '">' + fmt(t.m) + '</b>' : '') + '</span>' +
+  (t.note ? '<span style="color:#74c0fc">· ' + t.note + '</span>' : '') + '</div></div>').join('');
+// H3 (11월 달력, 일요일 시작. 11/1 = 토)
+(function () {
+  const map = {}; DAYS.forEach(d => { map[parseInt(d.d.split('/')[1])] = d; });
+  let html = ['일', '월', '화', '수', '목', '금', '토'].map(x => '<div class="dn">' + x + '</div>').join('');
+  for (let i = 0; i < 6; i++) html += '<div></div>';
+  for (let day = 1; day <= 30; day++) {
+    const d = map[day];
+    const bg = d ? 'rgba(81,207,102,' + (0.15 + 0.75 * d.sqr) + ')' : '#16213e';
+    html += '<div class="d' + (day === 29 ? ' sel' : '') + '" style="background:' + bg + '">' + day + (d ? '<b>' + d.n + '</b>' : '') + '</div>';
+  }
+  document.getElementById('h3').innerHTML = html;
+  const d = DAYS[0];
+  document.getElementById('h3d').innerHTML = '<b>' + d.d + '</b> · 스윙 ' + d.n + '번 · 스퀘어 ' + Math.round(d.sqr * 100) + '%<br>' + d.exps[0][0] + ' <span class="badge b-ok">좋았음</span><br><span style="color:#4dabf7">일지 보기 ›</span>';
+})();
+// H4
+(function () {
+  const cv = document.getElementById('h4'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 220;
+  cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, H);
+  const D = DAYS.slice().reverse();
+  const L = 30, R = W - 34, T = 24, B = H - 26;
+  const X = i => L + (R - L) * i / (D.length - 1), Y = v => T + (B - T) * (8 - v) / 12, Yp = p => B - (B - T) * p;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right'; [-4, 0, 4, 8].forEach(v => g.fillText((v > 0 ? '+' : '') + v + '°', L - 3, Y(v) + 3));
+  g.textAlign = 'left'; g.fillStyle = '#fcc419'; ['0%', '50%', '100%'].forEach((t, i) => g.fillText(t, R + 4, Yp(i * 0.5) + 3));
+  g.fillStyle = 'rgba(233,236,239,0.12)'; g.beginPath(); D.forEach((d, i) => i ? g.lineTo(X(i), Y(d.mean + d.sd)) : g.moveTo(X(i), Y(d.mean + d.sd)));
+  for (let i = D.length - 1; i >= 0; i--) g.lineTo(X(i), Y(D[i].mean - D[i].sd)); g.closePath(); g.fill();
+  g.strokeStyle = '#fcc419'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); D.forEach((d, i) => i ? g.lineTo(X(i), Yp(d.pred)) : g.moveTo(X(i), Yp(d.pred))); g.stroke(); g.setLineDash([]);
+  D.forEach((d, i) => {
+    g.fillStyle = col(d.mean); g.beginPath(); g.arc(X(i), Y(d.mean), 5, 0, Math.PI * 2); g.fill();
+    if (d.exps.some(e => e[1] === 'ok')) { g.fillStyle = '#51cf66'; g.fillRect(X(i) - 1, T - 14, 2, 14); g.beginPath(); g.moveTo(X(i) + 1, T - 14); g.lineTo(X(i) + 10, T - 10); g.lineTo(X(i) + 1, T - 6); g.fill(); }
+    g.fillStyle = '#889'; g.font = '9px -apple-system'; g.textAlign = 'center'; g.fillText(d.d.split(' ')[0], X(i), H - 12);
+  });
+  g.textAlign = 'left'; g.font = 'bold 10px -apple-system';
+  g.fillStyle = '#e9ecef'; g.fillText('● 임팩트 평균 (띠 = 흩어짐)', L, 12); g.fillStyle = '#fcc419'; g.fillText('┅ 예측이 맞은 비율', L + 160, 12);
+})();
+</script>
+</body>
+</html>
