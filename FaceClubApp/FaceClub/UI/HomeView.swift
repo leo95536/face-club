@@ -31,7 +31,10 @@ struct SensorBar: View {
                 HStack {
                     Text("시뮬레이션 (센서 없음)").font(.footnote.bold()).foregroundStyle(C.gold)
                     Spacer()
-                    Button("가짜 스윙") { m.sim?.swing() }
+                    Button(m.simWave ? "멈춤" : "흔들기") { m.toggleWave() }
+                        .font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
+                        .disabled(!link.connected)
+                    Button("가짜 스윙") { m.sim?.swing(); m.simWave = false }
                         .font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
                         .disabled(!link.connected)
                     Button("끝내기") { m.setSim(false) }
@@ -66,6 +69,13 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("FaceClub").font(.title2.bold()).frame(maxWidth: .infinity)
+                    .overlay(alignment: .trailing) {
+                        Button { path.append(.view3d) } label: {
+                            Label("3D", systemImage: "cube.fill").font(.subheadline.bold())
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .foregroundStyle(.white).background(C.raised, in: Capsule())
+                        }
+                    }
                 SensorBar()
                 calNote
                 filterBar

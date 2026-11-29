@@ -24,6 +24,9 @@ final class AppModel {
     let legacy = LegacyModel()
     private(set) var sim: Simulator?
     private(set) var simOn = false
+    var simWave = false
+
+    func toggleWave() { simWave.toggle(); sim?.wave = simWave }
 
     init() {
         link.onFilm = { [weak self] f in self?.store.record(f) }
@@ -46,6 +49,7 @@ final class AppModel {
             sim?.stop()
             sim = nil
             simOn = false
+            simWave = false
             store.useFile("practice.json")
         }
     }

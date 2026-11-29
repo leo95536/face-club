@@ -272,8 +272,15 @@ struct Swing3DView: View {
         let link = m.link
         let film = link.lastFilm
         VStack(spacing: 10) {
-            Toggles(items: [(false, "실시간"), (true, "잔상")], sel: $ghostOn)
-                .disabled(film == nil)
+            HStack {
+                Toggles(items: [(false, "실시간"), (true, "잔상")], sel: $ghostOn)
+                    .disabled(film == nil)
+                Spacer()
+                if m.simOn {
+                    Button(m.simWave ? "멈춤" : "흔들기") { m.toggleWave() }.font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
+                    Button("가짜 스윙") { m.sim?.swing(); m.simWave = false }.font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
+                }
+            }
             SceneKitView(s: s)
                 .id(resetKey)
                 .frame(maxWidth: .infinity)
@@ -313,6 +320,7 @@ struct Swing3DView: View {
         .onAppear {
             s.setGravity(link.cal.gravity)
             s.preset(view)
+            if m.simOn && !m.simWave && !ghostOn { m.toggleWave() }   // 둘러보기: 들어오면 페이스가 돌아가게
             #if DEBUG
             if let d = UserDefaults.standard.string(forKey: "debug.3d") {
                 UserDefaults.standard.removeObject(forKey: "debug.3d")

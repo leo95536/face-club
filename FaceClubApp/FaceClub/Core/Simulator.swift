@@ -12,6 +12,11 @@ final class Simulator {
     private var swingStart: Date?
     private var swingOff = 0.0
     private var calGen = 0     // 보정 순서 취소용
+    private var simT = 0.0
+    /// 흔들기: 페이스를 계속 천천히 열고 닫음 (3D 보기용, 웹 시뮬레이션 "흔들기"와 같은 움직임)
+    var wave = false {
+        didSet { if !wave { pose = (0, 0, 0) } }
+    }
 
     init(link: SensorLink) { self.link = link }
 
@@ -39,6 +44,7 @@ final class Simulator {
 
     /// 가짜 풀스윙: 어드레스에서 0.5초 멈춘 뒤 출발. impact = 임팩트 열림 목표 (없으면 평균 +0.8°, 흩어짐 약 ±2°)
     func swing(impact: Double? = nil) {
+        wave = false
         let target = impact ?? (0.8 + 2.4 * (Double.random(in: 0...1) + Double.random(in: 0...1) + Double.random(in: 0...1) - 1.5))
         swingOff = target - 3
         swingStart = Date().addingTimeInterval(0.5)
@@ -83,6 +89,10 @@ final class Simulator {
 
     private func tick() {
         guard let link else { return }
+        simT += Self.sampleStep
+        if wave && swingStart == nil {
+            pose = (12 * sin(simT * 1.2), 6 * sin(simT * 0.7), 5 * sin(simT * 0.9 + 1))
+        }
         if let st = swingStart {
             let t = Date().timeIntervalSince(st)
             if t < 0 {
