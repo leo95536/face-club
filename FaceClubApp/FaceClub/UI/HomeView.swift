@@ -675,9 +675,12 @@ struct SwingRows: View {
                     }
                     Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(C.gray)
                 }
-                if !s.memo.isEmpty {
-                    Text(s.memo).font(.caption).foregroundStyle(C.text2).lineLimit(2).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 70)
+                if !s.memo.isEmpty {   // 스윙 메모: 말풍선 아이콘으로 메모인 걸 표시 (11/30)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "text.bubble").font(.caption2).foregroundStyle(C.gray)
+                        Text(s.memo).font(.caption).foregroundStyle(C.text2).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32)
                 }
             }
             .padding(.vertical, 9)
