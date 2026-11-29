@@ -1970,7 +1970,7 @@ function ghostFrame() {
   if (!gl3.ghost || !lastFilm) return;
   const cuts = lastFilm.cuts, sm = lastFilm.samples;
   const rng = ghostRange();
-  let shown = Math.max(rng[0], Math.min(rng[1], ghostStep)), pos = cuts[shown].i, moverQ = null, moverSc = 1;
+  let shown = Math.max(rng[0], Math.min(rng[1], ghostStep)), pos = cuts[shown].i, moverQ = null, moverSc = null;
   if (ghostPlay) {
     const p = (performance.now() - ghostPlay.start) / GHOST_STEP_MS;
     const k = ghostPlay.from + Math.floor(p), f = p - Math.floor(p);
@@ -1980,12 +1980,16 @@ function ghostFrame() {
       const s = cuts[k].i + (cuts[k + 1].i - cuts[k].i) * f;     // 두 단계 사이를 실제 샘플을 따라
       const i0 = Math.min(Math.floor(s), sm.length - 1), i1 = Math.min(i0 + 1, sm.length - 1);
       moverQ = qslerp4(sm[i0].q, sm[i1].q, s - i0);
-      moverSc = gl3.ghostScaleAt(s);
+      moverSc = gl3.ghostCenterAt(s);
       pos = s;
     }
   }
   ghostShown = shown;
   gl3.ghostClubs.forEach(function(h, k) { h.visible = k <= shown && ghostInMode(k); });
+  const sLo = cuts[rng[0]].i, sHi = cuts[rng[1]].i;
+  gl3.ghostMinors.forEach(function(m) { m.obj.visible = m.s <= pos + 1e-6 && m.s >= sLo && m.s <= sHi; });
+  if (gl3.ghostHand2) gl3.ghostHand2.visible = pos > cuts[3].i;
+  gl3.ghostHand1.visible = ghostMode !== 'down' || !gl3.ghostHand2;
   // 길은 지나간 만큼만 (튜브 인덱스는 진행 방향 순서라 drawRange로 자름)
   gl3.ghostTubes.forEach(function(tb) {
     if ((tb.phase === 'back' && ghostMode === 'down') || (tb.phase === 'down' && ghostMode === 'back')) { tb.mesh.visible = false; return; }
@@ -1997,7 +2001,7 @@ function ghostFrame() {
   gl3.ghostMover.visible = !!moverQ;
   if (moverQ) gl3.ghostMover.matrix.copy(gl3.ghostClubMatrix(moverQ, moverSc));
   const c = cuts[Math.min(shown, 7)];
-  const modeName = ghostMode === 'back' ? '백스윙만' : ghostMode === 'down' ? '다운스윙만' : '전체 · 다운스윙은 안쪽 원';
+  const modeName = ghostMode === 'back' ? '백스윙만' : ghostMode === 'down' ? '다운스윙만' : '전체 · 다운스윙 손은 오른쪽으로 옮김';
   $('view3dNums').innerHTML = '<b>잔상</b> (' + modeName + ') · ' + (Math.min(shown, 7) + 1) + '/8<br>' +
     c.name.replace(' (추정)', '') + ' ' + fmt(c.open) + (Math.min(shown, 7) === 5 ? '' : '<br>임팩트 ' + fmt(cuts[5].open)) +
     '<br><span style="color:#ffa94d">━ 백스윙</span> <span style="color:#b197fc">━ 다운스윙</span>';
@@ -2023,25 +2027,28 @@ function updateGhost() {
   // 손(고정점) C: 어드레스 때 헤드가 바닥 가운데(원점)에 오도록
   const C = G.clone().sub(Hc).applyMatrix4(new T.Matrix4().extractRotation(rootM));
   gl3.ghostCenter = C.clone();
-  // 동심원 (레오 결정 11/29): '전체'에서는 손은 그대로, 다운스윙(톱 이후)만 클럽을 손 기준으로 줄여 안쪽 원에 그림
-  const downSc = ghostMode === 'all' ? GHOST_DOWN_SCALE : 1;
-  function clubMatrix(q, sc) {     // 세계 = C + sc·root·R(q)·(헤드좌표 − G)
+  // 레오 결정 (11/29): 크기는 그대로. '전체'에서는 다운스윙(톱 이후)의 손(원점)만 화면 오른쪽으로 옮겨 두 원을 나란히.
+  // 손의 실제 위치는 센서로 모르므로, 원점을 옮긴 것이 분명히 보이게 손 점을 두 개 그린다
+  const R0 = Hc.clone().sub(G).length();                       // 클럽 길이(손 → 헤드)
+  const C2 = C.clone().add(new T.Vector3(0, 0, -GHOST_DOWN_SHIFT * R0));   // 화면 오른쪽 = 세계 −Z (토우 쪽 정면 시점)
+  const shifted = ghostMode === 'all';
+  gl3.ghostCenter2 = shifted ? C2.clone() : C.clone();
+  const iTopCut = lastFilm.cuts[3].i;
+  function centerAt(s) {           // 샘플 위치 s의 손: 톱까지 왼쪽 손, 톱 이후 오른쪽 손 (두 원 사이에 다리 선을 만들지 않음)
+    return shifted && s > iTopCut ? C2 : C;
+  }
+  function clubMatrix(q, ctr) {    // 세계 = 손 + root·R(q)·(헤드좌표 − G)
     const rot = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion(q[1], q[2], q[3], q[0]));
-    const k = sc || 1;
-    return new T.Matrix4().makeTranslation(C.x, C.y, C.z).multiply(new T.Matrix4().makeScale(k, k, k)).multiply(rootM).multiply(rot)
+    const c0 = ctr || C;
+    return new T.Matrix4().makeTranslation(c0.x, c0.y, c0.z).multiply(rootM).multiply(rot)
       .multiply(new T.Matrix4().makeTranslation(-G.x, -G.y, -G.z)).multiply(modelM);
   }
-  function headWorld(q, sc) {
+  function headWorld(q, ctr) {
     const rot = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion(q[1], q[2], q[3], q[0]));
-    return Hc.clone().sub(G).applyMatrix4(rot).applyMatrix4(new T.Matrix4().extractRotation(rootM)).multiplyScalar(sc || 1).add(C);
+    return Hc.clone().sub(G).applyMatrix4(rot).applyMatrix4(new T.Matrix4().extractRotation(rootM)).add(ctr || C);
   }
-  const iTopCut = lastFilm.cuts[3].i;
-  function scaleAt(s) {            // 샘플 위치 s의 축척: 톱 직후 두 샘플 동안 바깥 → 안쪽 원으로 이어줌
-    if (downSc === 1 || s <= iTopCut) return 1;
-    const u = Math.min(1, (s - iTopCut) / 2);
-    return 1 + (downSc - 1) * u;
-  }
-  gl3.ghostScaleAt = scaleAt;
+  gl3.ghostCenterAt = centerAt;
+  gl3.ghostMinors = [];
   gl3.ghostLabels = [];
   gl3.ghostClubs = [];
   lastFilm.cuts.forEach(function(c, k) {
@@ -2057,29 +2064,78 @@ function updateGhost() {
     clone.children[clone.children.length - 1].visible = false;   // 보조 표시(buildIronModel에서 마지막에 추가)는 숨김
     const holder = new T.Group();
     holder.matrixAutoUpdate = false;
-    const sc = k >= 4 ? downSc : 1;
-    holder.matrix.copy(clubMatrix(c.q, sc));
+    const ctr = k >= 4 ? (shifted ? C2 : C) : C;              // 톱 이후 컷은 다운스윙 손
+    holder.matrix.copy(clubMatrix(c.q, ctr));
     holder.add(clone);
     ghost.add(holder);
     gl3.ghostClubs.push(holder);
-    gl3.ghostLabels.push({ pos: headWorld(c.q, sc), name: c.name, open: c.open, imp: imp, k: k });
+    gl3.ghostLabels.push({ pos: headWorld(c.q, ctr), name: c.name, open: c.open, imp: imp, k: k, ctr: ctr });
   });
+  // 보조 헤드: 단계 사이사이 (다운스윙→임팩트 5개, 임팩트→팔로 3개, 나머지 2개). 20Hz에서는 샘플 사이 보간 자세.
+  // 가볍게: 헤드(호젤까지)만 복제하고 샤프트는 손까지 가는 선 하나
+  const headOnly = gl3.built.group.clone(true);
+  headOnly.children[headOnly.children.length - 1].visible = false;
+  let latheSeen = 0;
+  headOnly.traverse(function(o) {
+    if (o.isMesh && o.geometry && o.geometry.type === 'LatheGeometry') { latheSeen++; if (latheSeen > 1) o.visible = false; }   // 호젤만 남김
+  });
+  const smpM = lastFilm.samples;
+  function poseAtS(sv) {
+    const i0 = Math.min(Math.floor(sv), smpM.length - 1), i1 = Math.min(i0 + 1, smpM.length - 1);
+    return qslerp4(smpM[i0].q, smpM[i1].q, sv - i0);
+  }
+  if (shifted) {   // 오른쪽(다운스윙) 원의 출발점: 연한 톱 헤드
+    const qTop = lastFilm.cuts[3].q;
+    const g2 = headOnly.clone(true);
+    g2.traverse(function(o) { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.3; o.material.depthWrite = false; } });
+    const holder = new T.Group();
+    holder.matrixAutoUpdate = false;
+    holder.matrix.copy(clubMatrix(qTop, C2));
+    holder.add(g2);
+    const shaft = new T.Line(new T.BufferGeometry().setFromPoints([C2.clone(), headWorld(qTop, C2)]),
+                             new T.LineBasicMaterial({ color: 0xaab4c8, transparent: true, opacity: 0.3 }));
+    const grp = new T.Group(); grp.add(holder); grp.add(shaft);
+    ghost.add(grp);
+    gl3.ghostMinors.push({ obj: grp, s: iTopCut + 1e-3 });
+  }
+  for (let k = 0; k < 7; k++) {
+    const n = GHOST_EXTRA[k];
+    const a = lastFilm.cuts[k], b = lastFilm.cuts[k + 1];
+    for (let j = 1; j <= n; j++) {
+      const sv = a.i + (b.i - a.i) * j / (n + 1);
+      if (sv <= a.i || sv >= b.i) continue;
+      const q = poseAtS(sv), ctr = centerAt(sv);
+      const g2 = headOnly.clone(true);
+      g2.traverse(function(o) { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; } });
+      const holder = new T.Group();
+      holder.matrixAutoUpdate = false;
+      holder.matrix.copy(clubMatrix(q, ctr));
+      holder.add(g2);
+      const hp = headWorld(q, ctr);
+      const shaft = new T.Line(new T.BufferGeometry().setFromPoints([ctr.clone(), hp]),
+                               new T.LineBasicMaterial({ color: 0xaab4c8, transparent: true, opacity: 0.25 }));
+      const grp = new T.Group();
+      grp.add(holder); grp.add(shaft);
+      ghost.add(grp);
+      gl3.ghostMinors.push({ obj: grp, s: sv });
+    }
+  }
   // 헤드가 지나간 길: 백스윙(어드레스→톱) 주황, 다운스윙(톱→피니시) 보라 (레오 요청 11/29).
   // 20Hz 샘플 사이를 slerp로 8등분해 촘촘히 채우고, 부드러운 곡선(Catmull-Rom)을 따라 튜브로 그림 → 꺾인 직선으로 안 보임
   const smp = lastFilm.samples, iEnd = smp.length - 1;
   const iTop = Math.max(1, Math.min(iEnd - 1, lastFilm.cuts[3].i));
   const SUB = 8, RADIAL = 10;
-  function densePoints(i0, i1) {
+  function densePoints(i0, i1, ctr) {
     const out = [];
     for (let i = i0; i < i1; i++) {
-      for (let k = 0; k < SUB; k++) out.push(headWorld(qslerp4(smp[i].q, smp[i + 1].q, k / SUB), scaleAt(i + k / SUB)));
+      for (let k = 0; k < SUB; k++) out.push(headWorld(qslerp4(smp[i].q, smp[i + 1].q, k / SUB), ctr));
     }
-    out.push(headWorld(smp[i1].q, scaleAt(i1)));
+    out.push(headWorld(smp[i1].q, ctr));
     // 같은 점이 이어지면(스윙 시작 전 정지 샘플 등) 곡선 계산이 0으로 나누게 되어 튜브 전체가 깨짐 → 빼기
     return out.filter(function(p, k) { return k === 0 || p.distanceTo(out[k - 1]) > 1e-3; });
   }
-  function tube(i0, i1, color, phase) {
-    const pts = densePoints(i0, i1);
+  function tube(i0, i1, color, phase, ctr) {
+    const pts = densePoints(i0, i1, ctr);
     if (pts.length < 2) return;
     const curve = new T.CatmullRomCurve3(pts, false, 'centripetal');
     const segs = Math.max(8, pts.length * 2);
@@ -2089,8 +2145,8 @@ function updateGhost() {
     gl3.ghostTubes.push({ mesh: mesh, segs: segs, i0: i0, i1: i1, phase: phase });
   }
   gl3.ghostTubes = [];
-  tube(0, iTop, GHOST_BACK_COLOR, 'back');
-  tube(iTop, iEnd, GHOST_DOWN_COLOR, 'down');
+  tube(0, iTop, GHOST_BACK_COLOR, 'back', C);
+  tube(iTop, iEnd, GHOST_DOWN_COLOR, 'down', shifted ? C2 : C);   // 다운스윙 원은 오른쪽 손의 톱 위치에서 시작
   // 재생 중 움직이는 클럽 (불투명)
   const mover = new T.Group();
   mover.matrixAutoUpdate = false;
@@ -2105,6 +2161,13 @@ function updateGhost() {
   const hand = new T.Mesh(new T.SphereGeometry(0.16, 24, 16), new T.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6 }));
   hand.position.copy(C);
   ghost.add(hand);
+  gl3.ghostHand1 = hand;
+  if (shifted) {
+    const hand2 = hand.clone();
+    hand2.position.copy(C2);
+    ghost.add(hand2);
+    gl3.ghostHand2 = hand2;
+  } else gl3.ghostHand2 = null;
   gl3.ghost = ghost;
   gl3.scene.add(ghost);
 }
@@ -2130,7 +2193,9 @@ function drawGhostLabels() {
     if (L.k > ghostShown || !ghostInMode(L.k)) return;   // 아직 안 나온 단계, 이 모드에 없는 단계
     const p = L.pos.clone().project(gl3.camera);
     const px = (p.x + 1) / 2 * W, py = (1 - p.y) / 2 * H;
-    const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1;
+    const cc = (L.ctr || gl3.ghostCenter).clone().project(gl3.camera);
+    const ccx = (cc.x + 1) / 2 * W, ccy = (1 - cc.y) / 2 * H;
+    const dx = px - ccx, dy = py - ccy, d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
     const bw = 70, bh = 26;
     let x = px, y = py;
@@ -2191,8 +2256,9 @@ function render3d() {
   if (filmGhost && lastFilm) {
     gl3.root.visible = false;
     // 정면(토우 쪽)에서 스윙면을 봄. 끌어서 돌릴 수 있음
-    if (!gl3Orbit || !gl3Orbit.ghost) gl3Orbit = { theta: Math.PI / 2 + 0.22, phi: 0.08, r: 19, ghost: true };
-    placeCamera(gl3Orbit, gl3.ghostCenter);
+    const wide = ghostMode === 'all';
+    if (!gl3Orbit || !gl3Orbit.ghost || gl3Orbit.wide !== wide) gl3Orbit = { theta: Math.PI / 2 + (wide ? 0.08 : 0.22), phi: 0.08, r: wide ? 34 : 19, ghost: true, wide: wide };
+    placeCamera(gl3Orbit, wide ? gl3.ghostCenter.clone().lerp(gl3.ghostCenter2, 0.5) : gl3.ghostCenter);
     gl3.grid.visible = gl3Helpers; gl3.targetArrow.visible = gl3Helpers;
     ghostFrame();
     gl3.renderer.render(gl3.scene, gl3.camera);
@@ -2272,7 +2338,8 @@ let ghostPlay = null;     // 단계별 재생 { start }
 let ghostShown = 7;       // 이번 프레임에 보이는 마지막 단계 (글자 표시용)
 const GHOST_STEP_MS = 700;
 let ghostMode = 'all';               // 'all' | 'back' | 'down' (레오 결정 11/29)
-const GHOST_DOWN_SCALE = 0.8;        // '전체'에서 다운스윙 안쪽 원 비율
+const GHOST_DOWN_SHIFT = 2.15;       // '전체'에서 다운스윙 손을 오른쪽으로 옮기는 거리 (클럽 길이의 배수)
+const GHOST_EXTRA = [2, 2, 2, 2, 5, 3, 2];   // 단계 사이 보조 헤드 수 (어드→테이크 … 다운→임팩트 5, 임팩트→팔로 3)
 const GHOST_BACK_COLOR = 0xffa94d;   // 백스윙(어드레스→톱): 주황
 const GHOST_DOWN_COLOR = 0xb197fc;   // 다운스윙(톱→피니시): 보라
 const RADIAL_GHOST = 10;             // 튜브 둘레 분할 (updateGhost의 RADIAL과 같게)
