@@ -13,7 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
-                if only.hasPrefix("g") { groupedList } else {
+                if only.hasPrefix("g") || only.hasPrefix("v") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -32,7 +32,8 @@ struct CardConceptsView: View {
     private var title: String {
         ["A": "A. 지금", "B": "B. 날짜 머리말", "C": "C. 판단 색 띠", "D": "D. 날짜 블록", "E": "E. 아래 줄 요약",
          "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색",
-         "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게"][only] ?? only
+         "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게",
+         "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만"][only] ?? only
     }
     private var note: String {
         [
@@ -47,6 +48,10 @@ struct CardConceptsView: View {
             "g1": "같은 날 실험 여러 개: 첫 카드 옆에만 날짜, 나머지는 왼쪽을 비워 줄 맞춤 (캘린더 일정 목록)",
             "g2": "같은 날 실험 여러 개: 날짜 블록 아래로 선이 그날 카드들을 이음 (타임라인)",
             "g3": "같은 날 실험 여러 개: 카드마다 블록, 같은 날 두 번째부터 옅게",
+            "v1": "부품 2 비교 (G1 위에서) — 아래 줄에 색 점 + 판단 글자",
+            "v2": "부품 2 비교 — 아래 줄 맨 앞에 판단 색 알약 (Arccos·WHOOP)",
+            "v3": "부품 2 비교 — 문장 왼쪽에 판단 색 얇은 띠, 글자 없음 (Things·Linear)",
+            "v4": "부품 2 비교 — 오른쪽 ▾ 옆에 판단 아이콘 ✓ ? ✕, 글자 없음 (미리 알림·Todoist)",
         ][only] ?? ""
     }
 
@@ -210,20 +215,49 @@ extension CardConceptsView {
         .opacity(dim ? 0.35 : 1)
     }
 
+    private func verdictIcon(_ e: PExp) -> String {
+        if e.ended == nil { return "circle.dotted" }
+        switch Verdict(rawValue: e.verdict ?? "") {
+        case .ok: return "checkmark.circle.fill"
+        case .unk: return "questionmark.circle.fill"
+        case .no: return "xmark.circle.fill"
+        case nil: return "circle.dashed"
+        }
+    }
+
+    /// 판단 표시 시안(v1~v4)에 따라 카드 한 장. g1~g3는 v1 모양
     private func card(_ e: PExp) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
+        let vc = verdictColor(e)
+        let style = only.hasPrefix("v") ? only : "v1"
+        let round = e.roundCount > 1 ? "\(e.roundCount)회" : nil
+        return HStack(spacing: 10) {
+            if style == "v3" { RoundedRectangle(cornerRadius: 1.5).fill(vc).frame(width: 3).frame(maxHeight: .infinity).padding(.vertical, 2) }
+            VStack(alignment: .leading, spacing: 6) {
                 Text(e.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
-                    if e.roundCount > 1 { Text("\(e.roundCount)회 ·").foregroundStyle(C.gray) }
-                    Circle().fill(verdictColor(e)).frame(width: 6, height: 6)
-                    Text(verdictName(e)).foregroundStyle(verdictColor(e))
+                switch style {
+                case "v2":
+                    HStack(spacing: 8) {
+                        Text(verdictName(e)).font(.caption.weight(.semibold)).foregroundStyle(vc)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(vc.opacity(0.15), in: Capsule())
+                        if let round { Text(round).font(.caption).foregroundStyle(C.gray) }
+                    }
+                case "v3", "v4":
+                    if let round { Text(round).font(.caption).foregroundStyle(C.gray) }
+                default:
+                    HStack(spacing: 6) {
+                        if let round { Text(round + " ·").foregroundStyle(C.gray) }
+                        Circle().fill(vc).frame(width: 6, height: 6)
+                        Text(verdictName(e)).foregroundStyle(vc)
+                    }
+                    .font(.caption)
                 }
-                .font(.caption)
             }
             Spacer(minLength: 6)
+            if style == "v4" { Image(systemName: verdictIcon(e)).font(.title3).foregroundStyle(vc) }
             chevron
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 14)
     }
 
