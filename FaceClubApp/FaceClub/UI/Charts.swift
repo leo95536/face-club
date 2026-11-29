@@ -23,6 +23,7 @@ struct DotsChart: View {
     var selected: Int? = nil
     var onSelect: ((Int) -> Void)? = nil
     var scrub = false              // 옆으로 쓸어서도 고르기
+    var headroom: CGFloat = 0      // 그래프 위 빈 띠 (안에 올린 안내가 점을 가리지 않게)
 
     private var lim: Double {
         max(6, ((vals.filter { !$0.masked }.map { abs($0.v) }.max() ?? 0) + 1).rounded(.up))
@@ -80,6 +81,7 @@ struct DotsChart: View {
         }
         .chartXScale(domain: -0.5...xMax)
         .chartYScale(domain: -lim...lim)
+        .chartPlotStyle { $0.padding(.top, headroom) }
         .chartXAxis(.hidden)
         .chartOverlay { proxy in
             if onSelect != nil {

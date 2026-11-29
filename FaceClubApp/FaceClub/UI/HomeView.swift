@@ -124,7 +124,9 @@ struct HomeView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if UserDefaults.standard.bool(forKey: "debug.open") {
                     UserDefaults.standard.removeObject(forKey: "debug.open")
-                    openItem = m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
+                    openItem = UserDefaults.standard.string(forKey: "debug.list") != nil
+                        ? m.store.data.exps.max { m.store.swings(ofExp: $0.id).count < m.store.swings(ofExp: $1.id).count }?.id   // 리스트 시안: 스윙이 가장 많은 실험
+                        : m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
                 }
             }
             #endif
@@ -270,6 +272,10 @@ struct HomeView: View {
             if m.store.activeExp != nil {
                 Button("이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
                 Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
+            } else if HomeDebug.list == "q4", let e = m.store.data.exps.first(where: { $0.id == openItem }) {
+                // 펼친 실험이 있으면 아래 버튼이 그 실험에 맞춰 바뀜
+                Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("이 실험 다시 하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
+                Button("새 실험") { path.append(.newExp) }.buttonStyle(.bigGhost)
             } else {
                 Button("새 실험") { path.append(.newExp) }.buttonStyle(.big)
                 Button("자유 연습") { m.store.startFree(); path.append(.hit) }.buttonStyle(.bigGhost)
@@ -380,6 +386,7 @@ struct ExpNode: View {
         let sq = imps.filter { abs($0) <= 2 }.count
         // 메모 → 평균 / 스퀘어 / 예측 적중 (레오 11/29 S3, 메모를 맨 위로)
         VStack(alignment: .leading, spacing: 12) {
+            if HomeDebug.list == "q3" { resumeButton }
             ExpMemoField(exp: exp)
             HStack(spacing: 0) {
                 meanV
@@ -387,10 +394,21 @@ struct ExpNode: View {
                 BigStat(label: "예측 적중", value: acc)
             }
             SwingFlow(list: n, onSwing: onSwing)
-            SwingRows(list: n, onSwing: onSwing)
-            resumeButton
+            SwingRows(list: n, onSwing: onSwing, limit: HomeDebug.list == "q1" ? nil : 5)
+            if HomeDebug.list == "q1" || HomeDebug.list == "q2" { resumeButton }
             DayLink { onDay(PracticeStore.day(exp.lastStart)) }
         }
+    }
+}
+
+/// 펼친 실험 리스트 길이·다시 하기 위치 시안 (q1~q4) — 비교용, 결정 후 지움
+enum HomeDebug {
+    static var list: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.list") ?? "q1"
+        #else
+        "q1"
+        #endif
     }
 }
 
@@ -467,7 +485,7 @@ struct SwingFlow: View {
                 (Text("스윙별 페이스 각도").fontWeight(.semibold) + Text(" (임팩트)")).font(.caption).foregroundStyle(C.gray)
                     .accessibilityIdentifier("swingFlowTitle")
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: m.store.masked($0.element), star: $0.element.star) },
-                          height: 120, onSelect: { onSwing(list, $0) })
+                          height: 140, onSelect: { onSwing(list, $0) }, headroom: 24)
                     .overlay(alignment: .topTrailing) {   // 레오 11/29: 그래프 안 오른쪽 위
                         Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
                             .padding(.horizontal, 7).padding(.vertical, 3)
@@ -562,6 +580,9 @@ struct SwingRows: View {
     @Environment(AppModel.self) private var m
     let list: [PSwing]
     let onSwing: ([PSwing], Int) -> Void
+    /// 처음엔 이만큼만 (nil = 전부). 나머지는 "모두 보기"
+    var limit: Int? = nil
+    @State private var all = false
 
     var body: some View {
         if !list.isEmpty {
@@ -569,9 +590,22 @@ struct SwingRows: View {
                 // 스윙 수는 머리말에, "눌러서 3D"는 그래프 안에 있어 빼고 제목만 (레오 11/29: 중복 빼기)
                 Text("스윙 목록").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
                     .padding(.bottom, 4)
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
+                let shown = all || limit == nil ? list.count : min(list.count, limit!)
+                ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, s in
                     if i > 0 { Divider().overlay(C.line) }
                     row(i, s)
+                }
+                if shown < list.count || (all && limit != nil && list.count > limit!) {
+                    Divider().overlay(C.line)
+                    Button { withAnimation(.snappy) { all.toggle() } } label: {
+                        HStack(spacing: 4) {
+                            Text(all ? "접기" : "모두 보기 (\(list.count))")
+                            Image(systemName: all ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
+                        }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(C.link)
+                        .frame(maxWidth: .infinity).padding(.vertical, 10).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
