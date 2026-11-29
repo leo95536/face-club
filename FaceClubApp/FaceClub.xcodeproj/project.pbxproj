@@ -1,0 +1,516 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */; };
+		1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F90C2C85BB63C9FCE207273 /* Charts.swift */; };
+		28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */; };
+		4A5AF63A811D83B13CADDF0F /* Quat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F23DECDAEFB78C3BE01AA59 /* Quat.swift */; };
+		51A647F71E1EB78C57EF41AC /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0310ECC8E45E4C8714BBC85 /* Protocol.swift */; };
+		532E844B671D9AED1ACEFA34 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */; };
+		567F0836E1B090E6FB2ADE3B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC72F037F40A7934F17031F6 /* SettingsView.swift */; };
+		5706172C10032FA98D056324 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92E9EB852EED06F46032DC93 /* Assets.xcassets */; };
+		6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */; };
+		7B8A5CA5ED4D3A2A7FECCD49 /* SensorLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A88403E08EB207C70D215A /* SensorLink.swift */; };
+		823B7757D30FAE31EB1D4FBB /* PracticeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6965ED08B233B562393AA24B /* PracticeStore.swift */; };
+		B489BA8DF840282E63953687 /* DebugShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C63F67B668E31A5FE555582 /* DebugShots.swift */; };
+		B867E227D25F9719A45E058A /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6293B1613272C7168A803980 /* CoreTests.swift */; };
+		C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA049B6753E7FDF9C84105F /* DemoData.swift */; };
+		C48CEEA3A8932AB2AA8F7F7E /* PracticeData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A878357BF21CDC252447946 /* PracticeData.swift */; };
+		DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBBC71864105C8DA1AF08A0 /* Theme.swift */; };
+		E74DB9D3660BDDD7D13FE4C5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D820748E8F2F48F938D740 /* HomeView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EBE5750F85632E485967FC53 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2E6B21E5874F20045AC680CA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E563BD64E384727F91FC4E4;
+			remoteInfo = FaceClub;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0F90C2C85BB63C9FCE207273 /* Charts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charts.swift; sourceTree = "<group>"; };
+		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
+		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
+		4C63F67B668E31A5FE555582 /* DebugShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugShots.swift; sourceTree = "<group>"; };
+		5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingAnalyzer.swift; sourceTree = "<group>"; };
+		6293B1613272C7168A803980 /* CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreTests.swift; sourceTree = "<group>"; };
+		6965ED08B233B562393AA24B /* PracticeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeStore.swift; sourceTree = "<group>"; };
+		872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
+		8A878357BF21CDC252447946 /* PracticeData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeData.swift; sourceTree = "<group>"; };
+		924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FaceClubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		92E9EB852EED06F46032DC93 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9F23DECDAEFB78C3BE01AA59 /* Quat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quat.swift; sourceTree = "<group>"; };
+		A0310ECC8E45E4C8714BBC85 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
+		BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulator.swift; sourceTree = "<group>"; };
+		BFA049B6753E7FDF9C84105F /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
+		D1D820748E8F2F48F938D740 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		EC72F037F40A7934F17031F6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1CEFC5799B0FCF5713649514 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				0F90C2C85BB63C9FCE207273 /* Charts.swift */,
+				D1D820748E8F2F48F938D740 /* HomeView.swift */,
+				872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */,
+				EC72F037F40A7934F17031F6 /* SettingsView.swift */,
+				2CBBC71864105C8DA1AF08A0 /* Theme.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		251FCA4582274996795001F1 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				A0310ECC8E45E4C8714BBC85 /* Protocol.swift */,
+				9F23DECDAEFB78C3BE01AA59 /* Quat.swift */,
+				31A88403E08EB207C70D215A /* SensorLink.swift */,
+				BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */,
+				5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		4BCC1645AA24D7F4F8493FDA /* App */ = {
+			isa = PBXGroup;
+			children = (
+				92E9EB852EED06F46032DC93 /* Assets.xcassets */,
+				4C63F67B668E31A5FE555582 /* DebugShots.swift */,
+				339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		8159EAE7DACB04494EDA3CCD = {
+			isa = PBXGroup;
+			children = (
+				CC13169A0DA82B4C490B7D8D /* FaceClub */,
+				D9583051A8F22BC102EF4DBA /* FaceClubTests */,
+				E461F372D378BACB50EA7CA1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CC13169A0DA82B4C490B7D8D /* FaceClub */ = {
+			isa = PBXGroup;
+			children = (
+				4BCC1645AA24D7F4F8493FDA /* App */,
+				251FCA4582274996795001F1 /* Core */,
+				EDFD04ED0E2AD306963A0827 /* Practice */,
+				1CEFC5799B0FCF5713649514 /* UI */,
+			);
+			path = FaceClub;
+			sourceTree = "<group>";
+		};
+		D9583051A8F22BC102EF4DBA /* FaceClubTests */ = {
+			isa = PBXGroup;
+			children = (
+				6293B1613272C7168A803980 /* CoreTests.swift */,
+			);
+			path = FaceClubTests;
+			sourceTree = "<group>";
+		};
+		E461F372D378BACB50EA7CA1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				139202EA6415909D26D7BB91 /* FaceClub.app */,
+				924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EDFD04ED0E2AD306963A0827 /* Practice */ = {
+			isa = PBXGroup;
+			children = (
+				BFA049B6753E7FDF9C84105F /* DemoData.swift */,
+				8A878357BF21CDC252447946 /* PracticeData.swift */,
+				6965ED08B233B562393AA24B /* PracticeStore.swift */,
+			);
+			path = Practice;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4E563BD64E384727F91FC4E4 /* FaceClub */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B08412ED860FB38D5930CF1E /* Build configuration list for PBXNativeTarget "FaceClub" */;
+			buildPhases = (
+				6516B67F74CB25D82EA116EA /* Sources */,
+				D7F6A012370D0646145D8781 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FaceClub;
+			packageProductDependencies = (
+			);
+			productName = FaceClub;
+			productReference = 139202EA6415909D26D7BB91 /* FaceClub.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4E98F97AF1C692A41858FB7B /* FaceClubTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B59EC6DD2942950C5F81080D /* Build configuration list for PBXNativeTarget "FaceClubTests" */;
+			buildPhases = (
+				1F182CD6A4B0E6F88612330B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				97EFE1248A35FA824F3042FC /* PBXTargetDependency */,
+			);
+			name = FaceClubTests;
+			packageProductDependencies = (
+			);
+			productName = FaceClubTests;
+			productReference = 924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2E6B21E5874F20045AC680CA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4E563BD64E384727F91FC4E4 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					4E98F97AF1C692A41858FB7B = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 9082C148542E3369830C5461 /* Build configuration list for PBXProject "FaceClub" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8159EAE7DACB04494EDA3CCD;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E461F372D378BACB50EA7CA1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4E563BD64E384727F91FC4E4 /* FaceClub */,
+				4E98F97AF1C692A41858FB7B /* FaceClubTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D7F6A012370D0646145D8781 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5706172C10032FA98D056324 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1F182CD6A4B0E6F88612330B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B867E227D25F9719A45E058A /* CoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6516B67F74CB25D82EA116EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */,
+				B489BA8DF840282E63953687 /* DebugShots.swift in Sources */,
+				C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */,
+				6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */,
+				E74DB9D3660BDDD7D13FE4C5 /* HomeView.swift in Sources */,
+				C48CEEA3A8932AB2AA8F7F7E /* PracticeData.swift in Sources */,
+				823B7757D30FAE31EB1D4FBB /* PracticeStore.swift in Sources */,
+				532E844B671D9AED1ACEFA34 /* PracticeViews.swift in Sources */,
+				51A647F71E1EB78C57EF41AC /* Protocol.swift in Sources */,
+				4A5AF63A811D83B13CADDF0F /* Quat.swift in Sources */,
+				7B8A5CA5ED4D3A2A7FECCD49 /* SensorLink.swift in Sources */,
+				567F0836E1B090E6FB2ADE3B /* SettingsView.swift in Sources */,
+				28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */,
+				02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */,
+				DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		97EFE1248A35FA824F3042FC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E563BD64E384727F91FC4E4 /* FaceClub */;
+			targetProxy = EBE5750F85632E485967FC53 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1FF0B437AC7D30331120E0EC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FaceClub.app/FaceClub";
+			};
+			name = Debug;
+		};
+		44718FE0A6C363E6E5859D92 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FaceClub.app/FaceClub";
+			};
+			name = Release;
+		};
+		5AA1D8926325F04F7EC15D92 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		ACB3F4918579741F1AC45A64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FaceClub;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "FaceClub 센서(클럽 헤드)와 연결해 페이스 각도를 받습니다.";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub;
+				PRODUCT_NAME = FaceClub;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E0D56DA2191DE9B0A7CBC2C4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FaceClub;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "FaceClub 센서(클럽 헤드)와 연결해 페이스 각도를 받습니다.";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub;
+				PRODUCT_NAME = FaceClub;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E27398FC87DB4F179934CE05 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9082C148542E3369830C5461 /* Build configuration list for PBXProject "FaceClub" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AA1D8926325F04F7EC15D92 /* Debug */,
+				E27398FC87DB4F179934CE05 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B08412ED860FB38D5930CF1E /* Build configuration list for PBXNativeTarget "FaceClub" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ACB3F4918579741F1AC45A64 /* Debug */,
+				E0D56DA2191DE9B0A7CBC2C4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B59EC6DD2942950C5F81080D /* Build configuration list for PBXNativeTarget "FaceClubTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FF0B437AC7D30331120E0EC /* Debug */,
+				44718FE0A6C363E6E5859D92 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2E6B21E5874F20045AC680CA /* Project object */;
+}

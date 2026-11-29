@@ -1,0 +1,52 @@
+#if DEBUG
+import Foundation
+
+/// 개발용: `-shot <화면>`으로 실행하면 시뮬레이션 + 가짜 기록으로 그 화면을 연다 (스크린샷 확인용).
+/// 화면: home graph exptree newexp predict result hidden confirm journal settings calibration
+enum DebugShots {
+    static var requested: String? {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return nil }
+        return a[i + 1]
+    }
+
+    static func prepare(_ m: AppModel, path: inout [Route]) {
+        guard let shot = requested else { return }
+        m.setSim(true)
+        m.link.handleCal(CalStatus(state: .done, reason: 0, quality: 3.2, shaftGravity: 28))
+        m.link.handleHeadAngles(open: 0.4, loft: 0.2, lie: -0.1)
+        let s = m.store
+        s.data = DemoData.make()
+        UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
+        UserDefaults.standard.set(shot == "exptree" ? "exp" : "date", forKey: "home.tab")
+        UserDefaults.standard.set(shot == "exptree" ? 14 : 30, forKey: "home.range")
+
+        func swing(_ imp: Double, pred: FaceClass?) {
+            var sm: [HeadSample] = []
+            var t = 0.0
+            while t <= Simulator.swingTotal + 1e-9 {
+                let p = Simulator.pose(at: t, offset: imp - 3)
+                sm.append(HeadSample(t: t, q: Quat.fromPose(open: p.open, loft: p.loft, lie: p.lie), open: p.open, loft: p.loft, lie: p.lie))
+                t += 0.05
+            }
+            if let f = SwingAnalyzer.analyze(sm) { m.link.lastFilm = f; s.record(f) }
+            if let pred { s.predict(pred) }
+        }
+        switch shot {
+        case "newexp": path = [.newExp]
+        case "predict", "result", "hidden", "confirm":
+            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day)
+            s.inHit = true
+            if shot == "predict" { swing(2.7, pred: nil) }
+            if shot == "result" || shot == "confirm" { swing(2.7, pred: .s) }
+            if shot == "hidden" || shot == "confirm" { swing(1.9, pred: .s); swing(-0.4, pred: .s) }
+            s.inHit = false
+            path = shot == "confirm" ? [.hit, .confirm] : [.hit]
+        case "journal": path = [.journal(PracticeStore.today)]
+        case "settings": path = [.settings]
+        case "calibration": path = [.calibration]
+        default: break
+        }
+    }
+}
+#endif

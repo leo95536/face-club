@@ -1,0 +1,91 @@
+import SwiftUI
+
+@main
+struct FaceClubApp: App {
+    @State private var model = AppModel()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .tint(C.blue)
+        }
+        .onChange(of: phase) { _, p in if p != .active { model.store.saveNow() } }
+    }
+}
+
+/// 센서 + 연습 기록 + 시뮬레이션 묶음
+@Observable
+final class AppModel {
+    let link = SensorLink()
+    let store = PracticeStore()
+    private(set) var sim: Simulator?
+    private(set) var simOn = false
+
+    init() {
+        link.onFilm = { [weak self] f in self?.store.record(f) }
+    }
+
+    /// 보드 없이 써 보기. 시뮬레이션 기록은 다른 파일에 쌓인다.
+    func setSim(_ on: Bool) {
+        guard on != simOn else { return }
+        if on {
+            link.disconnect()
+            store.useFile("practice_sim.json")
+            let s = Simulator(link: link)
+            sim = s
+            simOn = true
+            s.start()
+        } else {
+            sim?.stop()
+            sim = nil
+            simOn = false
+            store.useFile("practice.json")
+        }
+    }
+
+    func connectTapped() {
+        if simOn {
+            if link.connected { sim?.stop() } else { sim?.start() }
+        } else {
+            link.connected || link.conn != .off ? link.disconnect() : link.connect()
+        }
+    }
+}
+
+enum Route: Hashable {
+    case newExp, hit, confirm, journal(String), settings, calibration
+}
+
+struct RootView: View {
+    @Environment(AppModel.self) private var m
+    @State private var path: [Route] = []
+    @State private var prepared = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            HomeView(path: $path)
+                .navigationDestination(for: Route.self) { r in
+                    Group {
+                        switch r {
+                        case .newExp: NewExpView(path: $path)
+                        case .hit: HitView(path: $path)
+                        case .confirm: ConfirmView(path: $path)
+                        case .journal(let d): JournalView(day: d, path: $path)
+                        case .settings: SettingsView(path: $path)
+                        case .calibration: CalibrationView()
+                        }
+                    }
+                    .screenBackground()
+                    .toolbarBackground(C.bg, for: .navigationBar)
+                }
+        }
+        .onAppear {
+            #if DEBUG
+            if !prepared { prepared = true; DebugShots.prepare(m, path: &path) }
+            #endif
+        }
+    }
+}

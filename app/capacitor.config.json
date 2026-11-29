@@ -1,6 +1,6 @@
 {
-  "appId": "com.leo95536.faceclub",
-  "appName": "FaceClub",
+  "appId": "com.leo95536.faceclub.webshell",
+  "appName": "FaceClub Web",
   "webDir": "www",
   "ios": {
     "contentInset": "always"

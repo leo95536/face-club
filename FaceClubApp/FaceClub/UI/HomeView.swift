@@ -1,0 +1,224 @@
+import SwiftUI
+
+/// 맨 위 연결 줄 [연결] [영점] ● 상태 (레오: 첫 화면 첫 줄은 그대로)
+struct SensorBar: View {
+    @Environment(AppModel.self) private var m
+
+    var body: some View {
+        let link = m.link
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Button(link.connected ? "연결 해제" : (link.conn == .off ? "연결" : "취소")) { m.connectTapped() }
+                    .buttonStyle(BigButtonStyle())
+                Button("영점") { link.send(.zero) }
+                    .buttonStyle(BigButtonStyle(color: Color(hex: 0x555555)))
+                    .frame(width: 84)
+                    .disabled(!link.connected || link.cal.state != .done)
+                HStack(spacing: 6) {
+                    Circle().fill(link.connected ? Color(hex: 0x7CFC4C) : Color(hex: 0x666666)).frame(width: 9, height: 9)
+                    Text(statusText).font(.subheadline)
+                    if let b = link.battery, link.connected {
+                        Text(String(format: "%.2fV", b)).font(.subheadline)
+                            .foregroundStyle(b < 3.3 ? C.red : b < 3.5 ? C.gold : C.gray)
+                    }
+                }
+                .fixedSize()
+            }
+            if !link.message.isEmpty {
+                Text(link.message).font(.footnote).foregroundStyle(C.gray)
+            }
+            if m.simOn {
+                HStack {
+                    Text("시뮬레이션").font(.footnote.bold()).foregroundStyle(C.gold)
+                    Spacer()
+                    Button("가짜 스윙") { m.sim?.swing() }
+                        .font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
+                        .disabled(!link.connected)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Color(hex: 0x4D3D00).opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+    }
+
+    private var statusText: String {
+        switch m.link.conn {
+        case .off: "미연결"
+        case .scanning: "찾는 중"
+        case .connecting: "연결 중"
+        case .connected: "연결됨"
+        }
+    }
+}
+
+/// 홈 = 히스토리 (레오 11/29): 연결 줄 → 토글 필터 → 날짜별 카드, 아래 [새 실험 | 그냥 치기]
+struct HomeView: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+    @AppStorage("home.tab") private var tab = "date"
+    @AppStorage("home.range") private var range = 30
+    @AppStorage("home.graph") private var graph = false
+    @State private var openExp: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("FaceClub").font(.title2.bold()).frame(maxWidth: .infinity)
+                SensorBar()
+                calNote
+                filterBar
+                if tab == "date" { dateList } else { expTree }
+            }
+            .padding(16)
+            .padding(.bottom, 80)
+        }
+        .screenBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .bottom) { dock }
+    }
+
+    @ViewBuilder private var calNote: some View {
+        let link = m.link
+        if link.connected && !link.hasHead {
+            Text("이 센서 펌웨어는 헤드 기준 각도가 없어요 (FaceBLE02 필요)").font(.subheadline).foregroundStyle(C.gold)
+        } else if link.connected && !link.headReady {
+            HStack {
+                Text("보정이 필요해요").foregroundStyle(C.gold)
+                Spacer()
+                Button("보정하기 ›") { path.append(.calibration) }.buttonStyle(.bordered)
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: 6) {
+            Toggles(items: [("date", "날짜"), ("exp", "실험")], sel: $tab)
+            Toggles(items: [(14, "2주"), (30, "1달"), (0, "전체")], sel: $range)
+            if tab == "date" { ToggleChip(title: "그래프", on: $graph) }
+            Spacer(minLength: 0)
+            Button { path.append(.settings) } label: {
+                Image(systemName: "gearshape.fill").foregroundStyle(C.gray).padding(9).background(C.deep, in: Circle())
+            }
+        }
+    }
+
+    @ViewBuilder private var dateList: some View {
+        let stats = m.store.dayStats(range: range)
+        if stats.isEmpty {
+            Text(m.store.data.swings.isEmpty ? "아직 기록이 없어요.\n위에서 연결하고, 아래 \"그냥 치기\"로 시작하세요." : "이 기간에는 기록이 없어요")
+                .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
+        } else {
+            if graph {
+                VStack(alignment: .leading, spacing: 6) {
+                    (Text("● 하루 임팩트 평균 (띠 = 흩어짐) · ") + Text("┅ 예측이 맞은 비율").foregroundColor(C.gold))
+                        .font(.caption).foregroundStyle(C.gray)
+                    GrowthChart(stats: stats)
+                }
+                .cardStyle()
+            }
+            ForEach(stats.reversed()) { s in
+                Button { path.append(.journal(s.day)) } label: { DayCard(stat: s) }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder private var expTree: some View {
+        let store = m.store
+        let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
+        let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.start) >= cut }
+        if list.isEmpty {
+            Text(store.data.exps.isEmpty ? "아직 실험이 없어요.\n아래 \"새 실험\"으로 시작하세요." : "이 기간에는 실험이 없어요")
+                .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
+        } else {
+            let ids = Set(list.map(\.id))
+            let roots = list.filter { $0.parent == nil || !ids.contains($0.parent!) }
+            ForEach(flatten(roots.reversed(), in: list, depth: 0), id: \.0.id) { e, depth in
+                ExpNode(exp: e, depth: depth, open: openExp == e.id) { openExp = openExp == e.id ? nil : e.id }
+            }
+        }
+    }
+
+    /// 실험 가지: 이어 쓴 실험을 부모 아래에 들여 씀
+    private func flatten(_ nodes: [PExp], in list: [PExp], depth: Int) -> [(PExp, Int)] {
+        nodes.flatMap { e in [(e, depth)] + flatten(list.filter { $0.parent == e.id }, in: list, depth: depth + 1) }
+    }
+
+    private var dock: some View {
+        HStack(spacing: 8) {
+            if m.store.activeExp != nil {
+                Button("실험 이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
+                Button("확인") { path.append(.confirm) }.buttonStyle(.bigGhost)
+            } else {
+                Button("새 실험") { path.append(.newExp) }.buttonStyle(.big)
+                Button("그냥 치기") { m.store.startFree(); path.append(.hit) }.buttonStyle(.bigGhost)
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
+        .background(LinearGradient(colors: [C.bg.opacity(0), C.bg, C.bg], startPoint: .top, endPoint: .bottom))
+    }
+}
+
+struct DayCard: View {
+    @Environment(AppModel.self) private var m
+    let stat: PracticeStore.DayStat
+
+    var body: some View {
+        let store = m.store
+        var ids: [String] = []
+        for s in stat.list { if let e = s.exp, !ids.contains(e) { ids.append(e) } }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(Fmt.dayLabel(stat.day)).font(.headline)
+                Spacer()
+                Text("스윙 \(stat.n)번").font(.subheadline).foregroundStyle(C.gray)
+            }
+            ForEach(ids.prefix(3), id: \.self) { id in
+                if let e = store.exp(id) {
+                    HStack(alignment: .top) {
+                        Text(e.text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                        VerdictBadge(exp: e)
+                    }
+                }
+            }
+            if ids.count > 3 { Text("외 실험 \(ids.count - 3)개").font(.caption).foregroundStyle(C.gray) }
+            if ids.isEmpty { Text("자유 연습").font(.subheadline).foregroundStyle(C.gray) }
+            (Text("임팩트 ") + Text(Fmt.deg(stat.mean)).bold().foregroundColor(FaceClass(stat.mean).color)
+                + Text(" ±\(String(format: "%.1f", stat.sd)) · 예측 \(Fmt.pct(stat.acc))"))
+                .font(.subheadline).foregroundStyle(C.gray)
+            DotsChart(vals: stat.list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
+                      height: 40, axis: false)
+        }
+        .cardStyle()
+        .contentShape(Rectangle())
+    }
+}
+
+struct ExpNode: View {
+    @Environment(AppModel.self) private var m
+    let exp: PExp
+    let depth: Int
+    let open: Bool
+    let tap: () -> Void
+
+    var body: some View {
+        let n = m.store.swings(ofExp: exp.id)
+        let mean = n.imps.mean
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text((depth > 0 ? "↳ " : "") + exp.text).font(.subheadline).multilineTextAlignment(.leading)
+                HStack(spacing: 4) {
+                    Text(Fmt.md(PracticeStore.day(exp.start)) + " · \(n.count)번" + (mean.isFinite ? " · 평균 \(Fmt.deg(mean)) · 예측 \(Fmt.pct(n.predAccuracy))" : "") + " ·")
+                        .font(.caption).foregroundStyle(C.gray)
+                    VerdictBadge(exp: exp)
+                }
+                if open && !exp.memo.isEmpty {
+                    Text("“\(exp.memo)”").font(.footnote).foregroundStyle(Color(hex: 0xAAAABB))
+                }
+            }
+            .cardStyle()
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, CGFloat(min(depth, 4)) * 16)
+    }
+}
