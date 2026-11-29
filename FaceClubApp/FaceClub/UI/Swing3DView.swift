@@ -9,7 +9,12 @@ final class Scene3D {
     /// 각도 = 정면에서 타깃 쪽으로 돌린 양. 위아래 각도는 바꾸지 않음
     /// 실시간: 처음 30°(1시)에서 레오 요청으로 3배 → 90°. 잔상: 스윙 원이 옆으로 납작해지지 않게 30°
     static let obliqueDeg = 90.0
-    static let ghostDeg = 30.0
+    /// 잔상 보는 방향 (정면 0° · 사선 45° · 옆 90°). 레오: 더 옆으로 → 기본 사선 45°
+    /// (옆 90°는 스윙 원이 선처럼 납작해짐 → 버튼으로 고름)
+    var ghostDeg = 45.0
+    /// 잔상에 무엇을 보일지: 페이스만 · 둘 다(중요 단계에만 화살표) · 화살표만(길 따라 일정 간격)
+    enum Show: String, CaseIterable { case faces = "페이스", both = "둘 다", arrows = "화살표" }
+    var show = Show.both
     enum GhostMode: String, CaseIterable { case all = "전체", back = "백스윙", down = "다운스윙" }
     static let stepSec = 0.7
     static let downShift = 2.15                       // '전체'에서 다운스윙 손을 오른쪽으로 옮기는 거리 (클럽 길이 배수)
@@ -30,8 +35,8 @@ final class Scene3D {
     private var ghost: SCNNode?
     private var ghostKey = ""
     private var clubs: [SCNNode] = [], labels: [SCNNode] = [], arrows: [SCNNode] = []
-    private var moverArrow = SCNNode()
-    var arrowsOn = true
+    private var moverArrow = SCNNode(), moverClub = SCNNode()
+    private var trail: [(node: SCNNode, s: Double)] = []     // 화살표만 보기: 길 따라 일정 간격
     private var minors: [(node: SCNNode, s: Double)] = []
     private var tubes: [(node: SCNNode, i: Int, phase: Int)] = []   // 샘플 구간 i, phase 0 백 1 다운
     private var mover = SCNNode()
@@ -134,7 +139,7 @@ final class Scene3D {
 
     func buildGhost(film: Film, mode: GhostMode, id: String = "") {
         guard let f = frame, let b = built else { return }
-        let key = id + "|" + film.cuts.map { String(format: "%.2f", $0.t) }.joined(separator: ",") + "|" + frameKey + "|" + mode.rawValue
+        let key = id + "|" + film.cuts.map { String(format: "%.2f", $0.t) }.joined(separator: ",") + "|" + frameKey + "|" + mode.rawValue + "|\(ghostDeg)"
         guard key != ghostKey else { return }
         ghostKey = key
         ghost?.removeFromParentNode()
@@ -144,7 +149,7 @@ final class Scene3D {
         let C = rootRot.point(G - Hc)                    // 어드레스 때 헤드가 원점에 오도록 손 위치
         let R0 = simd_length(Hc - G)
         let shifted = mode == .all
-        let gd = clockDir(Self.ghostDeg)
+        let gd = clockDir(ghostDeg)
         let right = SIMD3(gd.z, 0, -gd.x)                               // 잔상 시점에서 화면 오른쪽 (정면이면 세계 −Z)
         let C2 = shifted ? C + right * (Self.downShift * R0) : C
         center = C; center2 = C2
@@ -157,7 +162,7 @@ final class Scene3D {
         clubMatrix = cm
         func headWorld(_ q: Quat, _ c: SIMD3<Double>) -> SIMD3<Double> { (rootRot * q.matrix).point(Hc - G) + c }
 
-        clubs = []; labels = []; minors = []; tubes = []; arrows = []
+        clubs = []; labels = []; minors = []; tubes = []; arrows = []; trail = []
         for (k, c) in film.cuts.enumerated() {
             let imp = k == film.impactIndex
             let holder = SCNNode()
@@ -220,8 +225,26 @@ final class Scene3D {
                 tubes.append((n, i, down ? 1 : 0))
             }
         }
-        mover = SCNNode(); mover.addChildNode(b.club.clone()); mover.isHidden = true
+        mover = SCNNode(); moverClub = b.club.clone(); mover.addChildNode(moverClub); mover.isHidden = true
         moverArrow = b.faceArrow.clone(); mover.addChildNode(moverArrow)
+        // 화살표만 보기: 헤드가 지나간 길을 따라 약 1.3 간격으로 페이스 수직 화살표 (손 위치가 바뀌는 톱에서 간격 다시 셈)
+        var walked = 1e9, lastP: SIMD3<Double>?, lastC: SIMD3<Double>?
+        for k in 0...(iEnd * 4) {
+            let sv = Double(k) / 4
+            let q = poseAt(sv), ctr = ctrAt(sv)
+            let M = cm(q, ctr)
+            let p = M.point(b.faceCenter)
+            if let lp = lastP, lastC == ctr { walked += simd_distance(lp, p) } else { walked = 1e9 }
+            lastP = p; lastC = ctr
+            guard walked >= 1.3 else { continue }
+            walked = 0
+            let dir = simd_normalize(M.rotationOnly.point(b.faceNormal))
+            let a = IronModel.arrow(dir: dir, len: 2.0, color: IronModel.arrowColor, thick: 3.6)
+            a.simdPosition = SIMD3<Float>(p)
+            a.isHidden = true
+            g.addChildNode(a)
+            trail.append((a, sv))
+        }
         g.addChildNode(mover)
         let handMat = IronModel.material(UIColor(white: 0.18, alpha: 1), metal: 0, rough: 0.6)
         hand1 = SCNNode(geometry: SCNSphere(radius: 0.16)); hand1.geometry?.firstMaterial = handMat; hand1.simdPosition = SIMD3<Float>(C)
@@ -239,12 +262,17 @@ final class Scene3D {
     /// 단계 진행 반영. shown = 보이는 마지막 단계, pos = 샘플 위치(지나간 길), mover = 움직이는 클럽 (재생 중)
     func applyGhost(film: Film, mode: GhostMode, shown: Int, pos: Double, moverQ: Quat?, moverS: Double) {
         let r = Self.range(mode)
+        let faces = show != .arrows
         for (k, c) in clubs.enumerated() { c.isHidden = !(k <= shown && r.contains(k)) }
         for (k, l) in labels.enumerated() { l.isHidden = !(k <= shown && r.contains(k)) }
-        for a in arrows { a.isHidden = !arrowsOn }
-        moverArrow.isHidden = !arrowsOn
+        // 페이스만 보기·화살표만 보기에서는 클럽 몸통/단계 화살표를 나눠서 숨김
+        for c in clubs { c.childNodes.first?.isHidden = !faces }
+        for a in arrows { a.isHidden = show != .both }
+        moverClub.isHidden = !faces
+        moverArrow.isHidden = show == .faces
         let sLo = Double(film.cuts[r.lowerBound].i), sHi = Double(film.cuts[r.upperBound].i)
-        for m in minors { m.node.isHidden = !(m.s <= pos + 1e-6 && m.s >= sLo && m.s <= sHi) }
+        for m in minors { m.node.isHidden = !faces || !(m.s <= pos + 1e-6 && m.s >= sLo && m.s <= sHi) }
+        for t in trail { t.node.isHidden = show != .arrows || !(t.s <= pos + 1e-6 && t.s >= sLo && t.s <= sHi) }
         hand2?.isHidden = pos <= Double(film.cuts[3].i)
         hand1.isHidden = mode == .down && hand2 != nil
         for t in tubes {
@@ -261,7 +289,7 @@ final class Scene3D {
     func ghostCamera(mode: GhostMode) {
         let wide = mode == .all
         let look = wide ? (center + center2) / 2 : (mode == .down ? center2 : center)
-        let d = clockDir(Self.ghostDeg)
+        let d = clockDir(ghostDeg)
         place(theta: atan2(d.x, d.z), phi: 0.08, r: wide ? 46 : 25, look: look)   // 세로 화면이라 웹(34·19)보다 멀리
     }
 }
@@ -293,7 +321,8 @@ struct GhostPanel: View {
     @State private var playStart: Date?
     @State private var shown = 7
     @State private var resetKey = 0
-    @AppStorage("ghost.arrow") private var arrow = true
+    @AppStorage("ghost.show") private var showRaw = Scene3D.Show.both.rawValue
+    @AppStorage("ghost.deg") private var viewDeg = 45.0
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -321,21 +350,23 @@ struct GhostPanel: View {
                 Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
                     .buttonStyle(.bordered)
             }
+            HStack(spacing: 6) {
+                Toggles(items: [(0.0, "정면"), (45.0, "사선"), (90.0, "옆")], sel: $viewDeg)
+                Spacer()
+                Toggles(items: Scene3D.Show.allCases.map { ($0.rawValue, $0.rawValue) }, sel: $showRaw)
+            }
             HStack(spacing: 10) {
                 Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
                 Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
-                Button { arrow.toggle() } label: {
-                    Label("페이스 방향", systemImage: arrow ? "arrow.up.right.circle.fill" : "arrow.up.right.circle")
-                        .foregroundStyle(arrow ? Color(IronModel.arrowColor) : C.gray)
-                }
-                .buttonStyle(.plain)
+                Text("➜ 페이스 방향").foregroundStyle(Color(IronModel.arrowColor))
                 Spacer()
                 Text("임팩트 " + (film.impact.map { Fmt.deg($0.open) } ?? "—")).bold()
             }
             .font(.caption)
         }
-        .onAppear { s.arrowsOn = arrow; rebuild(); startPlay() }
-        .onChange(of: arrow) { _, a in s.arrowsOn = a }
+        .onAppear { s.show = Scene3D.Show(rawValue: showRaw) ?? .both; s.ghostDeg = viewDeg; rebuild(); startPlay() }
+        .onChange(of: showRaw) { _, v in s.show = Scene3D.Show(rawValue: v) ?? .both }
+        .onChange(of: viewDeg) { _, d in s.ghostDeg = d; rebuild(); resetKey += 1 }
         .onChange(of: id) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onChange(of: mode) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onReceive(tick) { _ in frameTick() }

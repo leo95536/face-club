@@ -78,6 +78,8 @@ enum IronModel {
         var headOnly: SCNNode      // 헤드 + 호젤 (보조 잔상용)
         var helpers: SCNNode       // 토우 점, 페이스 화살표
         var faceArrow: SCNNode     // 페이스에 수직인 화살표 (페이스 가운데에서, 로프트만큼 위로 기울어 앞쪽)
+        var faceCenter: SIMD3<Double>   // 모델 좌표
+        var faceNormal: SIMD3<Double>
         var gripEnd: SIMD3<Double> // 모델 좌표
         var headCenter: SIMD3<Double>
     }
@@ -263,7 +265,8 @@ enum IronModel {
         helpers.addChildNode(faceArrowNode(len: 1.5, thick: 2.4))
 
         // 잔상용 화살표는 멀리서 보므로 굵고 길게
-        return Built(club: club, headOnly: head, helpers: helpers, faceArrow: faceArrowNode(len: 3.2, thick: 5), gripEnd: gripStart + sh * 1.0,
+        return Built(club: club, headOnly: head, helpers: helpers, faceArrow: faceArrowNode(len: 3.2, thick: 5),
+                     faceCenter: SIMD3(0.03, 0.30, 0.016 - tl * 0.30), faceNormal: faceNormal, gripEnd: gripStart + sh * 1.0,
                      headCenter: SIMD3(0.03, 0.30, -0.025 - tl * 0.30))
     }
 
