@@ -279,6 +279,7 @@ struct ConfirmView: View {
     @Binding var path: [Route]
     @State private var verdict: Verdict?
     @State private var memo = ""
+    @State private var sheet: SwingSheet?
 
     var body: some View {
         let store = m.store
@@ -315,8 +316,10 @@ struct ConfirmView: View {
                         .cardStyle()
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader("임팩트", trailing: "흰 선 = 평균")
-                        DotsChart(vals: vals, groups: groups, means: means, height: 180)
+                        SectionHeader("스윙별 페이스 각도 (임팩트)", trailing: "흰 선 = 평균")
+                        // 점을 누르면 그 스윙 3D (11/30)
+                        DotsChart(vals: vals, groups: groups, means: means, height: 180,
+                                  onSelect: { i in let l = before + during; if i < l.count { sheet = SwingSheet(list: l, index: i) } })
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("어땠나요?").font(.headline)
@@ -344,6 +347,7 @@ struct ConfirmView: View {
             }
         }
         .navigationTitle("실험 결과")
+        .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
         .navigationBarTitleDisplayMode(.inline)
     }
 }

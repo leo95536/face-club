@@ -75,4 +75,18 @@ final class TapFlowTests: XCTestCase {
         first.tap()
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS '10:05'")).firstMatch.waitForExistence(timeout: 3), "1회차 스윙이 안 보임")
     }
+
+    /// 실험 결과(마치기) 화면 그래프 점도 누르면 그 스윙 3D (11/30)
+    func testTapDotOnConfirmOpens3D() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "confirm"]
+        app.launch()
+        let header = app.staticTexts["흰 선 = 평균"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 8), "실험 결과 그래프가 없음")
+        let f = header.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX - 60, dy: f.maxY + 90)).tap()
+        XCTAssertTrue(app.navigationBars["스윙 3D"].waitForExistence(timeout: 5), "3D 시트가 열리지 않음")
+        app.buttons["닫기"].tap()
+        XCTAssertTrue(header.waitForExistence(timeout: 3))
+    }
 }

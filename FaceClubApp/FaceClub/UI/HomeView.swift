@@ -163,7 +163,7 @@ struct HomeView: View {
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
         let count = { (v: String) in list.filter { $0.verdict == v }.count }
-        Toggles(items: [("all", "모두 \(list.count)"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
+        Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
         if graph {
             let stats = store.dayStats(range: range)
             if !stats.isEmpty {
@@ -367,12 +367,12 @@ struct ExpNode: View {
     }
 
     /// 회차별로 나눈 스윙 (1회차 = 실험 시작, 이후 다시 연습한 시각)
-    private struct Part { let k: Int; let day: String; let list: [PSwing] }
+    private struct Part { let k: Int; let day: String; let start: Double; let list: [PSwing] }
     private func parts(_ n: [PSwing]) -> [Part] {
         let starts = [exp.start] + exp.rounds
         return starts.indices.map { i in
             let end = i + 1 < starts.count ? starts[i + 1] : .infinity
-            return Part(k: i + 1, day: PracticeStore.day(starts[i]), list: n.filter { $0.t >= starts[i] && $0.t < end })
+            return Part(k: i + 1, day: PracticeStore.day(starts[i]), start: starts[i], list: n.filter { $0.t >= starts[i] && $0.t < end })
         }
     }
 
@@ -403,7 +403,9 @@ struct ExpNode: View {
                 Button { withAnimation(.snappy) { pick = p.k } } label: {
                     HStack(spacing: 8) {
                         Text("\(p.k)회차").font(.subheadline.weight(.semibold))
-                        Text(Fmt.dayLabel(p.day)).font(.footnote).foregroundStyle(C.gray)
+                        // 같은 날 회차가 둘 이상이면 시작 시각도 (11/30)
+                        Text(Fmt.dayLabel(p.day) + (ps.filter { $0.day == p.day }.count > 1 ? " " + Fmt.hm(p.start) : ""))
+                            .font(.footnote).foregroundStyle(C.gray)
                         Spacer()
                         if !imps.isEmpty {
                             Text(Fmt.deg(imps.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(imps.mean).color)

@@ -37,6 +37,15 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
+        case "rounds2":   // 가장 최근 실험을 같은 날 다시 연습 (회차 줄에 시각)
+            if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
+                s.inHit = true
+                for v in [0.2, -0.9, 1.1] { swing(v, pred: .s) }
+                s.inHit = false
+                s.finishExp(verdict: .ok, memo: e.memo)
+                UserDefaults.standard.set(e.id, forKey: "debug.openId")
+                UserDefaults.standard.set(true, forKey: "debug.open")
+            }
         case "rounds":   // 11/26 실험을 오늘 다시 연습해 2회차가 있는 실험을 펼침
             if let e = s.data.exps.first(where: { $0.text.hasPrefix("왼손 등을 하늘 쪽으로 덜") }), s.resumeExp(e.id) {
                 s.inHit = true
