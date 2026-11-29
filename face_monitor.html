@@ -447,6 +447,74 @@
   .sim-bar b { color: #fcc419; margin-right: 4px; }
   .sim-bar button { background: #5c4a00; color: #fff; border: none; border-radius: 6px; padding: 5px 8px; font-size: 0.95em; cursor: pointer; }
 
+  /* ---- 연습 고리 ---- */
+  .pv-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+  .pv-head h2 { font-size: 1.15em; flex: 1; }
+  .pv-ib { background: #22305a; color: #ccd3e0; border: none; border-radius: 10px; padding: 8px 10px; font-size: 0.85em; font-weight: 700; cursor: pointer; }
+  .pv-card { background: #16213e; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .pv-card.gold { border: 1px solid #fcc419; }
+  .pv-card.blue { border: 1px solid #0066ff; }
+  .pv-lab { font-size: 0.75em; color: #8a94a8; margin: 2px 0 6px; }
+  .pv-big { font-size: 1.05em; font-weight: 800; line-height: 1.4; }
+  .pv-btn { display: block; width: 100%; background: #0066ff; color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: 1em; font-weight: 800; cursor: pointer; margin-top: 8px; }
+  .pv-btn.ghost { background: #22305a; color: #ccd3e0; font-weight: 700; }
+  .pv-btn.green { background: #2b8a3e; }
+  .pv-row3 .pv-btn.on { background: #0066ff; color: #fff; }
+  .pv-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pv-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .pv-text { width: 100%; background: #0f1629; color: #fff; border: 1px solid #2c3a63; border-radius: 10px; padding: 10px; font-size: 0.95em; font-family: inherit; resize: vertical; min-height: 64px; }
+  .pv-text:focus { outline: none; border-color: #0066ff; }
+  .pv-past { background: #0f1629; border-radius: 10px; padding: 9px 10px; margin-bottom: 6px; cursor: pointer; }
+  .pv-past .s { font-size: 0.88em; line-height: 1.4; }
+  .pv-past .m { font-size: 0.72em; color: #889; margin-top: 3px; }
+  .pv-ask { border-left: 3px solid #fcc419; background: #0f1629; border-radius: 8px; padding: 10px 12px; font-size: 0.9em; line-height: 1.55; margin-bottom: 10px; }
+  .pv-hit-exp { font-size: 0.85em; color: #aab; line-height: 1.4; }
+  .pv-hit-exp b { color: #fff; }
+  .pv-huge { text-align: center; font-size: 4.4em; font-weight: 900; line-height: 1.05; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+  .pv-huge-sub { text-align: center; font-size: 1.15em; font-weight: 800; }
+  .pv-wait { text-align: center; color: #667; font-size: 1.5em; font-weight: 800; padding: 46px 0; }
+  .pv-pred { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .pv-pred button, .pv-conf button { border: 2px solid #2c3a63; background: #0f1629; border-radius: 14px; font-size: 1.2em; font-weight: 900; padding: 22px 0; cursor: pointer; color: #ccd3e0; }
+  .pv-pred button.on, .pv-conf button.on { border-color: #fff; background: #22305a; }
+  .pv-pred .o { color: #ff6b6b; } .pv-pred .s { color: #51cf66; } .pv-pred .c { color: #4dabf7; }
+  .pv-conf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .pv-conf button { font-size: 1em; padding: 14px 0; }
+  .pv-skip { text-align: center; color: #6e7a96; font-size: 0.85em; margin-top: 10px; cursor: pointer; }
+  .pv-badge { display: inline-block; font-size: 0.72em; font-weight: 800; padding: 3px 9px; border-radius: 10px; }
+  .pv-b-ok { background: rgba(81,207,102,0.18); color: #51cf66; } .pv-b-no { background: rgba(255,107,107,0.18); color: #ff6b6b; }
+  .pv-b-unk { background: rgba(252,196,25,0.18); color: #fcc419; } .pv-b-none { background: rgba(136,136,153,0.18); color: #99a; }
+  .pv-b-run { background: rgba(77,171,247,0.18); color: #4dabf7; }
+  .pv-chip { display: inline-block; font-size: 0.75em; padding: 4px 10px; border-radius: 12px; background: #22305a; color: #ccd3e0; cursor: pointer; }
+  .pv-tools { display: flex; gap: 8px; margin-top: 10px; }
+  .pv-tools button { flex: 1; background: #22305a; color: #ccd3e0; border: none; border-radius: 10px; padding: 10px 0; font-weight: 700; font-size: 0.85em; cursor: pointer; }
+  .pv-tools button.on { background: #5c4a00; color: #fcc419; }
+  .pv-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+  .pv-nums div { background: #0f1629; border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .pv-nums .t { font-size: 0.66em; color: #889; } .pv-nums .v { font-size: 1.1em; font-weight: 800; }
+  .pv-quote { border-left: 3px solid #fcc419; padding: 5px 8px; font-size: 0.85em; margin: 6px 0; background: rgba(252,196,25,0.06); border-radius: 4px; }
+  .pv-line { display: grid; grid-template-columns: 30px 40px 46px 1fr 24px 22px; align-items: center; gap: 5px; padding: 7px 0; border-bottom: 1px solid #1f2b4d; font-size: 0.82em; }
+  .pv-line .n { color: #778; font-size: 0.85em; } .pv-line .t { color: #889; font-size: 0.8em; }
+  .pv-line .v { font-weight: 800; text-align: right; }
+  .pv-line .st { cursor: pointer; text-align: center; }
+  .pv-line input { width: 16px; height: 16px; }
+  .pv-memo { margin: 2px 0 6px 28px; font-size: 0.78em; background: #0f1629; border-left: 3px solid #fcc419; border-radius: 6px; padding: 5px 8px; }
+  .pv-filters, .pv-tabs2 { display: flex; gap: 6px; margin-bottom: 8px; }
+  .pv-filters button, .pv-tabs2 button { flex: 1; background: #0f1629; color: #aab; border: none; border-radius: 10px; padding: 8px 0; font-weight: 700; font-size: 0.82em; cursor: pointer; }
+  .pv-filters button.on, .pv-tabs2 button.on { background: #0066ff; color: #fff; }
+  .pv-day { background: #16213e; border-radius: 12px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+  .pv-day .h { display: flex; justify-content: space-between; font-size: 0.75em; color: #889; margin-bottom: 4px; }
+  .pv-day .e { font-size: 0.86em; line-height: 1.35; margin: 3px 0; display: flex; gap: 6px; align-items: center; }
+  .pv-day .e span:first-child { flex: 1; }
+  .pv-node { background: #16213e; border-radius: 12px; padding: 9px 10px; margin-bottom: 6px; cursor: pointer; position: relative; }
+  .pv-node .s { font-size: 0.88em; line-height: 1.35; } .pv-node .m { font-size: 0.72em; color: #889; margin-top: 4px; }
+  .pv-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pv-seg button { background: #0f1629; color: #aab; border: none; border-radius: 10px; padding: 10px 0; font-weight: 700; font-size: 0.82em; cursor: pointer; }
+  .pv-seg button.on { background: #0066ff; color: #fff; }
+  .pv-status { display: flex; align-items: center; gap: 8px; font-size: 0.85em; }
+  .pv-status .d { width: 9px; height: 9px; border-radius: 50%; }
+  .pv canvas { display: block; width: 100%; border-radius: 8px; }
+  .pv .open { color: #ff6b6b; } .pv .sq { color: #51cf66; } .pv .close { color: #4dabf7; } .pv .gold { color: #fcc419; }
+
   .info {
     margin-top: 12px;
     font-size: 0.75em;
@@ -486,7 +554,8 @@
 </div>
 
 <!-- Tabs -->
-<div class="tabs">
+<div class="tabs" id="legacyTabs">
+  <button class="tab" data-mode="home">⌂ 홈</button>
   <button class="tab active" data-mode="monitor">모니터</button>
   <button class="tab" data-mode="reference">레퍼런스</button>
   <button class="tab" data-mode="practice">연습</button>
@@ -665,6 +734,16 @@
     손과 반대로 돌면: 위 기준과 비교해 화면이 틀렸는지, 펌웨어 부호가 틀렸는지 구분할 수 있다 (PROGRESS.md 참고).
   </div>
 </section>
+
+<!-- ============ 연습 고리 (11/29 레오 결정: FL2 실험 고리 + 연습은 "치는 중" 큰 화면) ============ -->
+<section id="pv-home" class="pv" hidden><div id="pv-home-body"></div></section>
+<section id="pv-exp" class="pv" hidden><div id="pv-exp-body"></div></section>
+<section id="pv-hit" class="pv" hidden><div id="pv-hit-body"></div></section>
+<section id="pv-confirm" class="pv" hidden><div id="pv-confirm-body"></div></section>
+<section id="pv-journal" class="pv" hidden><div id="pv-journal-body"></div></section>
+<section id="pv-history" class="pv" hidden><div id="pv-history-body"></div></section>
+<section id="pv-settings" class="pv" hidden><div id="pv-settings-body"></div></section>
+<input type="file" id="pvImportFile" accept="application/json,.json" hidden>
 
 <div class="info" id="info">Bluefy 브라우저에서 열어주세요 (Web Bluetooth 필요)</div>
 
@@ -1305,10 +1384,15 @@ function onFocusChanged() {
 }
 
 // ---------- mode ----------
+const PV_MODES = ['home', 'exp', 'hit', 'confirm', 'journal', 'history', 'settings'];
 function setMode(m) {
   if (mode === 'reference' && m !== 'reference' && refActive) refStop();
   if (m !== 'practice') practiceRecording = false;
   mode = m;
+  const isPv = PV_MODES.indexOf(m) >= 0;
+  $('legacyTabs').hidden = isPv;                 // 기존 탭 줄은 예전 기능·보정·3D 볼 때만
+  PV_MODES.forEach(function(x) { $('pv-' + x).hidden = m !== x; });
+  if (isPv) { pvRender(); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }
   document.querySelectorAll('.tab').forEach(function(t) {
     t.classList.toggle('active', t.dataset.mode === m);
   });
@@ -1418,6 +1502,7 @@ function calGrade() {
 }
 
 function renderCal() {
+  pvRefreshStatus();
   const card = $('calCard'), need = $('calNeed'), hero = $('heroBox');
   if (!headAvailable || !isConnected) {
     card.hidden = true;
@@ -2385,6 +2470,7 @@ function filmOnState(started, ended) {
       filmPlay = null;
       if (filmGhost) startGhostPlay();   // 잔상 보는 중이면 새 스윙도 단계별로 재생
       renderFilm();
+      pvOnFilm(f);                       // 연습 기록 (모든 스윙 저장)
     }
   }
 }
@@ -2684,7 +2770,14 @@ let simSwing = null;   // 가짜 풀스윙 { start }
 // 가짜 풀스윙 (오른손 기준): 스윙면 회전 = −l축(백스윙) → 톱 −200° → 임팩트 0° → 피니시 +210°
 // 백스윙은 부드럽게, 다운스윙은 점점 빨라져 임팩트에서 최고 속도, 팔로스루는 감속
 const SIM_SWING = { back: 0.85, down: 0.27, follow: 0.43 };
-function simSwingPose(t) {
+let simOff = 0;   // 이번 가짜 스윙의 임팩트 어긋남 (스윙마다 무작위)
+function simSwingPose(t) { return simPoseOff(t, simOff); }
+function simPoseOff(t, off) {
+  const p = simSwingPose0(t);
+  p.open += off * Math.min(1, t / (SIM_SWING.back + SIM_SWING.down));
+  return p;
+}
+function simSwingPose0(t) {
   const ease = function(u) { return 0.5 - 0.5 * Math.cos(Math.PI * u); };
   const B = SIM_SWING.back, D = SIM_SWING.down, F = SIM_SWING.follow;
   if (t < B) { const u = ease(t / B); return { open: 30 * u, loft: -200 * u, lie: 6 * Math.sin(Math.PI * t / B) }; }
@@ -2732,7 +2825,13 @@ function simTick() {
   let goal = simGoal;
   if (simWave) goal = { open: 12 * Math.sin(simT * 1.2), loft: 6 * Math.sin(simT * 0.7), lie: 5 * Math.sin(simT * 0.9 + 1) };
   if (simSwing) {
-    const t = Math.max(0, (now - simSwing.start) / 1000);
+    if (now < simSwing.start) {             // 시작 전: 어드레스로 돌아가 멈춤 (실제 스윙처럼 정지 자세에서 출발)
+      simPose = simSwingPose(0);
+      simSetMoving(false);
+      sendSimPose();
+      return;
+    }
+    const t = (now - simSwing.start) / 1000;
     const total = SIM_SWING.back + SIM_SWING.down + SIM_SWING.follow;
     if (t <= total + 0.05) {
       simPose = simSwingPose(t);           // 스윙 중에는 보간 없이 그대로
@@ -2816,7 +2915,7 @@ if (simMode) {
       if (a === 'pose-loft') simGoal = { open: 0, loft: 10, lie: 0 };
       if (a === 'pose-lie')  simGoal = { open: 0, loft: 0, lie: 10 };
       if (a === 'pose-zero') simGoal = { open: 0, loft: 0, lie: 0 };
-      if (a === 'swing') { simPose = { open: 0, loft: 0, lie: 0 }; simGoal = { open: 0, loft: 0, lie: 0 }; simSwing = { start: performance.now() + 150 }; }
+      if (a === 'swing') { simPose = { open: 0, loft: 0, lie: 0 }; simGoal = { open: 0, loft: 0, lie: 0 }; simSwing = { start: performance.now() + 500 }; simOff = 0.8 + 2.4 * (Math.random() + Math.random() + Math.random() - 1.5); }
       if (a === 'wiggle') { simSwingUntil = performance.now() + 1500; }
       if (a === 'fail') { simClearCal(); simCal(CAL_FAIL, 2, NaN, NaN); }
     });
@@ -2984,10 +3083,746 @@ $('practiceClearBtn').addEventListener('click', function() {
   renderPracticeList();
 });
 
+// ---------- 연습 고리 (11/29 레오 결정) ----------
+// 흐름: 홈 → 실험 만들기 → 연습(치는 중) → 확인 → 일지 → 홈. 히스토리·설정은 홈에서.
+// 원칙: 방법을 알려주지 않는다. 실험 문장은 사용자가 쓰고, 앱은 내 데이터로 질문만 한다.
+// 저장: IndexedDB 레코드 하나. 못 쓰면 메모리(새로고침하면 사라짐). 시뮬레이션은 다른 DB를 써서 실제 기록과 섞이지 않음.
+const PV_DB = simMode ? 'faceclub_practice_sim' : 'faceclub_practice';
+const PV_CURVE_N = 40;      // 스윙마다 저장하는 열림 곡선 점 수
+const PV_RECENT = 20;       // "최근" = 20번
+const PV_IDLE_MS = 10 * 60000;
+const PV_NAME = { o: '열림', s: '스퀘어', c: '닫힘' };
+const PV_CSS = { o: 'open', s: 'sq', c: 'close' };
+const PV_COL = { o: '#ff6b6b', s: '#51cf66', c: '#4dabf7' };
+const PV_VERDICT = { ok: ['좋았음', 'pv-b-ok'], unk: ['모르겠음', 'pv-b-unk'], no: ['아님', 'pv-b-no'] };
+const PV_OVER_COL = ['#ffa94d', '#b197fc', '#63e6be', '#f783ac'];
+function pvEmpty() { return { v: 1, exps: [], swings: [], days: {}, set: { fb: 'auto', range: 2, base: null } }; }
+let pvData = pvEmpty();
+let pvIdb = null, pvStore = 'memory', pvSaveT = null;
+let pvFree = null;                                     // 자유 연습 { start }
+let pvHit = { id: null, step: 'wait', dir: null, out: null };
+let pvLook = false;                                    // 연습 중 "보는 중"
+let pvExpDraft = { text: '', parent: null, from: null };
+let pvVerdictDraft = null;
+let pvJournalDay = null;
+let pvHistTab = 'date', pvHistRange = 30;
+let pvFilter = 'all', pvChecked = [], pvOpenRow = null, pvOpenExp = null;
+let pvAfter = [];
+let pvAudio = null;
+
+// ---- 저장 ----
+function pvLoad() {
+  return new Promise(function(res) {
+    let rq;
+    try { if (!window.indexedDB) return res(); rq = indexedDB.open(PV_DB, 1); } catch (e) { return res(); }
+    rq.onupgradeneeded = function() { rq.result.createObjectStore('kv'); };
+    rq.onerror = function() { res(); };
+    rq.onsuccess = function() {
+      pvIdb = rq.result; pvStore = 'idb';
+      try {
+        const g = pvIdb.transaction('kv').objectStore('kv').get('data');
+        g.onsuccess = function() { if (g.result) pvAdopt(g.result, true); res(); };
+        g.onerror = function() { res(); };
+      } catch (e) { res(); }
+    };
+  });
+}
+function pvAdopt(d, keepNew) {
+  const e = pvEmpty();
+  const mine = keepNew ? pvData : e;   // 불러오는 사이에 친 스윙은 남김
+  pvData = {
+    v: 1,
+    exps: (d.exps || []).concat(mine.exps),
+    swings: (d.swings || []).concat(mine.swings),
+    days: Object.assign({}, d.days || {}, mine.days),
+    set: Object.assign(e.set, d.set || {}),
+  };
+}
+function pvSave() {
+  clearTimeout(pvSaveT);
+  pvSaveT = setTimeout(function() {
+    if (!pvIdb) return;
+    try { pvIdb.transaction('kv', 'readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(pvData)), 'data'); }
+    catch (e) { pvStore = 'memory'; }
+  }, 250);
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function() {}); } catch (e) {}
+
+// ---- 작은 도구 ----
+function pvId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function pvDay(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function pvDayLabel(day) { const d = new Date(day + 'T12:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
+function pvMD(day) { const d = new Date(day + 'T12:00:00'); return (d.getMonth() + 1) + '/' + d.getDate(); }
+function pvHM(t) { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function pvFmt(v) { return (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '°'; }
+function pvCls(v) { return v > 2 ? 'o' : v < -2 ? 'c' : 's'; }
+function pvEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pvMean(a) { return a.length ? a.reduce(function(x, y) { return x + y; }, 0) / a.length : NaN; }
+function pvStd(a) { if (a.length < 2) return 0; const m = pvMean(a); return Math.sqrt(a.reduce(function(s, v) { return s + (v - m) * (v - m); }, 0) / (a.length - 1)); }
+function pvAcc(list) { const p = list.filter(function(s) { return s.pred; }); return p.length ? p.filter(function(s) { return s.pred === pvCls(s.imp); }).length / p.length : NaN; }
+function pvPct(a) { return isFinite(a) ? Math.round(a * 100) + '%' : '—'; }
+function pvSwingById(id) { return pvData.swings.find(function(s) { return s.id === id; }) || null; }
+function pvExpById(id) { return pvData.exps.find(function(e) { return e.id === id; }) || null; }
+function pvActiveExp() { for (let i = pvData.exps.length - 1; i >= 0; i--) if (!pvData.exps[i].ended) return pvData.exps[i]; return null; }
+function pvExpSwings(e) { return pvData.swings.filter(function(s) { return s.exp === e.id; }); }
+function pvSessSwings() {
+  const e = pvActiveExp();
+  if (e) return pvExpSwings(e);
+  if (pvFree) return pvData.swings.filter(function(s) { return !s.exp && s.t >= pvFree.start; });
+  return [];
+}
+// 결과를 숨긴 스윙은 그 실험(또는 자유 연습)이 끝날 때까지 어디서도 값을 보여주지 않음
+function pvMasked(s) {
+  if (s.shown) return false;
+  if (s.exp) { const e = pvExpById(s.exp); return !!(e && !e.ended); }
+  return !!(pvFree && s.t >= pvFree.start);
+}
+function pvBadge(e) {
+  if (!e.ended) return '<span class="pv-badge pv-b-run">진행 중</span>';
+  const v = PV_VERDICT[e.verdict];
+  return v ? '<span class="pv-badge ' + v[1] + '">' + v[0] + '</span>' : '<span class="pv-badge pv-b-none">판단 안 함</span>';
+}
+function pvBeep() {
+  try {
+    pvAudio = pvAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = pvAudio.createOscillator(), g = pvAudio.createGain(), t = pvAudio.currentTime;
+    o.frequency.value = 880; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    o.connect(g); g.connect(pvAudio.destination); o.start(); o.stop(t + 0.36);
+  } catch (e) {}
+}
+
+// ---- 스윙 기록 (필름 분석이 끝난 스윙마다) ----
+function pvCurve(f) {
+  const sm = f.samples, n = sm.length, out = [];
+  for (let i = 0; i < PV_CURVE_N; i++) {
+    const x = (n - 1) * i / (PV_CURVE_N - 1), j = Math.min(n - 2, Math.floor(x)), u = x - j;
+    out.push(Math.round((sm[j].open + (sm[j + 1].open - sm[j].open) * u) * 10) / 10);
+  }
+  return out;
+}
+function pvOnFilm(f) {
+  if (!f || !f.auto || f.impactIdx < 0) return;
+  const c = f.cuts[f.impactIdx];
+  if (!c || !isFinite(c.open)) return;
+  // 앞 스윙에서 예측을 안 하고 다음 스윙을 쳤으면: 결과를 못 본 것으로
+  if (pvHit.id && pvHit.step !== 'result') { const p = pvSwingById(pvHit.id); if (p && !p.out) { p.shown = false; p.out = 'skipped'; } }
+  const e = pvActiveExp();
+  const r1 = function(v) { return isFinite(v) ? Math.round(v * 10) / 10 : null; };
+  const s = {
+    id: pvId('s'), t: Date.now(), exp: e ? e.id : null,
+    imp: r1(c.open), loft: r1(c.loft), lie: r1(c.lie), peak: Math.round(f.peak || 0),
+    curve: pvCurve(f), ti: Math.round(Math.max(0, Math.min(1, c.i / (f.samples.length - 1))) * 100) / 100,
+    pred: null, conf: null, shown: true, out: mode === 'hit' ? null : 'free', star: false, memo: '',
+  };
+  pvData.swings.push(s);
+  if (mode === 'hit') { s.shown = false; pvHit = { id: s.id, step: 'predict', dir: null, out: null }; }
+  pvSave();
+  if (mode === 'hit' || mode === 'home') pvRender();
+}
+
+// ---- 피드백 빈도 (⑧ 레오 결정: 자동 기본 + 설정) ----
+function pvAutoLevel() {
+  const p = pvData.swings.filter(function(s) { return s.pred; }).slice(-PV_RECENT);
+  const a = pvAcc(p);
+  if (p.length < 10) return { lv: 1, acc: a, n: p.length };
+  return { lv: a >= 0.85 ? 5 : a >= 0.75 ? 2 : 1, acc: a, n: p.length };
+}
+function pvDecide(s, k) {
+  const fb = pvData.set.fb;
+  if (fb === 'every') return 'shown';
+  if (fb === 'five') return k % 5 === 0 ? 'bundle' : 'hidden';
+  if (fb === 'out') return Math.abs(s.imp) > pvData.set.range ? 'alert' : 'quiet';
+  return k % pvAutoLevel().lv === 0 ? 'shown' : 'hidden';
+}
+function pvFbLabel() {
+  const fb = pvData.set.fb;
+  if (fb === 'every') return '결과: 매번';
+  if (fb === 'five') return '결과: 5번마다 한꺼번에';
+  if (fb === 'out') return '결과: 범위(±' + pvData.set.range + '°) 밖일 때만';
+  const a = pvAutoLevel();
+  return '결과: 자동 · ' + (a.lv === 1 ? '매번' : a.lv + '번에 한 번') +
+    (a.n >= 10 ? ' (최근 예측 ' + pvPct(a.acc) + ' 맞음)' : ' (예측이 ' + a.n + '/10번 쌓이면 조절)');
+}
+function pvSetFb(fb) { pvData.set.fb = fb; pvSave(); pvRender(); }
+function pvSetRange(d) { pvData.set.range = Math.max(1, Math.min(4, pvData.set.range + d)); pvSave(); pvRender(); }
+
+// ---- 이동 ----
+function pvNewExp(text, from) { pvExpDraft = { text: text || '', parent: null, from: from || null }; setMode('exp'); }
+function pvStartFree() { pvFree = { start: Date.now() }; pvHit = { id: null, step: 'wait', dir: null, out: null }; pvLook = false; setMode('hit'); }
+function pvGoHit() { if (pvHit.step === 'result') pvHit = { id: null, step: 'wait', dir: null, out: null }; setMode('hit'); }
+function pvOpenDay(day) { pvJournalDay = day; pvFilter = 'all'; pvChecked = []; pvOpenRow = null; setMode('journal'); }
+function pvEndFree() { pvFree = null; pvHit = { id: null, step: 'wait', dir: null, out: null }; pvOpenDay(pvDay(Date.now())); }
+function pvOpen3d() { if (!lastFilm) return; filmGhost = true; startGhostPlay(); setMode('view3d'); renderFilm(); }
+function pvToggleLook() { pvLook = !pvLook; pvRender(); }
+
+// ---- 실험 ----
+function pvCreateExp() {
+  const ta = $('pvExpText'), t = (ta.value || '').trim();
+  if (!t) { ta.placeholder = '바꿔 볼 것 한 가지를 적어 주세요'; ta.focus(); return; }
+  const now = Date.now();
+  pvData.exps.forEach(function(e) { if (!e.ended) e.ended = now; });   // 끝나지 않은 실험은 판단 없이 닫음
+  pvData.exps.push({ id: pvId('e'), text: t, start: now, ended: null, verdict: null, memo: '', parent: pvExpDraft.parent });
+  if (pvExpDraft.from && pvData.days[pvExpDraft.from]) pvData.days[pvExpDraft.from].used = true;
+  pvFree = null; pvLook = false;
+  pvExpDraft = { text: '', parent: null, from: null };
+  pvHit = { id: null, step: 'wait', dir: null, out: null };
+  pvSave(); setMode('hit');
+}
+function pvUsePast(id) {
+  const e = pvExpById(id); if (!e) return;
+  pvExpDraft.text = e.text; pvExpDraft.parent = id;
+  const ta = $('pvExpText'); ta.value = e.text; ta.focus();
+  $('pvExpParent').textContent = '이어 쓰는 실험: ' + e.text.slice(0, 30) + (e.text.length > 30 ? '…' : '');
+}
+function pvFinishExp() {
+  const e = pvActiveExp(); if (!e) return;
+  e.ended = Date.now(); e.verdict = pvVerdictDraft; e.memo = ($('pvExpMemo').value || '').trim();
+  pvVerdictDraft = null;
+  pvHit = { id: null, step: 'wait', dir: null, out: null };
+  pvSave(); pvOpenDay(pvDay(Date.now()));
+}
+function pvSetVerdict(v) { pvVerdictDraft = pvVerdictDraft === v ? null : v; document.querySelectorAll('#pvVerdict button').forEach(function(b) { b.classList.toggle('on', b.dataset.v === pvVerdictDraft); }); }
+
+// ---- 예측 → 공개 ----
+function pvPredict(dir) { pvHit.dir = dir; pvHit.step = 'conf'; pvRender(); }
+function pvConf(conf) { const s = pvSwingById(pvHit.id); if (s) { s.pred = pvHit.dir; s.conf = conf; } pvReveal(); }
+function pvReveal() {
+  const s = pvSwingById(pvHit.id); if (!s) return;
+  const sess = pvSessSwings(), k = sess.indexOf(s) + 1;
+  const out = pvDecide(s, k);
+  s.out = out; s.shown = out !== 'hidden';
+  if (out === 'bundle') sess.slice(-5).forEach(function(x) { x.shown = true; });
+  if (out === 'alert') pvBeep();
+  pvHit.step = 'result'; pvHit.out = out;
+  pvSave(); pvRender();
+}
+
+// ---- 스윙 목록 (④ R1 + 필터, ⑤ V1 곡선 겹치기, V3 📌 기준) ----
+function pvStar(id) { const s = pvSwingById(id); if (s) { s.star = !s.star; pvSave(); pvRender(); } }
+function pvMemo(id, v) { const s = pvSwingById(id); if (s) { s.memo = v.trim(); pvSave(); } }
+function pvRow(id) { pvOpenRow = pvOpenRow === id ? null : id; pvRender(); }
+function pvCheck(id) {
+  const i = pvChecked.indexOf(id);
+  if (i >= 0) pvChecked.splice(i, 1); else { pvChecked.push(id); if (pvChecked.length > 4) pvChecked.shift(); }
+  pvRender();
+}
+function pvSetBase(id) { pvData.set.base = pvData.set.base === id ? null : id; pvSave(); pvRender(); }
+function pvSetFilter(f) { pvFilter = f; pvRender(); }
+function pvSwingListHtml(list) {
+  const nStar = list.filter(function(s) { return s.star; }).length, nMemo = list.filter(function(s) { return s.memo; }).length;
+  let h = '<div class="pv-filters">' +
+    '<button class="' + (pvFilter === 'all' ? 'on' : '') + '" onclick="pvSetFilter(\'all\')">전체 ' + list.length + '</button>' +
+    '<button class="' + (pvFilter === 'star' ? 'on' : '') + '" onclick="pvSetFilter(\'star\')">★ ' + nStar + '</button>' +
+    '<button class="' + (pvFilter === 'memo' ? 'on' : '') + '" onclick="pvSetFilter(\'memo\')">메모 ' + nMemo + '</button></div>';
+  const chk = pvChecked.map(pvSwingById).filter(function(s) { return s && !pvMasked(s); });
+  if (chk.length) {
+    h += '<canvas id="pvOverlay"></canvas><div class="pv-lab" style="margin-top:4px">' +
+      chk.map(function(s, i) { return '<span style="color:' + PV_OVER_COL[i] + '">━ ' + pvHM(s.t) + ' ' + pvFmt(s.imp) + '</span>'; }).join(' · ') +
+      (pvData.set.base ? ' · <span style="color:#aab">┅ 📌 기준</span>' : '') +
+      ' · <span style="color:#4dabf7;cursor:pointer" onclick="pvChecked=[];pvRender()">지우기</span></div>';
+    pvAfter.push(function() { pvDrawOverlay($('pvOverlay'), chk); });
+  }
+  let L = list.map(function(s, i) { return { s: s, n: i + 1 }; });
+  if (pvFilter === 'star') L = L.filter(function(x) { return x.s.star; });
+  if (pvFilter === 'memo') L = L.filter(function(x) { return x.s.memo; });
+  if (!L.length) return h + '<div class="pv-lab" style="text-align:center;padding:10px 0">' + (list.length ? '해당하는 스윙이 없어요' : '아직 스윙이 없어요') + '</div>';
+  L.reverse().forEach(function(x) {
+    const s = x.s, m = pvMasked(s), k = pvCls(s.imp), isBase = pvData.set.base === s.id;
+    const pred = s.pred ? '<span class="' + PV_CSS[s.pred] + '" title="내 예측">' + PV_NAME[s.pred] + '</span>' : '<span style="color:#556">·</span>';
+    h += '<div class="pv-line" onclick="pvRow(\'' + s.id + '\')"><span class="n">' + (isBase ? '📌' : '#' + x.n) + '</span><span class="t">' + pvHM(s.t) + '</span>' + pred +
+      '<span class="v ' + (m ? '' : PV_CSS[k]) + '">' + (m ? '🙈' : pvFmt(s.imp)) + (!m && s.pred ? (s.pred === k ? ' <span class="sq">✓</span>' : ' <span style="color:#667">✗</span>') : '') + '</span>' +
+      '<span class="st" onclick="event.stopPropagation();pvStar(\'' + s.id + '\')" style="color:' + (s.star ? '#fcc419' : '#445') + '">★</span>' +
+      (m ? '<span></span>' : '<input type="checkbox" onclick="event.stopPropagation();pvCheck(\'' + s.id + '\')"' + (pvChecked.indexOf(s.id) >= 0 ? ' checked' : '') + '>') + '</div>';
+    if (pvOpenRow === s.id) {
+      h += '<div style="padding:6px 0 8px 28px"><input class="pv-text" style="min-height:0;padding:8px" placeholder="이 스윙에서 느낀 것 (메모)" value="' + pvEsc(s.memo) + '" onclick="event.stopPropagation()" onchange="pvMemo(\'' + s.id + '\', this.value)">' +
+        '<div class="pv-tools">' + (m ? '' : '<button onclick="pvSetBase(\'' + s.id + '\')" class="' + (isBase ? 'on' : '') + '">📌 ' + (isBase ? '기준 해제' : '기준 스윙으로') + '</button>') +
+        '<button onclick="pvRow(\'' + s.id + '\')">닫기</button></div>' +
+        '<div class="pv-lab" style="margin-top:6px">최대 회전 ' + s.peak + '°/s' + (s.peak >= 1900 ? ' <span class="open">(센서 한계 2,000°/s 근처)</span>' : '') + (s.conf ? ' · 예측 ' + (s.conf === 'sure' ? '확실' : '애매') : '') + '</div></div>';
+    } else if (s.memo) {
+      h += '<div class="pv-memo">' + pvEsc(s.memo) + '</div>';
+    }
+  });
+  return h;
+}
+
+// ---- 그림 ----
+function pvCv(cv, H) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 340;
+  cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, H);
+  g.font = '10px -apple-system, sans-serif';
+  return { g: g, W: W, H: H };
+}
+function pvTick(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '°'; }
+// 점 흐름: vals [{v, masked}], o { groups:[{from,to,label}], means:[{from,to,v,label}], H }
+function pvDrawDots(cv, vals, o) {
+  const H = o.H || 170, c = pvCv(cv, H), g = c.g, W = c.W;
+  const lim = Math.max(6, Math.ceil(Math.max.apply(null, vals.filter(function(x) { return !x.masked; }).map(function(x) { return Math.abs(x.v); }).concat([0])) + 1));
+  const L = H >= 100 ? 30 : 8, R = W - (o.right || 8), T = o.groups && o.groups.length ? 18 : H >= 100 ? 10 : 6, B = H - (H >= 100 ? 12 : 6);
+  const Y = function(v) { return T + (B - T) * (lim - Math.max(-lim, Math.min(lim, v))) / (2 * lim); };
+  const X = function(i) { return vals.length <= 1 ? (L + R) / 2 : L + 8 + (R - L - 16) * i / (vals.length - 1); };
+  const half = vals.length > 1 ? (R - L - 16) / (vals.length - 1) / 2 : 12;
+  (o.groups || []).forEach(function(gr, k) {
+    const x0 = Math.max(L, X(gr.from) - half), x1 = Math.min(R, X(gr.to) + half);
+    if (k % 2 === 0) { g.fillStyle = 'rgba(255,255,255,0.035)'; g.fillRect(x0, T, x1 - x0, B - T); }
+    g.fillStyle = '#8a94a8'; g.textAlign = 'center'; g.fillText(gr.label, (x0 + x1) / 2, 11);
+  });
+  g.fillStyle = 'rgba(81,207,102,0.13)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke();
+  if (H >= 100) {
+    g.fillStyle = '#667'; g.textAlign = 'right';
+    [lim, 0, -lim].forEach(function(v) { g.fillText(pvTick(v), L - 4, Y(v) + 3); });
+    g.textAlign = 'left'; g.fillStyle = 'rgba(255,107,107,0.7)'; g.fillText('↑ 열림', L + 3, T + 10); g.fillStyle = 'rgba(77,171,247,0.7)'; g.fillText('↓ 닫힘', L + 3, B - 3);
+  }
+  (o.means || []).forEach(function(m) {
+    if (!isFinite(m.v)) return;
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(m.from) - half * 0.8, Y(m.v)); g.lineTo(X(m.to) + half * 0.8, Y(m.v)); g.stroke();
+    if (m.label) { g.fillStyle = '#fff'; g.font = 'bold 11px -apple-system, sans-serif'; g.textAlign = 'left'; g.fillText(m.label, X(m.to) + half * 0.8 + 4, Y(m.v) + 4); g.font = '10px -apple-system, sans-serif'; }
+  });
+  const r = vals.length > 40 ? 3 : vals.length > 20 ? 4 : 5;
+  vals.forEach(function(x, i) {
+    g.beginPath();
+    if (x.masked) { g.strokeStyle = '#556'; g.lineWidth = 1.5; g.arc(X(i), B - 4, r - 1, 0, Math.PI * 2); g.stroke(); return; }
+    g.fillStyle = x.dim ? PV_COL[pvCls(x.v)] + '66' : PV_COL[pvCls(x.v)];
+    g.arc(X(i), Y(x.v), r, 0, Math.PI * 2); g.fill();
+    if (x.star) { g.fillStyle = '#fcc419'; g.textAlign = 'center'; g.fillText('★', X(i), Y(x.v) - r - 2); }
+  });
+}
+// 열림 곡선 겹치기 (스윙 시작 → 끝, 세로 점선 = 임팩트)
+function pvDrawOverlay(cv, list) {
+  const c = pvCv(cv, 150), g = c.g, W = c.W, H = c.H;
+  const base = pvData.set.base ? pvSwingById(pvData.set.base) : null;
+  const all = list.concat(base ? [base] : []);
+  let lo = -10, hi = 10;
+  all.forEach(function(s) { s.curve.forEach(function(v) { lo = Math.min(lo, v); hi = Math.max(hi, v); }); });
+  lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10;
+  const L = 34, R = W - 8, T = 8, B = H - 16;
+  const Y = function(v) { return T + (B - T) * (hi - v) / (hi - lo); };
+  const X = function(u) { return L + (R - L) * u; };
+  g.fillStyle = 'rgba(81,207,102,0.13)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = '#667'; g.textAlign = 'right'; [hi, 0, lo].forEach(function(v) { g.fillText(pvTick(v), L - 4, Y(v) + 3); });
+  g.textAlign = 'left'; g.fillText('어드레스', L, H - 3); g.textAlign = 'right'; g.fillText('피니시', R, H - 3);
+  const line = function(s, col, dash) {
+    g.strokeStyle = col; g.lineWidth = 2; g.setLineDash(dash ? [5, 4] : []);
+    g.beginPath(); s.curve.forEach(function(v, i) { const x = X(i / (s.curve.length - 1)), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(X(s.ti), T); g.lineTo(X(s.ti), B); g.stroke(); g.setLineDash([]);
+  };
+  if (base) line(base, '#aab', true);
+  list.forEach(function(s, i) { line(s, PV_OVER_COL[i % 4], false); });
+}
+// 성장 그래프 (⑦ H4): 하루 평균 점 + 흩어짐 띠 + 예측 맞은 비율 점선
+function pvDayStats(range) {
+  const by = {};
+  pvData.swings.forEach(function(s) { const d = pvDay(s.t); (by[d] = by[d] || []).push(s); });
+  let days = Object.keys(by).sort();
+  if (range) { const cut = pvDay(Date.now() - (range - 1) * 86400000); days = days.filter(function(d) { return d >= cut; }); }
+  return days.map(function(d) {
+    const L = by[d], v = L.map(function(s) { return s.imp; });
+    return { day: d, list: L, n: L.length, m: pvMean(v), sd: pvStd(v), acc: pvAcc(L), np: L.filter(function(s) { return s.pred; }).length };
+  });
+}
+function pvDrawGrowth(cv, range, H, compact) {
+  const st = pvDayStats(range), c = pvCv(cv, H), g = c.g, W = c.W;
+  if (!st.length) { g.fillStyle = '#667'; g.textAlign = 'center'; g.fillText('이 기간에는 기록이 없어요', W / 2, H / 2); return; }
+  const lim = Math.max(6, Math.ceil(Math.max.apply(null, st.map(function(x) { return Math.abs(x.m) + x.sd; }))));
+  const L = 30, R = W - (compact ? 12 : 40), T = 12, B = H - 20;
+  const Y = function(v) { return T + (B - T) * (lim - Math.max(-lim, Math.min(lim, v))) / (2 * lim); };
+  const X = function(i) { return st.length === 1 ? (L + R) / 2 : L + 12 + (R - L - 24) * i / (st.length - 1); };
+  g.fillStyle = 'rgba(81,207,102,0.13)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = 'rgba(190,200,230,0.2)';
+  if (st.length === 1) g.fillRect(X(0) - 10, Y(st[0].m + st[0].sd), 20, Y(st[0].m - st[0].sd) - Y(st[0].m + st[0].sd));
+  else {
+    g.beginPath();
+    st.forEach(function(x, i) { const px = X(i), py = Y(x.m + x.sd); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    for (let i = st.length - 1; i >= 0; i--) g.lineTo(X(i), Y(st[i].m - st[i].sd));
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = '#667'; g.textAlign = 'right'; [lim, 0, -lim].forEach(function(v) { g.fillText(pvTick(v), L - 4, Y(v) + 3); });
+  const ap = [];
+  st.forEach(function(x, i) { if (x.np >= 3) ap.push([X(i), T + (B - T) * (1 - x.acc)]); });
+  if (ap.length) {
+    g.strokeStyle = '#fcc419'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath();
+    ap.forEach(function(p, i) { i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+    g.stroke(); g.setLineDash([]);
+    if (ap.length === 1) { g.fillStyle = '#fcc419'; g.fillRect(ap[0][0] - 6, ap[0][1] - 1, 12, 2); }
+  }
+  if (!compact) { g.fillStyle = '#fcc419'; g.textAlign = 'left'; g.fillText('100%', R + 4, T + 4); g.fillText('50%', R + 4, (T + B) / 2 + 3); g.fillText('0%', R + 4, B); }
+  st.forEach(function(x, i) { g.fillStyle = PV_COL[pvCls(x.m)]; g.beginPath(); g.arc(X(i), Y(x.m), compact ? 4 : 6, 0, Math.PI * 2); g.fill(); });
+  const step = Math.max(1, Math.ceil(st.length / (compact ? 5 : 7)));
+  g.fillStyle = '#778'; g.textAlign = 'center';
+  st.forEach(function(x, i) { if (i % step === 0 || i === st.length - 1) g.fillText(pvMD(x.day), X(i), H - 5); });
+}
+
+// ---- 화면 ----
+function pvRender() {
+  if (PV_MODES.indexOf(mode) < 0) return;
+  pvAfter = [];
+  const f = { home: pvRenderHome, exp: pvRenderExp, hit: pvRenderHit, confirm: pvRenderConfirm, journal: pvRenderJournal, history: pvRenderHistory, settings: pvRenderSettings }[mode];
+  $('pv-' + mode + '-body').innerHTML = f();
+  pvAfter.forEach(function(fn) { try { fn(); } catch (e) { console.error(e); } });
+}
+function pvSensorHtml() {
+  let col, t, act = '';
+  if (!isConnected) { col = '#ff6b6b'; t = '센서 연결 안 됨 — 위 [연결]을 누르세요'; }
+  else if (!headReady()) { col = '#fcc419'; t = '보정이 필요해요'; act = '<button class="pv-ib" onclick="setMode(\'monitor\')">보정하기 ›</button>'; }
+  else { col = '#51cf66'; t = '센서 준비됨'; }
+  return '<div class="pv-status"><span class="d" style="background:' + col + '"></span><span style="flex:1">' + t + '</span>' + act + '</div>';
+}
+function pvRefreshStatus() { const el = document.getElementById('pvSensor'); if (el) { const h = pvSensorHtml(); if (el.innerHTML !== h) el.innerHTML = h; } }
+function pvLastNext() {
+  const ds = Object.keys(pvData.days).sort().reverse();
+  for (let i = 0; i < ds.length; i++) { const d = pvData.days[ds[i]]; if (d.next && !d.used) return { day: ds[i], text: d.next }; }
+  return null;
+}
+function pvBack(to) { return '<button class="pv-ib" onclick="setMode(\'' + to + '\')">‹</button>'; }
+
+function pvRenderHome() {
+  const e = pvActiveExp(), sw = pvData.swings, today = pvDay(Date.now());
+  const nToday = sw.filter(function(s) { return pvDay(s.t) === today; }).length;
+  let h = '<div class="pv-head"><h2>연습</h2><button class="pv-ib" onclick="setMode(\'history\')">📈 히스토리</button><button class="pv-ib" onclick="setMode(\'settings\')">⚙</button></div>';
+  h += '<div class="pv-card" id="pvSensor">' + pvSensorHtml() + '</div>';
+  if (e) {
+    const n = pvExpSwings(e), last = n.length ? n[n.length - 1].t : e.start, idle = Date.now() - last > PV_IDLE_MS;
+    h += '<div class="pv-card blue"><div class="pv-lab">진행 중인 실험 · 스윙 ' + n.length + '번</div><div class="pv-big">' + pvEsc(e.text) + '</div>' +
+      (idle ? '<div class="pv-lab" style="margin-top:6px;color:#fcc419">10분 넘게 쉬었어요. 확인하고 마칠까요?</div>' : '') +
+      '<div class="pv-row2"><button class="pv-btn' + (idle ? ' ghost' : '') + '" onclick="pvGoHit()">이어서 치기</button><button class="pv-btn' + (idle ? '' : ' ghost') + '" onclick="setMode(\'confirm\')">확인하기</button></div></div>';
+  } else {
+    const nx = pvLastNext();
+    if (nx) h += '<div class="pv-card gold"><div class="pv-lab">다음에 해 볼 것 · ' + pvMD(nx.day) + ' 일지에서</div><div class="pv-big">' + pvEsc(nx.text) + '</div>' +
+      '<button class="pv-btn" onclick="pvNewExp(pvData.days[\'' + nx.day + '\'].next, \'' + nx.day + '\')">이걸로 실험 만들기</button></div>';
+    h += '<button class="pv-btn' + (nx ? ' ghost' : '') + '" onclick="pvNewExp(\'\')">새 실험 만들기</button>';
+    h += '<button class="pv-btn ghost" onclick="pvStartFree()">그냥 치기 (자유 연습)</button>';
+  }
+  h += '<div style="height:10px"></div>';
+  if (sw.length) {
+    h += '<div class="pv-card"><div class="pv-lab">내 흐름 · 최근 2주 (점 = 하루 임팩트 평균, 점선 = 예측이 맞은 비율)</div><canvas id="pvHomeGrowth"></canvas>' +
+      '<div class="pv-tools"><button onclick="setMode(\'history\')">히스토리 ›</button>' + (nToday ? '<button onclick="pvOpenDay(\'' + today + '\')">오늘 일지 · ' + nToday + '번 ›</button>' : '') + '</div></div>';
+    pvAfter.push(function() { pvDrawGrowth($('pvHomeGrowth'), 14, 140, true); });
+  } else {
+    h += '<div class="pv-card"><div class="pv-lab">아직 기록이 없어요</div><div style="font-size:0.88em;line-height:1.5">센서를 연결하고 보정한 다음, "그냥 치기"로 몇 번 쳐 보세요. 스윙마다 자동으로 기록돼요.</div></div>';
+  }
+  return h;
+}
+
+function pvRenderExp() {
+  const rec = pvData.swings.slice(-PV_RECENT), v = rec.map(function(s) { return s.imp; });
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>실험 만들기</h2></div>';
+  if (rec.length >= 3) {
+    const m = pvMean(v), a = pvAcc(rec);
+    h += '<div class="pv-ask">최근 ' + rec.length + '번 임팩트는 평균 <b class="' + PV_CSS[pvCls(m)] + '">' + pvFmt(m) + '</b>, 흩어짐 ±' + pvStd(v).toFixed(1) + '°' +
+      (isFinite(a) ? ', 내 예측은 ' + pvPct(a) + ' 맞았어요' : '') + '.<br><b>무엇을 하나 바꿔 보면 이 숫자가 달라질까요?</b></div>';
+  } else {
+    h += '<div class="pv-ask">아직 기록이 적어요. 바꿔 보고 싶은 것 <b>한 가지</b>를 적고, 쳐 보면서 몸이 어떻게 느끼는지 보세요.</div>';
+  }
+  h += '<div class="pv-card"><div class="pv-lab">이번에 바꿔 볼 것 한 가지 (내 말로)</div>' +
+    '<textarea class="pv-text" id="pvExpText" placeholder="예: ___할 때 ___을 ___ 해 본다" oninput="pvExpDraft.text=this.value">' + pvEsc(pvExpDraft.text) + '</textarea>' +
+    '<div class="pv-lab" id="pvExpParent" style="margin-top:6px">' + (pvExpDraft.parent && pvExpById(pvExpDraft.parent) ? '이어 쓰는 실험: ' + pvEsc(pvExpById(pvExpDraft.parent).text.slice(0, 30)) : '') + '</div>' +
+    '<button class="pv-btn" onclick="pvCreateExp()">이 실험으로 치기</button></div>';
+  const past = pvData.exps.filter(function(e) { return e.ended; }).slice(-8).reverse();
+  if (past.length) {
+    h += '<div class="pv-lab" style="margin:12px 0 6px">내 지난 실험 · 누르면 이어서 고쳐 쓸 수 있어요</div>';
+    past.forEach(function(e) {
+      const n = pvExpSwings(e), m = pvMean(n.map(function(s) { return s.imp; }));
+      h += '<div class="pv-past" onclick="pvUsePast(\'' + e.id + '\')"><div class="s">' + pvEsc(e.text) + '</div><div class="m">' + pvMD(pvDay(e.start)) + ' · ' + n.length + '번' +
+        (isFinite(m) ? ' · 평균 ' + pvFmt(m) : '') + ' · ' + pvBadge(e) + '</div>' + (e.memo ? '<div class="pv-quote" style="margin:6px 0 0">' + pvEsc(e.memo) + '</div>' : '') + '</div>';
+    });
+  }
+  return h;
+}
+
+function pvResultHtml(s) {
+  const out = pvHit.out, k = pvCls(s.imp);
+  const predLine = s.pred ? (s.pred === k ? '<div class="pv-huge-sub sq" style="font-size:1em;margin-top:4px">예측 맞음 ✓</div>'
+    : '<div class="pv-huge-sub" style="font-size:1em;margin-top:4px;color:#aab">내 예측: <span class="' + PV_CSS[s.pred] + '">' + PV_NAME[s.pred] + '</span></div>') : '';
+  if (out === 'hidden') {
+    const why = pvData.set.fb === 'five' ? '5번째에 한꺼번에 보여드려요 (' + (pvSessSwings().indexOf(s) + 1) % 5 + '/5)'
+      : '감을 믿어 보는 차례예요. ' + pvFbLabel().replace('결과: ', '');
+    return '<div class="pv-huge" style="font-size:3.2em">🙈</div><div class="pv-huge-sub" style="color:#aab">이번엔 결과를 숨겨요</div>' +
+      '<div class="pv-lab" style="text-align:center;margin-top:8px">' + why + '</div>' +
+      (s.pred ? '<div class="pv-lab" style="text-align:center">내 예측 <span class="' + PV_CSS[s.pred] + '">' + PV_NAME[s.pred] + '</span> · ' + (s.conf === 'sure' ? '확실' : '애매') + ' 기록함</div>' : '');
+  }
+  if (out === 'quiet') return '<div class="pv-huge sq" style="font-size:3.2em">✓</div><div class="pv-huge-sub sq">범위(±' + pvData.set.range + '°) 안</div><div class="pv-lab" style="text-align:center;margin-top:6px">조용히 넘어가요</div>' + predLine;
+  if (out === 'bundle') {
+    const five = pvSessSwings().slice(-5);
+    pvAfter.push(function() {
+      const v = five.map(function(x) { return { v: x.imp }; }), m = pvMean(five.map(function(x) { return x.imp; }));
+      pvDrawDots($('pvBundle'), v, { H: 150, right: 70, means: [{ from: 0, to: v.length - 1, v: m, label: '평균 ' + pvFmt(m) }] });
+    });
+    const np = five.filter(function(x) { return x.pred; });
+    return '<div class="pv-lab">최근 5번 한꺼번에</div><canvas id="pvBundle"></canvas><div class="pv-lab" style="margin-top:6px">예측 ' +
+      np.filter(function(x) { return x.pred === pvCls(x.imp); }).length + '/' + np.length + ' 맞음</div>';
+  }
+  let h = '<div class="pv-huge ' + PV_CSS[k] + '">' + pvFmt(s.imp) + '</div><div class="pv-huge-sub ' + PV_CSS[k] + '">' + PV_NAME[k] + (out === 'alert' ? ' 🔔' : '') + '</div>' + predLine;
+  const base = pvData.set.base ? pvSwingById(pvData.set.base) : null;
+  if (base && base.id !== s.id) {
+    h += '<div class="pv-lab" style="margin-top:10px">📌 기준 스윙 대비 <b style="color:#fff">' + pvFmt(s.imp - base.imp) + '</b></div><canvas id="pvBaseCv"></canvas>';
+    pvAfter.push(function() { pvDrawOverlay($('pvBaseCv'), [s]); });
+  }
+  return h;
+}
+function pvRenderHit() {
+  const e = pvActiveExp(), sess = pvSessSwings(), s = pvSwingById(pvHit.id);
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>' + (e ? '실험 중' : '자유 연습') + ' · ' + sess.length + '번</h2>' +
+    '<button class="pv-ib" onclick="pvToggleLook()">' + (pvLook ? '● 치는 중으로' : '◐ 보는 중') + '</button></div>';
+  if (e) h += '<div class="pv-hit-exp"><b>' + pvEsc(e.text) + '</b></div>';
+  h += '<div class="pv-lab" style="margin-top:4px">' + pvFbLabel() + (pvData.set.fb !== 'every' && !(pvData.set.fb === 'auto' && pvAutoLevel().lv === 1) ? ' · <span style="color:#4dabf7;cursor:pointer" onclick="pvSetFb(\'every\')">매번 보기 ›</span>' : '') + '</div>';
+  if (!isConnected || !headReady()) h += '<div class="pv-card" id="pvSensor">' + pvSensorHtml() + '</div>';
+  h += '<div class="pv-card" style="min-height:240px">';
+  if (!s || pvHit.step === 'wait') {
+    h += '<div class="pv-wait">스윙하세요</div>' + (sess.length === 0 ? '<div class="pv-lab" style="text-align:center">치고 나면 먼저 "방금 페이스가 어땠는지" 느낌을 묻습니다</div>' : '');
+  } else if (pvHit.step === 'predict' || pvHit.step === 'conf') {
+    h += '<div class="pv-huge-sub" style="margin-top:6px">방금 페이스는?</div><div class="pv-pred">' +
+      ['o', 's', 'c'].map(function(d) { return '<button class="' + d + (pvHit.dir === d ? ' on' : '') + '" onclick="pvPredict(\'' + d + '\')">' + PV_NAME[d] + '</button>'; }).join('') + '</div>';
+    if (pvHit.step === 'conf') h += '<div class="pv-huge-sub" style="margin-top:14px;font-size:1em">얼마나 확실해요?</div><div class="pv-conf"><button onclick="pvConf(\'sure\')">확실</button><button onclick="pvConf(\'unsure\')">애매</button></div>';
+    h += '<div class="pv-skip" onclick="pvReveal()">예측 건너뛰기</div>';
+  } else {
+    h += pvResultHtml(s);
+  }
+  h += '</div>';
+  h += e ? '<button class="pv-btn green" onclick="setMode(\'confirm\')">이 실험 끝내고 확인하기</button>' : '<button class="pv-btn green" onclick="pvEndFree()">끝내기 → 오늘 일지</button>';
+  if (pvLook) {
+    const last = sess[sess.length - 1];
+    h += '<div class="pv-card" style="margin-top:12px"><div class="pv-lab">이번 연습 기록 · 숨긴 결과(🙈)는 ' + (e ? '확인할 때' : '끝낼 때') + ' 공개</div>' + pvSwingListHtml(sess) +
+      (lastFilm && last && !pvMasked(last) ? '<button class="pv-btn ghost" onclick="pvOpen3d()">마지막 스윙 3D 잔상 보기</button>' : '') + '</div>';
+  }
+  return h;
+}
+
+function pvRenderConfirm() {
+  const e = pvActiveExp();
+  if (!e) return '<div class="pv-head">' + pvBack('home') + '<h2>실험 확인</h2></div><div class="pv-card">진행 중인 실험이 없어요.</div>';
+  const during = pvExpSwings(e), before = pvData.swings.filter(function(s) { return s.t < e.start; }).slice(-PV_RECENT);
+  const vb = before.map(function(s) { return s.imp; }), vd = during.map(function(s) { return s.imp; });
+  let h = '<div class="pv-head">' + pvBack('hit') + '<h2>실험 확인</h2></div><div class="pv-quote" style="font-size:0.95em">' + pvEsc(e.text) + '</div>';
+  h += '<div class="pv-card"><div class="pv-lab">실험 전 ' + before.length + '번 → 실험 중 ' + during.length + '번 (흰 선 = 평균)</div><canvas id="pvCmp"></canvas>';
+  const nb = before.length, vals = before.map(function(s) { return { v: s.imp, dim: true }; }).concat(during.map(function(s) { return { v: s.imp, star: s.star }; }));
+  pvAfter.push(function() {
+    const groups = [], means = [];
+    if (nb) { groups.push({ from: 0, to: nb - 1, label: '실험 전' }); means.push({ from: 0, to: nb - 1, v: pvMean(vb) }); }
+    if (during.length) { groups.push({ from: nb, to: vals.length - 1, label: '실험 중' }); means.push({ from: nb, to: vals.length - 1, v: pvMean(vd) }); }
+    pvDrawDots($('pvCmp'), vals, { H: 180, groups: groups, means: means });
+  });
+  const cell = function(t, a, b) { return '<div><div class="t">' + t + '</div><div class="v">' + a + ' <span style="color:#667">→</span> ' + b + '</div></div>'; };
+  h += '<div class="pv-nums">' +
+    cell('평균', nb ? pvFmt(pvMean(vb)) : '—', during.length ? '<span class="' + PV_CSS[pvCls(pvMean(vd))] + '">' + pvFmt(pvMean(vd)) + '</span>' : '—') +
+    cell('흩어짐', nb > 1 ? '±' + pvStd(vb).toFixed(1) : '—', during.length > 1 ? '±' + pvStd(vd).toFixed(1) : '—') +
+    cell('예측 맞음', pvPct(pvAcc(before)), pvPct(pvAcc(during))) + '</div></div>';
+  h += '<div class="pv-card"><div class="pv-lab">어땠어요? 숫자보다 내 느낌으로</div><div class="pv-row3" id="pvVerdict">' +
+    ['ok', 'unk', 'no'].map(function(v) { return '<button class="pv-btn ghost' + (pvVerdictDraft === v ? ' on' : '') + '" data-v="' + v + '" onclick="pvSetVerdict(\'' + v + '\')" style="margin-top:0">' + PV_VERDICT[v][0] + '</button>'; }).join('') + '</div>' +
+    '<div class="pv-lab" style="margin-top:10px">무엇을 느꼈나요? (어떻게 했더니 어땠는지)</div><textarea class="pv-text" id="pvExpMemo" placeholder="내 말로 짧게">' + pvEsc(e.memo) + '</textarea>' +
+    '<button class="pv-btn" onclick="pvFinishExp()">저장하고 일지 보기</button><button class="pv-btn ghost" onclick="pvGoHit()">더 쳐 보기</button></div>';
+  return h;
+}
+
+function pvSaveNext(day, v) { pvData.days[day] = pvData.days[day] || {}; pvData.days[day].next = v.trim(); pvData.days[day].used = false; pvSave(); }
+function pvRenderJournal() {
+  const day = pvJournalDay || pvDay(Date.now());
+  const list = pvData.swings.filter(function(s) { return pvDay(s.t) === day; });
+  const v = list.filter(function(s) { return !pvMasked(s); }).map(function(s) { return s.imp; });
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>일지 · ' + pvDayLabel(day) + '</h2><button class="pv-ib" onclick="setMode(\'history\')">📈</button></div>';
+  // 그날의 묶음: 실험별 + 자유 연습
+  const groups = [], exps = [];
+  let cur = null;
+  list.forEach(function(s, i) {
+    const key = s.exp || 'free';
+    if (!cur || cur.key !== key) { cur = { key: key, from: i, to: i }; groups.push(cur); } else cur.to = i;
+  });
+  groups.forEach(function(g) { if (g.key !== 'free' && exps.indexOf(g.key) < 0) exps.push(g.key); });
+  h += '<div class="pv-card"><div class="pv-lab">임팩트 흐름 · 순서대로 (초록 띠 = ±2°)</div><canvas id="pvDay"></canvas>';
+  pvAfter.push(function() {
+    pvDrawDots($('pvDay'), list.map(function(s) { return { v: s.imp, masked: pvMasked(s), star: s.star }; }), {
+      H: 200, groups: groups.map(function(g) { return { from: g.from, to: g.to, label: g.key === 'free' ? '자유' : '실험 ' + (exps.indexOf(g.key) + 1) }; }),
+    });
+  });
+  h += '<div class="pv-nums"><div><div class="t">스윙</div><div class="v">' + list.length + '번</div></div>' +
+    '<div><div class="t">평균 · 흩어짐</div><div class="v ' + (v.length ? PV_CSS[pvCls(pvMean(v))] : '') + '">' + (v.length ? pvFmt(pvMean(v)) : '—') + '</div><div class="t">±' + (v.length > 1 ? pvStd(v).toFixed(1) : '0') + '°</div></div>' +
+    '<div><div class="t">예측 맞음</div><div class="v">' + pvPct(pvAcc(list.filter(function(s) { return !pvMasked(s); }))) + '</div></div></div></div>';
+  if (exps.length || groups.some(function(g) { return g.key === 'free'; })) {
+    h += '<div class="pv-card"><div class="pv-lab">이날 한 것</div>';
+    exps.forEach(function(id, i) {
+      const e = pvExpById(id); if (!e) return;
+      const n = list.filter(function(s) { return s.exp === id; });
+      h += '<div class="pv-day" style="background:#0f1629;cursor:default"><div class="e"><span><b>실험 ' + (i + 1) + '</b> ' + pvEsc(e.text) + '</span>' + pvBadge(e) + '</div>' +
+        '<div class="h" style="margin:4px 0 0"><span>' + n.length + '번 · 평균 ' + pvFmt(pvMean(n.map(function(s) { return s.imp; }))) + '</span></div>' +
+        (e.memo ? '<div class="pv-quote">' + pvEsc(e.memo) + '</div>' : '') + '</div>';
+    });
+    const nf = list.filter(function(s) { return !s.exp; }).length;
+    if (nf) h += '<div class="pv-lab">자유 연습 ' + nf + '번</div>';
+    h += '</div>';
+  }
+  h += '<div class="pv-card"><div class="pv-lab">스윙 기록 · ★ 잘된 것 표시, 눌러서 메모 · 체크하면 곡선 겹치기</div>' + pvSwingListHtml(list) + '</div>';
+  const nx = (pvData.days[day] || {}).next || '';
+  h += '<div class="pv-card gold"><div class="pv-lab" style="color:#fcc419">다음에 해 볼 것 (내 말로)</div>' +
+    '<textarea class="pv-text" placeholder="오늘 느낀 걸로 다음에 확인해 보고 싶은 것" onchange="pvSaveNext(\'' + day + '\', this.value)">' + pvEsc(nx) + '</textarea>' +
+    '<div class="pv-lab" style="margin-top:6px">적어 두면 다음에 홈 맨 위에 나와요</div></div>';
+  h += '<button class="pv-btn" onclick="setMode(\'home\')">홈으로</button>';
+  return h;
+}
+
+function pvHistSet(k, v) { if (k === 'tab') pvHistTab = v; else pvHistRange = v; pvRender(); }
+function pvExpToggle(id) { pvOpenExp = pvOpenExp === id ? null : id; pvRender(); }
+function pvRenderHistory() {
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>히스토리</h2></div>';
+  h += '<div class="pv-tabs2"><button class="' + (pvHistTab === 'date' ? 'on' : '') + '" onclick="pvHistSet(\'tab\',\'date\')">날짜</button><button class="' + (pvHistTab === 'exp' ? 'on' : '') + '" onclick="pvHistSet(\'tab\',\'exp\')">실험</button></div>';
+  if (!pvData.swings.length) return h + '<div class="pv-card">아직 기록이 없어요.</div>';
+  if (pvHistTab === 'date') {
+    h += '<div class="pv-tabs2">' + [[14, '2주'], [30, '1달'], [0, '전체']].map(function(r) { return '<button class="' + (pvHistRange === r[0] ? 'on' : '') + '" onclick="pvHistSet(\'range\',' + r[0] + ')">' + r[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="pv-card"><div class="pv-lab">● 하루 임팩트 평균 (띠 = 흩어짐) · <span class="gold">┅ 예측이 맞은 비율</span></div><canvas id="pvGrowth"></canvas></div>';
+    pvAfter.push(function() { pvDrawGrowth($('pvGrowth'), pvHistRange, 250, false); });
+    const st = pvDayStats(pvHistRange).reverse();
+    st.forEach(function(x, i) {
+      const ids = [];
+      x.list.forEach(function(s) { if (s.exp && ids.indexOf(s.exp) < 0) ids.push(s.exp); });
+      h += '<div class="pv-day" onclick="pvOpenDay(\'' + x.day + '\')"><div class="h"><b style="color:#fff;font-size:1.15em">' + pvDayLabel(x.day) + '</b><span>스윙 ' + x.n + '번</span></div>';
+      ids.slice(0, 3).forEach(function(id) { const e = pvExpById(id); if (e) h += '<div class="e"><span>' + pvEsc(e.text) + '</span>' + pvBadge(e) + '</div>'; });
+      if (ids.length > 3) h += '<div class="pv-lab">외 실험 ' + (ids.length - 3) + '개</div>';
+      if (!ids.length) h += '<div class="e"><span style="color:#889">자유 연습</span></div>';
+      h += '<div class="h" style="margin-top:6px"><span>임팩트 <b class="' + PV_CSS[pvCls(x.m)] + '">' + pvFmt(x.m) + '</b> ±' + x.sd.toFixed(1) + ' · 예측 ' + pvPct(x.acc) + '</span></div><canvas id="pvStrip' + i + '"></canvas></div>';
+      pvAfter.push(function() { pvDrawDots($('pvStrip' + i), x.list.map(function(s) { return { v: s.imp, masked: pvMasked(s) }; }), { H: 54 }); });
+    });
+  } else {
+    // ⑦ H2 실험 가지: 이어 쓴 실험은 아래로 들여 씀
+    const kids = {}, roots = [];
+    pvData.exps.forEach(function(e) { if (e.parent && pvExpById(e.parent)) (kids[e.parent] = kids[e.parent] || []).push(e); else roots.push(e); });
+    if (!roots.length) return h + '<div class="pv-card">아직 실험이 없어요. 홈에서 "새 실험 만들기"로 시작해요.</div>';
+    const node = function(e, depth) {
+      const n = pvExpSwings(e), m = pvMean(n.map(function(s) { return s.imp; }));
+      let s = '<div class="pv-node" style="margin-left:' + Math.min(depth, 4) * 16 + 'px" onclick="pvExpToggle(\'' + e.id + '\')"><div class="s">' + (depth ? '↳ ' : '') + pvEsc(e.text) + '</div>' +
+        '<div class="m">' + pvMD(pvDay(e.start)) + ' · ' + n.length + '번' + (isFinite(m) ? ' · 평균 ' + pvFmt(m) + ' · 예측 ' + pvPct(pvAcc(n)) : '') + ' · ' + pvBadge(e) + '</div>' +
+        (e.memo && pvOpenExp === e.id ? '<div class="pv-quote">' + pvEsc(e.memo) + '</div>' : '') + '</div>';
+      (kids[e.id] || []).forEach(function(k) { s += node(k, depth + 1); });
+      return s;
+    };
+    h += '<div class="pv-lab">↳ = 지난 실험을 이어 쓴 것 · 눌러서 메모 보기</div>';
+    roots.slice().reverse().forEach(function(e) { h += node(e, 0); });
+  }
+  return h;
+}
+
+function pvExport() {
+  const blob = new Blob([JSON.stringify(pvData, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'faceclub-practice-' + pvDay(Date.now()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function() { URL.revokeObjectURL(a.href); }, 5000);
+}
+function pvImport(file) {
+  const rd = new FileReader();
+  rd.onload = function() {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.swings) || !Array.isArray(d.exps)) throw new Error('형식');
+      const haveS = {}, haveE = {};
+      pvData.swings.forEach(function(s) { haveS[s.id] = 1; }); pvData.exps.forEach(function(e) { haveE[e.id] = 1; });
+      const ns = d.swings.filter(function(s) { return !haveS[s.id]; }), ne = d.exps.filter(function(e) { return !haveE[e.id]; });
+      pvData.swings = pvData.swings.concat(ns).sort(function(a, b) { return a.t - b.t; });
+      pvData.exps = pvData.exps.concat(ne).sort(function(a, b) { return a.start - b.start; });
+      pvData.days = Object.assign({}, d.days || {}, pvData.days);
+      pvSave(); pvRender();
+      alert('불러왔어요: 스윙 ' + ns.length + '개, 실험 ' + ne.length + '개 추가');
+    } catch (e) { alert('백업 파일을 읽지 못했어요'); }
+  };
+  rd.readAsText(file);
+}
+function pvWipe() {
+  if (!confirm('모든 연습 기록을 지울까요? 되돌릴 수 없어요.')) return;
+  if (!confirm('정말 지울까요? 먼저 "파일로 내보내기"로 백업하는 걸 권해요.')) return;
+  const set = pvData.set; pvData = pvEmpty(); pvData.set = set; pvData.set.base = null;
+  pvFree = null; pvHit = { id: null, step: 'wait', dir: null, out: null }; pvChecked = [];
+  pvSave(); pvRender();
+}
+function pvRenderSettings() {
+  const fb = pvData.set.fb, base = pvData.set.base ? pvSwingById(pvData.set.base) : null;
+  const FB_TXT = {
+    auto: '처음엔 매번 → 최근 20번 예측이 75% 맞으면 2번에 한 번, 85%면 5번에 한 번. 감이 생길수록 화면이 물러나요.',
+    every: '스윙마다 결과를 보여줘요. 처음 쓸 때·데모에 좋아요.',
+    five: '5번 치는 동안은 예측만 하고, 5번째에 다섯 개를 한꺼번에 봐요.',
+    out: '범위 안이면 조용히 넘어가고, 벗어나면 화면과 소리로 알려요.',
+  };
+  let h = '<div class="pv-head">' + pvBack('home') + '<h2>설정</h2></div>';
+  h += '<div class="pv-card"><div class="pv-lab">결과 보여주는 빈도</div><div class="pv-seg">' +
+    [['every', '매번'], ['five', '5번마다'], ['out', '범위 밖만'], ['auto', '자동']].map(function(x) { return '<button class="' + (fb === x[0] ? 'on' : '') + '" onclick="pvSetFb(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') +
+    '</div><div style="font-size:0.85em;line-height:1.5;margin-top:8px;color:#ccd3e0">' + FB_TXT[fb] + '</div>' +
+    (fb === 'out' ? '<div class="pv-tools"><button onclick="pvSetRange(-1)">−</button><button style="background:#0f1629">범위 ±' + pvData.set.range + '°</button><button onclick="pvSetRange(1)">+</button></div>' : '') +
+    (fb === 'auto' ? '<div class="pv-lab" style="margin-top:6px">지금: ' + pvFbLabel().replace('결과: 자동 · ', '') + '</div>' : '') + '</div>';
+  h += '<div class="pv-card"><div class="pv-lab">📌 기준 스윙</div><div style="font-size:0.88em">' +
+    (base ? pvDayLabel(pvDay(base.t)) + ' ' + pvHM(base.t) + ' · <b class="' + PV_CSS[pvCls(base.imp)] + '">' + pvFmt(base.imp) + '</b>' + (base.memo ? '<div class="pv-quote">' + pvEsc(base.memo) + '</div>' : '') +
+      '<div class="pv-tools"><button onclick="pvSetBase(\'' + base.id + '\')">기준 해제</button></div>' : '없음 — 일지의 스윙 기록에서 스윙을 눌러 "📌 기준 스윙으로"') + '</div></div>';
+  h += '<div class="pv-card"><div class="pv-lab">기록 저장</div><div style="font-size:0.85em;line-height:1.5">' +
+    (pvStore === 'idb' ? '이 폰(이 브라우저)에 저장 중' : '<span class="open">저장소를 쓸 수 없어 새로고침하면 사라져요</span>') +
+    ' · 스윙 ' + pvData.swings.length + '개, 실험 ' + pvData.exps.length + '개' + (simMode ? ' <span class="gold">(시뮬레이션 전용 기록)</span>' : '') +
+    '<br><span style="color:#889">앱을 지우거나 사이트 데이터를 지우면 함께 사라지니 가끔 파일로 백업하세요.</span></div>' +
+    '<div class="pv-tools"><button onclick="pvExport()">파일로 내보내기</button><button onclick="$(\'pvImportFile\').click()">불러오기</button></div>' +
+    '<div class="pv-tools"><button onclick="pvWipe()" style="color:#ff6b6b">모든 기록 지우기</button></div></div>';
+  h += '<div class="pv-card"><div class="pv-lab">센서 · 예전 기능</div>' +
+    '<div class="pv-tools"><button onclick="setMode(\'monitor\')">모니터 · 보정</button><button onclick="setMode(\'view3d\')">3D · 필름</button></div>' +
+    '<div class="pv-tools"><button onclick="setMode(\'reference\')">레퍼런스</button><button onclick="setMode(\'practice\')">연습 (8구간)</button></div>' +
+    '<div class="pv-lab" style="margin-top:6px">예전 화면에서는 위쪽 "⌂ 홈"으로 돌아와요</div></div>';
+  return h;
+}
+$('pvImportFile').addEventListener('change', function() { if (this.files[0]) pvImport(this.files[0]); this.value = ''; });
+setInterval(pvRefreshStatus, 1500);
+
+// ---- 시연용 가짜 기록 (?sim=1&demo=practice) ----
+function pvSeedDemo() {
+  let z = 20261129;
+  const rnd = function() { z = (z * 1664525 + 1013904223) % 4294967296; return z / 4294967296; };
+  const gauss = function() { return Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd()); };
+  const total = SIM_SWING.back + SIM_SWING.down + SIM_SWING.follow, ti = (SIM_SWING.back + SIM_SWING.down) / total;
+  const curve = function(off) { const c = []; for (let i = 0; i < PV_CURVE_N; i++) { const t = total * i / (PV_CURVE_N - 1); c.push(Math.round(simPoseOff(t, off).open * 10) / 10); } return c; };
+  const EXPS = [
+    [9, '임팩트에서 오른손을 덜 덮는다', 'no', '덮지 않으려니 오히려 더 열렸다', null],
+    [7, '다운스윙 중간부터 왼손 등을 덜 돌린다', 'unk', '될 때도 있고 안 될 때도', null],
+    [6, '그립을 평소보다 약하게 잡는다', 'no', '', null],
+    [6, '백스윙 톱에서 한 박자 쉬고 내려온다', 'unk', '템포가 느려지니 닫히는 느낌', 1],
+    [3, '왼손 등을 하늘 쪽으로 덜 돌리는 걸 임팩트 직전에만', 'ok', '임팩트 직전에만 신경 쓰니 스퀘어가 많아짐', 1],
+    [1, '톱에서 쉬는 것 + 임팩트 직전 왼손 등', 'ok', '둘 다 하니 흩어짐이 줄었다', 4],
+    [0, '임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다', 'ok', '오늘은 감이 왔다. 손목보다 몸통 회전이 먼저일 때 잘 됨', 4],
+  ];
+  pvData = pvEmpty();
+  const ids = [];
+  for (let back = 10; back >= 0; back--) {
+    if (back === 8 || back === 5 || back === 2) continue;   // 쉰 날
+    const day0 = new Date(); day0.setHours(10, 0, 0, 0); day0.setDate(day0.getDate() - back);
+    const prog = 1 - back / 10, mu = 3.6 - 2.9 * prog, sd = 2.8 - 1.2 * prog, acc = 0.42 + 0.33 * prog;
+    let t = day0.getTime();
+    const todays = EXPS.map(function(x, i) { return [x, i]; }).filter(function(p) { return p[0][0] === back; });
+    const blocks = [{ exp: null, n: 4 + Math.floor(rnd() * 4) }].concat(todays.map(function(p) { return { exp: p, n: 8 + Math.floor(rnd() * 8) }; }));
+    blocks.forEach(function(b) {
+      let eid = null;
+      if (b.exp) {
+        const x = b.exp[0];
+        eid = 'e_demo' + b.exp[1]; ids[b.exp[1]] = eid;
+        pvData.exps.push({ id: eid, text: x[1], start: t, ended: t + b.n * 45000 + 60000, verdict: x[2], memo: x[3], parent: x[4] == null ? null : ids[x[4]] || null });
+      }
+      for (let k = 0; k < b.n; k++) {
+        const imp = Math.round((mu - (b.exp ? 0.6 * prog : 0) + sd * gauss()) * 10) / 10, cls = pvCls(imp);
+        const right = rnd() < acc, wrong = ['o', 's', 'c'].filter(function(c) { return c !== cls; });
+        const pred = rnd() < 0.85 ? (right ? cls : wrong[Math.floor(rnd() * 2)]) : null;
+        pvData.swings.push({ id: 's_demo' + pvData.swings.length, t: t, exp: eid, imp: imp, loft: Math.round(gauss() * 20) / 10, lie: Math.round(gauss() * 15) / 10,
+          peak: Math.round(1150 + 250 * rnd()), curve: curve(imp - 3), ti: Math.round(ti * 100) / 100, pred: pred, conf: pred ? (rnd() < 0.6 ? 'sure' : 'unsure') : null,
+          shown: true, out: 'shown', star: Math.abs(imp) < 0.6 && rnd() < 0.5, memo: Math.abs(imp) < 0.3 && rnd() < 0.5 ? '손목보다 몸이 먼저 돌았을 때' : '' });
+        t += 45000;
+      }
+      t += 120000;
+    });
+    if (back === 1) pvData.days[pvDay(day0.getTime())] = { next: '임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다', used: true };
+    if (back === 0) pvData.days[pvDay(day0.getTime())] = { next: '템포를 빠르게 해도 유지되는지 본다', used: false };
+  }
+  pvData.set.base = (pvData.swings.filter(function(s) { return s.star; }).pop() || {}).id || null;
+  pvSave();
+}
+
 // ---------- init ----------
 renderReference();
 renderFocusChips();
 renderPracticeStatus();
+setMode('home');
+pvLoad().then(function() {
+  if (simMode && new URLSearchParams(location.search).get('demo') === 'practice') pvSeedDemo();
+  pvRender();
+});
 
 if (simMode) {
   info.textContent = '시뮬레이션 모드: 연결 버튼을 누르세요';

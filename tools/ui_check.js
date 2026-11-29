@@ -9,7 +9,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0;
 function check(name, cond, extra) { console.log((cond ? 'OK  ' : 'FAIL') + ' ' + name + (extra !== undefined ? ' → ' + extra : '')); if (!cond) fails++; }
 
-function makeDom(query, bluetooth) {
+// home = true: 연습 고리 홈 화면 그대로. 아니면 예전 기능 확인을 위해 모니터 화면으로 옮김 (11/29부터 첫 화면 = 홈)
+function makeDom(query, bluetooth, home) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e.stack || e)));
@@ -28,6 +29,7 @@ function makeDom(query, bluetooth) {
       if (bluetooth) Object.defineProperty(w.navigator, 'bluetooth', { value: bluetooth(w) });
     },
   });
+  if (!home) dom.window.setMode('monitor');
   return { dom, w: dom.window, d: dom.window.document, errors };
 }
 const vis = (d, id) => { let e = d.getElementById(id); while (e) { if (e.hidden) return false; e = e.parentElement; } return true; };
@@ -186,6 +188,70 @@ function fakeBT(withHead) {
   d.getElementById('zeroBtn').click(); await sleep(50);
   check('[FaceBLE02] 영점 → 제어 특성에 3 쓰기', ctl.lastWrite[0] === 3);
   check('[FaceBLE02] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 300));
+  w.close();
+
+  // ===== 4. 연습 고리 (홈 → 실험 → 치는 중 → 확인 → 일지 → 홈) =====
+  ({ w, d, errors } = makeDom('?sim=1', null, true));
+  await sleep(200);
+  const pvTxt = id => d.getElementById(id).textContent;
+  const clickText = (root, t) => { const b = Array.from(d.querySelectorAll('#' + root + ' button')).find(x => x.textContent.includes(t)); if (b) b.click(); return !!b; };
+  check('[연습] 첫 화면 = 홈, 예전 탭 줄 숨김', vis(d, 'pv-home') && !vis(d, 'legacyTabs') && !vis(d, 'panel-monitor'));
+  check('[연습] 홈: 새 실험 · 그냥 치기', pvTxt('pv-home').includes('새 실험 만들기') && pvTxt('pv-home').includes('그냥 치기'));
+  check('[연습] 홈: 센서 연결 안 됨 표시', pvTxt('pv-home').includes('연결 안 됨'));
+  w.simConnect(); w.eval('simCal(CAL_DONE, 0, 3.2, 28.0); calResultShown = true; renderCal();'); await sleep(1700);
+  check('[연습] 연결·보정 후 "센서 준비됨"', pvTxt('pv-home').includes('센서 준비됨'), pvTxt('pvSensor'));
+  clickText('pv-home', '새 실험 만들기'); await sleep(50);
+  check('[연습] 실험 만들기 화면', vis(d, 'pv-exp') && pvTxt('pv-exp').includes('바꿔 볼 것'));
+  clickText('pv-exp', '이 실험으로 치기'); await sleep(50);
+  check('[연습] 빈 실험 문장은 시작 안 됨', vis(d, 'pv-exp'));
+  d.getElementById('pvExpText').value = '왼손 등을 덜 돌려 본다';
+  clickText('pv-exp', '이 실험으로 치기'); await sleep(50);
+  check('[연습] 치는 중 화면 + 실험 문장', vis(d, 'pv-hit') && pvTxt('pv-hit').includes('왼손 등을 덜 돌려 본다') && pvTxt('pv-hit').includes('스윙하세요'));
+  const swing = async off => { w.eval('simPose={open:0,loft:0,lie:0};simGoal={open:0,loft:0,lie:0};simOff=' + off + ';simSwing={start:performance.now()+500};'); await sleep(3000); };
+  await swing(1.0);
+  check('[연습] 스윙 → "방금 페이스는?"', pvTxt('pv-hit').includes('방금 페이스는?'), pvTxt('pv-hit').slice(0, 80));
+  clickText('pv-hit', '열림'); await sleep(30);
+  check('[연습] 방향 → 확신도 묻기', pvTxt('pv-hit').includes('얼마나 확실해요?'));
+  clickText('pv-hit', '확실'); await sleep(30);
+  const s1 = w.eval('pvData.swings[pvData.swings.length-1]');
+  const huge = d.querySelector('#pv-hit .pv-huge');
+  check('[연습] 공개: 큰 숫자 = 기록된 임팩트', huge && huge.textContent === w.pvFmt(s1.imp) && s1.pred === 'o' && s1.conf === 'sure' && s1.shown, huge && huge.textContent);
+  check('[연습] 곡선 40점 저장', s1.curve.length === 40 && s1.ti > 0.3 && s1.ti < 0.9, s1.ti);
+  w.eval("pvData.set.fb = 'five'");
+  await swing(-3.0);
+  d.querySelector('#pv-hit .pv-skip').click(); await sleep(30);
+  check('[연습] 5번마다: 결과 숨김 🙈', pvTxt('pv-hit').includes('이번엔 결과를 숨겨요'));
+  clickText('pv-hit', '보는 중'); await sleep(30);
+  check('[연습] 보는 중: 숨긴 스윙은 값 대신 🙈', d.querySelectorAll('#pv-hit .pv-line').length === 2 && pvTxt('pv-hit').includes('🙈'));
+  clickText('pv-hit', '끝내고 확인하기'); await sleep(30);
+  check('[연습] 확인 화면: 실험 전/중 비교', vis(d, 'pv-confirm') && !!d.getElementById('pvCmp') && pvTxt('pv-confirm').includes('실험 중 2번'));
+  clickText('pv-confirm', '좋았음'); d.getElementById('pvExpMemo').value = '손목보다 몸이 먼저';
+  clickText('pv-confirm', '저장하고 일지'); await sleep(30);
+  const e1 = w.eval('pvData.exps[0]');
+  check('[연습] 실험 끝: 판단·메모 저장', !!e1.ended && e1.verdict === 'ok' && e1.memo === '손목보다 몸이 먼저');
+  check('[연습] 일지: 끝난 실험은 숨긴 값도 공개', vis(d, 'pv-journal') && !pvTxt('pv-journal').includes('🙈') && pvTxt('pv-journal').includes('좋았음'));
+  const ta = d.querySelector('#pv-journal .pv-card.gold textarea'); ta.value = '템포를 빠르게 해도 되는지'; ta.dispatchEvent(new w.Event('change'));
+  clickText('pv-journal', '홈으로'); await sleep(30);
+  check('[연습] 홈: "다음에 해 볼 것" 카드', pvTxt('pv-home').includes('템포를 빠르게 해도 되는지') && !!d.getElementById('pvHomeGrowth'));
+  w.setMode('history'); await sleep(30);
+  check('[연습] 히스토리: 성장 그래프 + 날짜 카드', !!d.getElementById('pvGrowth') && d.querySelectorAll('#pv-history .pv-day').length === 1);
+  clickText('pv-history', '실험'); await sleep(30);
+  check('[연습] 히스토리: 실험 가지', d.querySelectorAll('#pv-history .pv-node').length === 1);
+  w.setMode('settings'); await sleep(30);
+  check('[연습] 설정: 빈도 4개 + 예전 기능', d.querySelectorAll('#pv-settings .pv-seg button').length === 4 && pvTxt('pv-settings').includes('연습 (8구간)'));
+  clickText('pv-settings', '모니터'); await sleep(30);
+  check('[연습] 예전 기능 → 탭 줄 + ⌂ 홈', vis(d, 'panel-monitor') && vis(d, 'legacyTabs') && pvTxt('legacyTabs').includes('홈'));
+  check('[연습] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 400));
+  w.close();
+
+  ({ w, d, errors } = makeDom('?sim=1&demo=practice', null, true));
+  await sleep(300);
+  check('[연습 시연] 가짜 기록 + 다음에 해 볼 것', w.eval('pvData.swings.length') > 80 && pvTxt('pv-home').includes('템포를 빠르게'), w.eval('pvData.swings.length'));
+  w.setMode('history'); await sleep(30); clickText('pv-history', '실험'); await sleep(30);
+  check('[연습 시연] 실험 가지 들여쓰기', d.querySelectorAll('#pv-history .pv-node').length === 7 && pvTxt('pv-history').includes('↳'));
+  w.pvOpenDay(w.pvDay(Date.now())); await sleep(30);
+  check('[연습 시연] 오늘 일지', d.querySelectorAll('#pv-journal .pv-line').length > 5);
+  check('[연습 시연] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 400));
   w.close();
 
   console.log(fails ? `\n실패 ${fails}개` : '\n전부 통과');
