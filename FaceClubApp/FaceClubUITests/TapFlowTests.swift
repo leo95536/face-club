@@ -49,4 +49,18 @@ final class TapFlowTests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.navigationBars["스윙 3D"].waitForExistence(timeout: 5), "3D 시트가 열리지 않음")
     }
+
+    /// 마친 실험을 펼쳐 "이 실험 다시 하기" → 치는 화면
+    func testResumeExperimentGoesToHit() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "homeopen"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 8))
+        let resume = app.buttons["이 실험 다시 하기"]
+        for _ in 0..<4 where !resume.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(resume.waitForExistence(timeout: 3), "다시 하기 버튼이 없음")
+        resume.tap()
+        XCTAssertTrue(app.navigationBars["실험 중"].waitForExistence(timeout: 5), "치는 화면으로 가지 않음")
+        XCTAssertTrue(app.staticTexts["스윙하세요"].exists)
+    }
 }

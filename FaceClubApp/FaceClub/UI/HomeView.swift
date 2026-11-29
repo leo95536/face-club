@@ -161,7 +161,7 @@ struct HomeView: View {
     @ViewBuilder private var expList: some View {
         let store = m.store
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
-        let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.start) >= cut }
+        let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
         let count = { (v: String) in list.filter { $0.verdict == v }.count }
         Toggles(items: [("all", "모두 \(list.count)"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
         if graph {
@@ -203,7 +203,11 @@ struct HomeView: View {
                 case .exp(let e, let depth):
                     ExpNode(exp: e, depth: depth, open: openItem == e.id,
                             tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
-                            onDay: { path.append(.journal($0)) }, onSwing: openSheet)
+                            onDay: { path.append(.journal($0)) }, onSwing: openSheet,
+                            onResume: {
+                                if m.store.activeExp?.id == e.id { m.store.resetHit(); path.append(.hit) }
+                                else if m.store.resumeExp(e.id) { path.append(.hit) }
+                            })
                         .opacity(match.contains(e.id) ? 1 : 0.4)
                 case .free(let day, let sw):
                     FreeNode(day: day, swings: sw, open: openItem == "free" + day,
@@ -224,7 +228,7 @@ struct HomeView: View {
     /// 실험은 한 단계로만 (레오 11/29: 위아래 실험으로 나누지 않음). 판단 필터에 맞는 실험만, 최근이 위
     /// + 자유 연습(날짜별, 필터가 '모두'일 때만)
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
-        let shown = list.filter { verdict == "all" || $0.verdict == verdict }.sorted { $0.start > $1.start }
+        let shown = list.filter { verdict == "all" || $0.verdict == verdict }.sorted { $0.lastStart > $1.lastStart }
         var items = shown.map { Item.exp($0, 0) }
         if verdict == "all" {
             var byDay: [String: [PSwing]] = [:]
@@ -304,6 +308,7 @@ struct ExpNode: View {
     let tap: () -> Void
     var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
+    var onResume: () -> Void = {}
 
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
@@ -321,7 +326,7 @@ struct ExpNode: View {
                             VerdictBadge(exp: exp)
                         }
                         HStack(spacing: 6) {
-                            Text(Fmt.dayLabel(PracticeStore.day(exp.start))).font(.caption).foregroundStyle(C.gray)
+                            Text(Fmt.dayLabel(PracticeStore.day(exp.lastStart)) + (exp.roundCount > 1 ? " · \(exp.roundCount)회" : "")).font(.caption).foregroundStyle(C.gray)
                             Spacer()
                             Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
                         }
@@ -340,11 +345,26 @@ struct ExpNode: View {
                 ExpMemoField(exp: exp)
                 SwingFlow(list: n, onSwing: onSwing)
                 SwingRows(list: n, onSwing: onSwing)
-                DayLink { onDay(PracticeStore.day(exp.start)) }
+                resumeButton
+                DayLink { onDay(PracticeStore.day(exp.lastStart)) }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .padding(.leading, CGFloat(min(depth, 4)) * 14)
+    }
+}
+
+extension ExpNode {
+    /// 같은 실험을 다시 하기 (다른 실험이 진행 중이면 안내만)
+    @ViewBuilder var resumeButton: some View {
+        let active = m.store.activeExp
+        if active?.id == exp.id {
+            Button("이어서 치기", action: onResume).buttonStyle(PillButtonStyle(primary: true))
+        } else if active == nil {
+            Button(action: onResume) { Label("이 실험 다시 하기", systemImage: "arrow.clockwise") }.buttonStyle(PillButtonStyle(primary: true))
+        } else {
+            Text("진행 중인 실험을 먼저 마쳐 주세요").font(.caption).foregroundStyle(C.gray)
+        }
     }
 }
 

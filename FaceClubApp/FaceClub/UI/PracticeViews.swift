@@ -284,30 +284,33 @@ struct ConfirmView: View {
         let store = m.store
         ScrollView {
             if let e = store.activeExp {
-                let during = store.swings(ofExp: e.id)
-                let before = Array(store.data.swings.filter { $0.t < e.start }.suffix(PracticeStore.recent))
+                // 이번 회차 vs (다시 한 실험이면) 지난 회차들, (처음이면) 실험 전 20번
+                let all = store.swings(ofExp: e.id)
+                let during = all.filter { $0.t >= e.roundStart }
+                let again = e.roundCount > 1
+                let before = again ? all.filter { $0.t < e.roundStart } : Array(store.data.swings.filter { $0.t < e.start }.suffix(PracticeStore.recent))
                 let nb = before.count
                 let vals = before.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, dim: true) }
                     + during.enumerated().map { DotVal(id: nb + $0.offset, v: $0.element.imp) }
                 var groups: [DotGroup] = [], means: [DotMean] = []
                 let _ = {
-                    if nb > 0 { groups.append(DotGroup(from: 0, to: nb - 1, label: "전 \(nb)번")); means.append(DotMean(from: 0, to: nb - 1, v: before.imps.mean)) }
+                    if nb > 0 { groups.append(DotGroup(from: 0, to: nb - 1, label: again ? "지난 회차 \(nb)번" : "전 \(nb)번")); means.append(DotMean(from: 0, to: nb - 1, v: before.imps.mean)) }
                     if !during.isEmpty {
-                        groups.append(DotGroup(from: nb, to: vals.count - 1, label: "실험 \(during.count)번"))
+                        groups.append(DotGroup(from: nb, to: vals.count - 1, label: again ? "\(e.roundCount)회차 \(during.count)번" : "실험 \(during.count)번"))
                         means.append(DotMean(from: nb, to: vals.count - 1, v: during.imps.mean))
                     }
                 }()
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("이번 실험").font(.caption).foregroundStyle(C.gray)
+                        Text(again ? "이번 실험 · \(e.roundCount)회차" : "이번 실험").font(.caption).foregroundStyle(C.gray)
                         Text(e.text).font(.title3.weight(.bold))
                     }
                     if !during.isEmpty {
                         let md = during.imps.mean
                         HStack(spacing: 0) {
-                            BigStat(label: "평균", value: Fmt.deg(md), color: FaceClass(md).color, sub: nb > 0 ? "전 " + Fmt.deg(before.imps.mean) : nil)
-                            BigStat(label: "흩어짐", value: "±" + String(format: "%.1f°", during.imps.sd), sub: nb > 1 ? "전 ±" + String(format: "%.1f°", before.imps.sd) : nil)
-                            BigStat(label: "예측 적중", value: Fmt.pct(during.predAccuracy), sub: nb > 0 ? "전 " + Fmt.pct(before.predAccuracy) : nil)
+                            BigStat(label: "평균", value: Fmt.deg(md), color: FaceClass(md).color, sub: nb > 0 ? (again ? "지난 " : "전 ") + Fmt.deg(before.imps.mean) : nil)
+                            BigStat(label: "흩어짐", value: "±" + String(format: "%.1f°", during.imps.sd), sub: nb > 1 ? (again ? "지난 ±" : "전 ±") + String(format: "%.1f°", before.imps.sd) : nil)
+                            BigStat(label: "예측 적중", value: Fmt.pct(during.predAccuracy), sub: nb > 0 ? (again ? "지난 " : "전 ") + Fmt.pct(before.predAccuracy) : nil)
                         }
                         .cardStyle()
                     }
@@ -332,7 +335,10 @@ struct ConfirmView: View {
                     .buttonStyle(.big)
                 }
                 .padding(16)
-                .onAppear { if memo.isEmpty { memo = e.memo } }
+                .onAppear {
+                    if memo.isEmpty { memo = e.memo }
+                    if verdict == nil { verdict = Verdict(rawValue: e.verdict ?? "") }   // 다시 한 실험은 지난 판단을 미리 채움
+                }
             } else {
                 Text("진행 중인 실험이 없어요").foregroundStyle(C.gray).padding(30)
             }

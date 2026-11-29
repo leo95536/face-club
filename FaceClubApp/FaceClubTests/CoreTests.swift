@@ -333,3 +333,44 @@ final class ExpMemoTests: XCTestCase {
         XCTAssertEqual(s.exp(id)?.memo, "몸이 먼저")     // 마칠 때는 공백 정리
     }
 }
+
+/// 같은 실험 다시 하기 (11/29 레오)
+final class ResumeTests: XCTestCase {
+    private func film(_ impact: Double) -> Film { Simulator.film(impact: impact)! }
+
+    func testResumeKeepsOneExperimentAndCountsRounds() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json")
+        s.data = PData()
+        s.data.set.fb = "five"                                  // 숨김이 생기는 빈도로
+        s.createExp(text: "왼손 등", parent: nil, fromDay: nil)
+        let id = s.activeExp!.id
+        s.inHit = true
+        s.record(film(1)); s.predict(.s)                       // 1회차 1번: 숨김
+        s.finishExp(verdict: .unk, memo: "애매")
+        XCTAssertFalse(s.masked(s.data.swings[0]))              // 마치면 공개
+
+        XCTAssertTrue(s.resumeExp(id))
+        XCTAssertEqual(s.activeExp?.id, id)
+        XCTAssertEqual(s.exp(id)?.roundCount, 2)
+        XCTAssertTrue(s.sessionSwings.isEmpty)                  // 이번 회차는 새로 셈
+        XCTAssertFalse(s.masked(s.data.swings[0]))              // 지난 회차 결과는 다시 가리지 않음
+        s.record(film(0.5)); s.predict(.s)
+        XCTAssertEqual(s.sessionSwings.count, 1)
+        XCTAssertEqual(s.swings(ofExp: id).count, 2)             // 같은 실험에 쌓임
+        XCTAssertEqual(s.data.exps.count, 1)
+
+        s.finishExp(verdict: .ok, memo: "두 번째는 좋았음")
+        XCTAssertEqual(s.exp(id)?.verdict, "ok")
+        // 다른 실험이 진행 중이면 다시 하기 안 됨 (판단 없이 닫지 않음)
+        s.createExp(text: "다른 실험", parent: nil, fromDay: nil)
+        XCTAssertFalse(s.resumeExp(id))
+        XCTAssertNotNil(s.exp(id)?.ended)
+    }
+
+    func testRoundsDecodeFromOldBackup() throws {
+        let json = #"{"exps":[{"id":"e1","text":"t","start":1,"ended":2,"memo":""}],"swings":[]}"#
+        let d = try JSONDecoder().decode(PData.self, from: Data(json.utf8))
+        XCTAssertEqual(d.exps[0].rounds, [])
+        XCTAssertEqual(d.exps[0].roundCount, 1)
+    }
+}

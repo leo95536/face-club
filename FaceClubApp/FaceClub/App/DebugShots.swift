@@ -36,6 +36,13 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
+        case "again":   // 마친 실험을 다시 해서 2회차 실험 결과 화면
+            if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
+                s.inHit = true
+                swing(0.3, pred: .s); swing(-0.6, pred: .s); swing(1.1, pred: .s)
+                s.inHit = false
+            }
+            path = [.hit, .confirm]
         case "journalsheet":
             UserDefaults.standard.set(true, forKey: "debug.sheet")
             path = [.journal(PracticeStore.today)]

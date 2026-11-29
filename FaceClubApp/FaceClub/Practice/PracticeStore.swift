@@ -88,8 +88,9 @@ final class PracticeStore {
     func swings(ofExp id: String) -> [PSwing] { data.swings.filter { $0.exp == id } }
     func swings(onDay d: String) -> [PSwing] { data.swings.filter { Self.day($0.t) == d } }
 
+    /// 지금 회차의 스윙 (다시 하기로 이어 간 실험은 이번 회차만)
     var sessionSwings: [PSwing] {
-        if let e = activeExp { return swings(ofExp: e.id) }
+        if let e = activeExp { return swings(ofExp: e.id).filter { $0.t >= e.roundStart } }
         if let f = free { return data.swings.filter { $0.exp == nil && $0.t >= f } }
         return []
     }
@@ -97,7 +98,7 @@ final class PracticeStore {
     /// 결과를 숨긴 스윙은 그 실험(또는 자유 연습)이 끝날 때까지 값을 가린다
     func masked(_ s: PSwing) -> Bool {
         if s.shown { return false }
-        if let e = s.exp { return exp(e).map { $0.ended == nil } ?? false }
+        if let e = s.exp { return exp(e).map { $0.ended == nil && s.t >= $0.roundStart } ?? false }   // 지난 회차는 이미 공개됨
         if let f = free { return s.t >= f }
         return false
     }
@@ -214,6 +215,18 @@ final class PracticeStore {
         free = nil
         hit = Hit()
         save()
+    }
+
+    /// 마친 실험을 다시 하기: 진행 중인 실험이 없을 때만 (다른 실험을 판단 없이 닫지 않으려고)
+    @discardableResult
+    func resumeExp(_ id: String) -> Bool {
+        guard activeExp == nil, let i = data.exps.firstIndex(where: { $0.id == id }), data.exps[i].ended != nil else { return false }
+        data.exps[i].ended = nil
+        data.exps[i].rounds.append(Self.nowMs())
+        free = nil
+        hit = Hit()
+        save()
+        return true
     }
 
     func finishExp(verdict: Verdict?, memo: String) {

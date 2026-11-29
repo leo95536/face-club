@@ -81,10 +81,19 @@ struct PExp: Codable, Identifiable, Equatable {
     var verdict: String?         // "ok" "unk" "no"
     var memo: String
     var parent: String?
+    /// 다시 하기로 이어 간 회차들의 시작 시각 (1회차는 start). 레오 11/29: 같은 실험을 여러 번 반복
+    var rounds: [Double] = []
 
     init(id: String, text: String, start: Double, ended: Double? = nil, verdict: String? = nil, memo: String = "", parent: String? = nil) {
         self.id = id; self.text = text; self.start = start; self.ended = ended; self.verdict = verdict; self.memo = memo; self.parent = parent
     }
+
+    /// 지금(마지막) 회차 시작
+    var roundStart: Double { rounds.last ?? start }
+    /// 회차 수
+    var roundCount: Int { rounds.count + 1 }
+    /// 마지막으로 시작한 때 (목록 정렬용)
+    var lastStart: Double { roundStart }
 
     init(from dec: Decoder) throws {
         let c = try dec.container(keyedBy: CodingKeys.self)
@@ -95,6 +104,7 @@ struct PExp: Codable, Identifiable, Equatable {
         verdict = try c.decodeIfPresent(String.self, forKey: .verdict)
         memo = try c.decodeIfPresent(String.self, forKey: .memo) ?? ""
         parent = try c.decodeIfPresent(String.self, forKey: .parent)
+        rounds = try c.decodeIfPresent([Double].self, forKey: .rounds) ?? []
     }
 }
 
