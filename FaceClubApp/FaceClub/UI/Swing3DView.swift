@@ -315,6 +315,9 @@ struct GhostPanel: View {
     let film: Film
     let id: String
     var height: CGFloat = 400
+    /// 한 화면용: 잔상/헤드 고정은 3D 안 왼쪽 위, 방향·표시는 "보기" 메뉴, 8컷/곡선은 하나만 (레오 11/30 시안)
+    var compact = false
+    @AppStorage("ghost.face") private var faceView = "strip"
     @State private var s = Scene3D()
     @State private var mode = Scene3D.GhostMode.all
     @State private var step = 7
@@ -330,8 +333,10 @@ struct GhostPanel: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Toggles(items: [("swing", "스윙 잔상"), ("head", "헤드 고정")], sel: $lens)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if !compact {
+                Toggles(items: [("swing", "스윙 잔상"), ("head", "헤드 고정")], sel: $lens)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             SceneKitView(s: s)
                 .id(resetKey)
                 .frame(maxWidth: .infinity)
@@ -340,11 +345,39 @@ struct GhostPanel: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(alignment: .topLeading) {
                     let c = film.cuts[min(shown, 7)]
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text((lens == "head" ? "헤드 고정 · " : "잔상 · ") + "\(min(shown, 7) + 1)/8").bold()
-                        (Text(c.name + " ") + Text(Fmt.deg(c.open)).foregroundColor(FaceClass(c.open).color))
+                    VStack(alignment: .leading, spacing: 6) {
+                        if compact {
+                            Toggles(items: [("swing", "잔상"), ("head", "헤드 고정")], sel: $lens).fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((compact ? "" : (lens == "head" ? "헤드 고정 · " : "잔상 · ")) + "\(min(shown, 7) + 1)/8").bold()
+                            (Text(c.name + " ") + Text(Fmt.deg(c.open)).foregroundColor(FaceClass(c.open).color))
+                        }
+                        .font(.caption).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
                     }
-                    .font(.caption).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
+                    .padding(10)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if compact && lens == "swing" {
+                        Menu {
+                            Picker("방향", selection: $viewDeg) { Text("정면").tag(0.0); Text("사선").tag(45.0); Text("옆").tag(90.0) }
+                            Picker("표시", selection: $showRaw) { ForEach(Scene3D.Show.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
+                        } label: {
+                            Label("보기", systemImage: "slider.horizontal.3").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 6).background(.black.opacity(0.45), in: Capsule())
+                        }
+                        .padding(10)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if compact {
+                        HStack(spacing: 8) {
+                            Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
+                            Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
+                            Text("➜ 페이스").foregroundStyle(Color(IronModel.arrowColor))
+                        }
+                        .font(.caption2).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
+                    }
                 }
             HStack(spacing: 8) {
                 Toggles(items: Scene3D.GhostMode.allCases.map { ($0, $0.rawValue) }, sel: $mode)
@@ -355,13 +388,21 @@ struct GhostPanel: View {
                 Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
                     .buttonStyle(.bordered)
             }
-            if lens == "swing" {
+            if lens == "swing" && !compact {
                 HStack(spacing: 6) {
                     Toggles(items: [(0.0, "정면"), (45.0, "사선"), (90.0, "옆")], sel: $viewDeg)
                     Spacer()
                     Toggles(items: Scene3D.Show.allCases.map { ($0.rawValue, $0.rawValue) }, sel: $showRaw)
                 }
             }
+            if compact {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggles(items: [("strip", "8컷"), ("curve", "곡선")], sel: $faceView).fixedSize()
+                    if faceView == "curve" { OpenCurve(film: film, pos: pos) }
+                    else { FaceStrip(film: film, current: min(shown, 7)) { k in playStart = nil; step = k } }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
             HStack(spacing: 10) {
                 Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
                 Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
@@ -372,6 +413,7 @@ struct GhostPanel: View {
             .font(.caption)
             FaceStrip(film: film, current: min(shown, 7)) { k in playStart = nil; step = k }
             OpenCurve(film: film, pos: pos)
+            }
         }
         .onAppear { s.show = Scene3D.Show(rawValue: showRaw) ?? .both; s.ghostDeg = viewDeg; rebuild(); startPlay() }
         .onChange(of: showRaw) { _, v in s.show = Scene3D.Show(rawValue: v) ?? .both }
