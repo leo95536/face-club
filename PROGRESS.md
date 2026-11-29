@@ -3,6 +3,23 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-29 23:37 — [범위 밖, 레오 승인] 여러 회차 실험: 회차 요약 줄(H3) 반영, 시안 화면 정리
+- 레오: H3 진행.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `App/FaceClubApp.swift`, `App/DebugShots.swift`, `FaceClubUITests/TapFlowTests.swift`):
+  - 회차가 2개 이상인 실험을 펼치면: 메모 → 실험 전체 숫자 칸 → 회차 요약 줄(최근 회차부터 "2회차 11/29 (일) −1.2° 4/6") → 고른 회차의 그래프·목록 → 그 회차 날짜의 그날 일지.
+    - 처음엔 최근 회차가 열려 있음.
+  - 회차 1개 실험은 전과 같음.
+  - 지움:
+    - H1·H2 코드, `debug.rounds`.
+    - 카드 디자인 비교 화면 `UI/CardConcepts.swift`와 `-shot card*` (카드 논의가 끝나서).
+  - UI 테스트 추가: 회차 요약 줄 "1회차"를 누르면 1회차 스윙(10:05)이 보임.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 5개 통과. 화면 `docs/ios_app/rounds.png`.
+- 남은 문제 / 리스크:
+  - 회차를 날짜로만 구분함. 같은 날 두 번 다시 연습하면 요약 줄 날짜가 같게 보임.
+  - 실제 보드 미검증.
+- 레오에게 필요한 것: 폰에서 실험 탭 전체 흐름 확인 (실험 하나를 다시 연습해 보면 회차 줄이 생김).
+- 커밋: `6e51617` Show multi-round experiments as round summary rows. 이 기록은 아래 커밋.
+
 ## 2026-11-29 23:31 — [범위 밖, 레오 요청] "다시 연습하기"로 문구 변경 + 여러 회차 실험 보기 시안
 - 레오: "다시 쳐 보기"는 별로 → "다시 연습하기" 정도. 회차 시안 그려 보기.
 - 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `UI/Charts.swift`, `App/DebugShots.swift`):
