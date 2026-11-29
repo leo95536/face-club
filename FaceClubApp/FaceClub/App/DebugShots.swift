@@ -20,6 +20,7 @@ enum DebugShots {
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
         UserDefaults.standard.set(0, forKey: "home.range")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
+        UserDefaults.standard.removeObject(forKey: "debug.openId")
 
         func swing(_ imp: Double, pred: FaceClass?) {
             if let f = Simulator.film(impact: imp) { m.link.lastFilm = f; s.record(f) }
@@ -39,6 +40,15 @@ enum DebugShots {
         case "cardA", "cardB", "cardC", "cardD", "cardE", "card1", "card2", "card3", "cardg1", "cardg2", "cardg3", "cardv1", "cardv2", "cardv3", "cardv4", "cardr1", "cardr2", "cardr3", "cardr4", "cardb1", "cardb2", "cardb3", "cardb4", "cardl1", "cardl2", "cardl3", "cardl4", "cardt1", "cardt2", "cardt3", "cardt4":
             if let e = s.data.exps.first(where: { $0.id == "e_demo4" }) { s.resumeExp(e.id); s.finishExp(verdict: .ok, memo: e.memo) }   // 회차 표시 보이게
             path = [.concepts((shot.hasPrefix("cardg") || shot.hasPrefix("cardv") || shot.hasPrefix("cardr") || shot.hasPrefix("cardb") || shot.hasPrefix("cardl") || shot.hasPrefix("cardt")) ? String(shot.suffix(2)) : String(shot.last!))]
+        case "rounds":   // 11/26 실험을 오늘 다시 연습해 2회차가 있는 실험을 펼침
+            if let e = s.data.exps.first(where: { $0.text.hasPrefix("왼손 등을 하늘 쪽으로 덜") }), s.resumeExp(e.id) {
+                s.inHit = true
+                for v in [0.4, -0.8, 1.6, -0.3, 0.9, -1.2] { swing(v, pred: .s) }
+                s.inHit = false
+                s.finishExp(verdict: .ok, memo: e.memo)
+                UserDefaults.standard.set(e.id, forKey: "debug.openId")
+                UserDefaults.standard.set(true, forKey: "debug.open")
+            }
         case "again":   // 마친 실험을 다시 해서 2회차 실험 결과 화면
             if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
                 s.inHit = true

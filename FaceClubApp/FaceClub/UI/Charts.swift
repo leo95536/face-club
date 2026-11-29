@@ -80,8 +80,8 @@ struct DotsChart: View {
             }
         }
         .chartXScale(domain: -0.5...xMax)
-        .chartYScale(domain: -lim...lim)
-        .chartPlotStyle { $0.padding(.top, headroom) }
+        // 위 빈 띠는 y 범위를 위로 늘려서 만듦 (눈금 글자와 점이 어긋나지 않게)
+        .chartYScale(domain: -lim...(lim + (headroom > 0 ? 2 * lim * Double(headroom / max(height - headroom - 20, 40)) : 0)))
         .chartXAxis(.hidden)
         .chartOverlay { proxy in
             if onSelect != nil {
