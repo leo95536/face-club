@@ -37,9 +37,6 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
-        case "cardA", "cardB", "cardC", "cardD", "cardE", "card1", "card2", "card3", "cardg1", "cardg2", "cardg3", "cardv1", "cardv2", "cardv3", "cardv4", "cardr1", "cardr2", "cardr3", "cardr4", "cardb1", "cardb2", "cardb3", "cardb4", "cardl1", "cardl2", "cardl3", "cardl4", "cardt1", "cardt2", "cardt3", "cardt4":
-            if let e = s.data.exps.first(where: { $0.id == "e_demo4" }) { s.resumeExp(e.id); s.finishExp(verdict: .ok, memo: e.memo) }   // 회차 표시 보이게
-            path = [.concepts((shot.hasPrefix("cardg") || shot.hasPrefix("cardv") || shot.hasPrefix("cardr") || shot.hasPrefix("cardb") || shot.hasPrefix("cardl") || shot.hasPrefix("cardt")) ? String(shot.suffix(2)) : String(shot.last!))]
         case "rounds":   // 11/26 실험을 오늘 다시 연습해 2회차가 있는 실험을 펼침
             if let e = s.data.exps.first(where: { $0.text.hasPrefix("왼손 등을 하늘 쪽으로 덜") }), s.resumeExp(e.id) {
                 s.inHit = true

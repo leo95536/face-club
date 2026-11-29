@@ -24,7 +24,6 @@
 		849F3F212BCB7B886FAB142B /* SwingViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 550E4851F3E82DE0A82F6566 /* SwingViewer.swift */; };
 		9DE33CCAD2D43FBEF5B8FD53 /* LegacyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AD087B903948DEF939CF0D /* LegacyViews.swift */; };
 		B489BA8DF840282E63953687 /* DebugShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C63F67B668E31A5FE555582 /* DebugShots.swift */; };
-		B770087DD52B3708CF894D2E /* CardConcepts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABBE300ADE256CF951598B4 /* CardConcepts.swift */; };
 		B867E227D25F9719A45E058A /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6293B1613272C7168A803980 /* CoreTests.swift */; };
 		C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA049B6753E7FDF9C84105F /* DemoData.swift */; };
 		C2737EA16ADB4F94AAEE8B79 /* LegacyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */; };
@@ -57,7 +56,6 @@
 		0F90C2C85BB63C9FCE207273 /* Charts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charts.swift; sourceTree = "<group>"; };
 		130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModel.swift; sourceTree = "<group>"; };
 		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		1ABBE300ADE256CF951598B4 /* CardConcepts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardConcepts.swift; sourceTree = "<group>"; };
 		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
 		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
@@ -88,7 +86,6 @@
 		1CEFC5799B0FCF5713649514 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				1ABBE300ADE256CF951598B4 /* CardConcepts.swift */,
 				0F90C2C85BB63C9FCE207273 /* Charts.swift */,
 				CF35581F7B74E0D451550DD4 /* FaceFilm.swift */,
 				D1D820748E8F2F48F938D740 /* HomeView.swift */,
@@ -310,7 +307,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B770087DD52B3708CF894D2E /* CardConcepts.swift in Sources */,
 				1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */,
 				B489BA8DF840282E63953687 /* DebugShots.swift in Sources */,
 				C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */,

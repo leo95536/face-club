@@ -62,4 +62,17 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["실험 중"].waitForExistence(timeout: 5), "치는 화면으로 가지 않음")
         XCTAssertTrue(app.staticTexts["스윙하세요"].exists)
     }
+
+    /// 회차가 2개인 실험: 회차 요약 줄을 누르면 그 회차 스윙만
+    func testRoundSummaryPicksRound() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "rounds"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
+        let first = app.buttons.containing(NSPredicate(format: "label BEGINSWITH '1회차'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 3), "1회차 줄이 없음")
+        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS '10:05'")).firstMatch.exists, "처음엔 최근 회차만")
+        first.tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS '10:05'")).firstMatch.waitForExistence(timeout: 3), "1회차 스윙이 안 보임")
+    }
 }

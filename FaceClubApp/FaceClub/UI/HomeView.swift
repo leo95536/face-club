@@ -335,7 +335,7 @@ struct ExpNode: View {
     let tap: () -> Void
     var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
-    @State private var pick = 0   // 고른 회차 (0 = 전체/최근)
+    @State private var pick = 0   // 고른 회차 (0 = 최근)
 
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
@@ -390,15 +390,6 @@ struct ExpNode: View {
         }
     }
 
-    /// 회차 시안 (h1 구분 띠 / h2 토글 / h3 요약 줄) — 비교용, 결정 후 하나로
-    private var roundsKind: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.rounds") ?? "h1"
-        #else
-        "h1"
-        #endif
-    }
-
     // 메모 → 평균 / 스퀘어 / 예측 적중 (레오 11/29 S3, 메모를 맨 위로) → 그래프 → 스윙 목록(5줄 + 모두 보기, Q4)
     @ViewBuilder private func detail(_ n: [PSwing]) -> some View {
         let ps = parts(n)
@@ -410,54 +401,12 @@ struct ExpNode: View {
                 SwingRows(list: n, onSwing: onSwing, limit: 5)
                 DayLink { onDay(PracticeStore.day(exp.lastStart)) }
             } else {
-                switch roundsKind {
-                case "h2": roundsToggle(n, ps)
-                case "h3": roundsSummary(n, ps)
-                default: roundsBands(n, ps)
-                }
+                roundsSummary(n, ps)   // 회차 요약 줄 (레오 11/29 H3)
             }
         }
     }
 
-    /// h1: 그래프에 회차 띠, 목록은 회차 머리줄로 나눔
-    @ViewBuilder private func roundsBands(_ n: [PSwing], _ ps: [Part]) -> some View {
-        stats(n)
-        let groups: [DotGroup] = {
-            var g: [DotGroup] = [], i = 0
-            for p in ps where !p.list.isEmpty { g.append(DotGroup(from: i, to: i + p.list.count - 1, label: "\(p.k)회차")); i += p.list.count }
-            return g
-        }()
-        SwingFlow(list: n, onSwing: onSwing, groups: groups)
-        ForEach(ps.reversed(), id: \.k) { p in   // 최근 회차가 위
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("\(p.k)회차").font(.footnote.weight(.semibold))
-                    Text(Fmt.dayLabel(p.day)).font(.footnote).foregroundStyle(C.gray)
-                    Spacer()
-                    Button { onDay(p.day) } label: {
-                        HStack(spacing: 3) { Text("그날 일지"); Image(systemName: "chevron.right").font(.caption2.weight(.semibold)) }
-                            .font(.caption.weight(.semibold)).foregroundStyle(C.link)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 6)
-                SwingRows(list: p.list, onSwing: onSwing, limit: 5, title: false)
-            }
-        }
-    }
-
-    /// h2: 맨 위 토글 [전체 | 1회차 | 2회차], 고른 회차만
-    @ViewBuilder private func roundsToggle(_ n: [PSwing], _ ps: [Part]) -> some View {
-        Toggles(items: [(0, "전체")] + ps.map { ($0.k, "\($0.k)회차 " + Fmt.md($0.day)) }, sel: $pick)
-        let p = ps.first { $0.k == pick }
-        let list = p?.list ?? n
-        stats(list)
-        SwingFlow(list: list, onSwing: onSwing)
-        SwingRows(list: list, onSwing: onSwing, limit: 5)
-        if let p { DayLink { onDay(p.day) } }
-    }
-
-    /// h3: 회차 요약 줄 (날짜 · 평균 · 스퀘어), 누른 회차만 그래프·목록
+    /// 회차 요약 줄 (날짜 · 평균 · 스퀘어), 누른 회차만 그래프·목록 (기본은 최근 회차). 위 숫자 칸은 실험 전체
     @ViewBuilder private func roundsSummary(_ n: [PSwing], _ ps: [Part]) -> some View {
         stats(n)
         let sel = pick == 0 ? ps.count : pick
@@ -543,7 +492,6 @@ struct SwingFlow: View {
     @Environment(AppModel.self) private var m
     let list: [PSwing]
     let onSwing: ([PSwing], Int) -> Void
-    var groups: [DotGroup] = []
 
     var body: some View {
         if list.isEmpty {
@@ -553,7 +501,7 @@ struct SwingFlow: View {
                 (Text("스윙별 페이스 각도").fontWeight(.semibold) + Text(" (임팩트)")).font(.caption).foregroundStyle(C.gray)
                     .accessibilityIdentifier("swingFlowTitle")
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: m.store.masked($0.element), star: $0.element.star) },
-                          groups: groups, height: groups.isEmpty ? 140 : 156, onSelect: { onSwing(list, $0) }, headroom: groups.isEmpty ? 24 : 40)   // 회차 이름은 안내 알약 아래 줄
+                          height: 140, onSelect: { onSwing(list, $0) }, headroom: 24)
                     .overlay(alignment: .topTrailing) {   // 레오 11/29: 그래프 안 오른쪽 위
                         Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
                             .padding(.horizontal, 7).padding(.vertical, 3)
@@ -650,17 +598,14 @@ struct SwingRows: View {
     let onSwing: ([PSwing], Int) -> Void
     /// 처음엔 이만큼만 (nil = 전부). 나머지는 "모두 보기"
     var limit: Int? = nil
-    var title = true
     @State private var all = false
 
     var body: some View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 // 스윙 수는 머리말에, "눌러서 3D"는 그래프 안에 있어 빼고 제목만 (레오 11/29: 중복 빼기)
-                if title {
-                    Text("스윙 목록").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                        .padding(.bottom, 4)
-                }
+                Text("스윙 목록").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                    .padding(.bottom, 4)
                 let shown = all || limit == nil ? list.count : min(list.count, limit!)
                 ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, s in
                     if i > 0 { Divider().overlay(C.line) }
