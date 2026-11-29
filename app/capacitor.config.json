@@ -1,0 +1,8 @@
+{
+  "appId": "com.leo95536.faceclub",
+  "appName": "FaceClub",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  }
+}

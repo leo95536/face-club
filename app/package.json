@@ -1,0 +1,20 @@
+{
+  "name": "faceclub-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FaceClub iPhone app: face_monitor.html wrapped with Capacitor, BLE through a native plugin",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "npm run build && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^8.4.0",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
+  }
+}
