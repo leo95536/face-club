@@ -320,3 +320,16 @@ final class SwingFilmTests: XCTestCase {
         XCTAssertEqual(df.impact?.open ?? .nan, ds.imp, accuracy: 0.1)
     }
 }
+
+final class ExpMemoTests: XCTestCase {
+    func testSetExpMemoInPlace() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json")
+        s.data = PData()
+        s.createExp(text: "왼손 등", parent: nil, fromDay: nil)
+        let id = s.activeExp!.id
+        s.setExpMemo(id, "몸이 먼저 ")
+        XCTAssertEqual(s.exp(id)?.memo, "몸이 먼저 ")
+        s.finishExp(verdict: .ok, memo: s.exp(id)!.memo)
+        XCTAssertEqual(s.exp(id)?.memo, "몸이 먼저")     // 마칠 때는 공백 정리
+    }
+}

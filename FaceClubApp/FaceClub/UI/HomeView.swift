@@ -320,11 +320,10 @@ struct ExpNode: View {
                             Spacer(minLength: 6)
                             VerdictBadge(exp: exp)
                         }
-                        HStack(spacing: 14) {
-                            Text(Fmt.md(PracticeStore.day(exp.start))).font(.caption).foregroundStyle(C.gray)
-                            if mean.isFinite { Stat(label: "평균", value: Fmt.deg(mean), color: FaceClass(mean).color) }
-                            if n.predAccuracy.isFinite { Stat(label: "적중", value: Fmt.pct(n.predAccuracy)) }
-                            Stat(label: "스윙", value: "\(n.count)")
+                        HStack(spacing: 6) {
+                            Text(Fmt.dayLabel(PracticeStore.day(exp.start))).font(.caption).foregroundStyle(C.gray)
+                            Spacer()
+                            Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
                         }
                     }
                 }
@@ -333,8 +332,14 @@ struct ExpNode: View {
             }
             .buttonStyle(.plain)
             if open {
-                if !exp.memo.isEmpty { Text(exp.memo).font(.subheadline).foregroundStyle(C.text2).padding(.leading, depth > 0 ? 22 : 0) }
+                HStack(spacing: 0) {
+                    BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
+                    BigStat(label: "예측 적중", value: Fmt.pct(n.predAccuracy))
+                    BigStat(label: "스윙", value: "\(n.count)")
+                }
+                ExpMemoField(exp: exp)
                 SwingFlow(list: n, onSwing: onSwing)
+                SwingRows(list: n, onSwing: onSwing)
                 DayLink { onDay(PracticeStore.day(exp.start)) }
             }
         }
@@ -369,6 +374,7 @@ struct FreeNode: View {
             .buttonStyle(.plain)
             if open {
                 SwingFlow(list: swings, onSwing: onSwing)
+                SwingRows(list: swings, onSwing: onSwing)
                 DayLink { onDay(day) }
             }
         }
@@ -437,5 +443,112 @@ struct SwingSheetView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+/// 실험 메모: 그 자리에서 바로 고침 (누르면 입력, 고치는 대로 저장)
+struct ExpMemoField: View {
+    @Environment(AppModel.self) private var m
+    let exp: PExp
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(exp: PExp) { self.exp = exp; _text = State(initialValue: exp.memo) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            TextField("메모 추가", text: $text, axis: .vertical)
+                .font(.subheadline).foregroundStyle(C.text2)
+                .lineLimit(1...8)
+                .focused($focused)
+            if focused {
+                Button("완료") { focused = false }.font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+            } else {
+                Image(systemName: "pencil").font(.footnote.weight(.semibold)).foregroundStyle(C.gray).padding(.top, 2)
+            }
+        }
+        .padding(12)
+        .background(C.raised.opacity(focused ? 1 : 0.55), in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .onChange(of: text) { _, v in m.store.setExpMemo(exp.id, v) }
+    }
+}
+
+/// 범위 막대: −6°~+6°, 가운데 ±2° 초록 구간, 점 = 이 스윙 (TrackMan·Blast처럼 좋은 구간을 보여줌)
+struct ImpactGauge: View {
+    let v: Double
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let x = { (d: Double) in CGFloat((max(-6, min(6, d)) + 6) / 12) * w }
+            ZStack(alignment: .leading) {
+                Capsule().fill(C.raised).frame(height: 4)
+                Rectangle().fill(C.green.opacity(0.35)).frame(width: x(2) - x(-2), height: 4).offset(x: x(-2))
+                Rectangle().fill(C.gray.opacity(0.6)).frame(width: 1, height: h).offset(x: x(0))
+                Circle().fill(FaceClass(v).color).frame(width: 9, height: 9).offset(x: x(v) - 4.5)
+            }
+            .frame(height: h)
+        }
+    }
+}
+
+/// 스윙 한 줄씩: 번호 · 시각 · 예측 ✓✗ · ★ · 범위 막대 · 임팩트 · ›  (누르면 3D). 메모가 있으면 아래 회색 한 줄
+struct SwingRows: View {
+    @Environment(AppModel.self) private var m
+    let list: [PSwing]
+    let onSwing: ([PSwing], Int) -> Void
+
+    var body: some View {
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("스윙 \(list.count)").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                    Spacer()
+                    Text("눌러서 3D").font(.caption2).foregroundStyle(C.gray)
+                }
+                .padding(.bottom, 4)
+                ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
+                    if i > 0 { Divider().overlay(C.line) }
+                    row(i, s)
+                }
+            }
+        }
+    }
+
+    private func row(_ i: Int, _ s: PSwing) -> some View {
+        let masked = m.store.masked(s)
+        let k = FaceClass(s.imp)
+        let pred = s.pred.flatMap(FaceClass.init(rawValue:))
+        return Button { onSwing(list, i) } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 10) {
+                    Text("\(i + 1)").font(.num(13, .medium)).foregroundStyle(C.gray).frame(width: 22, alignment: .leading)
+                    Text(Fmt.hm(s.t)).font(.caption).monospacedDigit().foregroundStyle(C.gray).frame(width: 38, alignment: .leading)
+                    Group {
+                        if masked || pred == nil { Color.clear }
+                        else if pred == k { Image(systemName: "checkmark").foregroundStyle(C.green) }
+                        else { Image(systemName: "xmark").foregroundStyle(C.gray) }
+                    }
+                    .font(.caption.weight(.bold)).frame(width: 14)
+                    if s.star { Image(systemName: "star.fill").font(.caption2).foregroundStyle(C.gold) }
+                    Spacer(minLength: 6)
+                    if masked {
+                        Image(systemName: "eye.slash").font(.footnote).foregroundStyle(C.gray)
+                    } else {
+                        ImpactGauge(v: s.imp).frame(width: 64, height: 12)
+                        Text(Fmt.deg(s.imp)).font(.num(15, .semibold)).foregroundStyle(k.color).frame(width: 56, alignment: .trailing)
+                    }
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(C.gray)
+                }
+                if !s.memo.isEmpty {
+                    Text(s.memo).font(.caption).foregroundStyle(C.text2).lineLimit(2).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 70)
+                }
+            }
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

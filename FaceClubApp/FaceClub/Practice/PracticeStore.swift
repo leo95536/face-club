@@ -242,6 +242,13 @@ final class PracticeStore {
         save()
     }
 
+    /// 실험 메모를 그 자리에서 고침 (입력 중이라 앞뒤 공백은 그대로 저장)
+    func setExpMemo(_ id: String, _ memo: String) {
+        guard let i = data.exps.firstIndex(where: { $0.id == id }) else { return }
+        data.exps[i].memo = memo
+        save()
+    }
+
     func toggleStar(_ id: String) { if let i = idx(id) { data.swings[i].star.toggle(); save() } }
     func setMemo(_ id: String, _ m: String) { if let i = idx(id) { data.swings[i].memo = m.trimmingCharacters(in: .whitespacesAndNewlines); save() } }
     func setBase(_ id: String?) { data.set.base = (data.set.base == id) ? nil : id; save() }

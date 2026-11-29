@@ -6,10 +6,11 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]     // 데모 기록 + 첫 실험 펼침
         app.launch()
-        XCTAssertTrue(app.staticTexts["그날 일지"].waitForExistence(timeout: 8), "실험이 펼쳐지지 않음")
-        // 펼친 실험의 임팩트 그래프: "그날 일지" 바로 위
-        let link = app.staticTexts["그날 일지"].frame
-        let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: link.minX + 200, dy: link.minY - 80))
+        let header = app.staticTexts["임팩트"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 8), "실험이 펼쳐지지 않음")
+        // 펼친 실험의 임팩트 그래프: "임팩트" 머리말 바로 아래
+        let f = header.frame
+        let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + 180, dy: f.maxY + 60))
         point.tap()
         XCTAssertTrue(app.navigationBars["스윙 3D"].waitForExistence(timeout: 5), "3D 시트가 열리지 않음")
         XCTAssertEqual(app.state, .runningForeground, "앱이 종료됨")
@@ -17,6 +18,35 @@ final class TapFlowTests: XCTestCase {
         app.buttons["chevron.right"].firstMatch.tap()
         XCTAssertEqual(app.state, .runningForeground)
         app.buttons["닫기"].tap()
-        XCTAssertTrue(app.staticTexts["그날 일지"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 3))
+    }
+
+    /// 펼친 실험의 메모를 그 자리에서 고침
+    func testEditExperimentMemoInPlace() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "homeopen"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 8))
+        let field = app.textFields.firstMatch.exists ? app.textFields.firstMatch : app.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "메모 칸이 없음")
+        field.tap()
+        XCTAssertTrue(app.buttons["완료"].waitForExistence(timeout: 3), "편집 중 완료 버튼이 없음")
+        field.typeText(" 템포도 좋았음")
+        app.buttons["완료"].tap()
+        XCTAssertTrue((field.value as? String ?? "").contains("템포도 좋았음"), "메모가 바뀌지 않음: \(String(describing: field.value))")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// 그래프 밑 스윙 한 줄을 누르면 그 스윙 3D
+    func testTapSwingRowOpens3D() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "homeopen"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["눌러서 3D"].waitForExistence(timeout: 8))
+        app.swipeUp()
+        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS '10:0'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "스윙 줄이 없음")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["스윙 3D"].waitForExistence(timeout: 5), "3D 시트가 열리지 않음")
     }
 }
