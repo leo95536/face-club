@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>시도 선택 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .label { font-size: 0.75em; color: #8a94a8; margin: 6px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: #22305a; color: #ccd3e0; border: 1px solid transparent; border-radius: 18px; padding: 7px 12px; font-size: 0.85em; font-weight: 600; }
+  .chip.on { background: #0066ff; color: #fff; }
+  .chip.add { background: transparent; border: 1px dashed #556; color: #889; }
+  .current { display: flex; align-items: center; gap: 8px; background: #16213e; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.9em; }
+  .current b { color: #fff; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #51cf66; }
+  .big { font-size: 1.15em; font-weight: 800; line-height: 1.4; margin: 8px 0; }
+  .big .hl { color: #4dabf7; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .seg { display: flex; background: #16213e; border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg span { flex: 1; text-align: center; padding: 7px 0; border-radius: 8px; font-size: 0.82em; color: #99a; font-weight: 600; }
+  .seg span.on { background: #0066ff; color: #fff; }
+  .btn { background: #0066ff; color: #fff; border: none; border-radius: 10px; padding: 10px; width: 100%; font-weight: 700; font-size: 0.95em; margin-top: 10px; }
+  .hist-row { display: grid; grid-template-columns: 1.4fr 0.5fr 2fr; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1f2b4d; font-size: 0.82em; }
+  .hist-row:last-child { border-bottom: none; }
+  .n { color: #889; font-size: 0.85em; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .dial { position: relative; height: 120px; }
+  .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ab .card { background: #16213e; border-radius: 10px; padding: 10px; text-align: center; }
+  .ab .card .t { font-size: 0.75em; color: #99a; }
+  .ab .card .v { font-size: 1.4em; font-weight: 800; margin-top: 2px; }
+  .progress { display: flex; gap: 3px; margin-top: 10px; }
+  .progress span { flex: 1; height: 8px; border-radius: 3px; background: #22305a; }
+  .progress span.a { background: #ffa94d; } .progress span.b { background: #b197fc; }
+  .progress span.now { outline: 2px solid #fff; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75em; font-weight: 700; }
+  .pill.a { background: rgba(255,169,77,0.2); color: #ffa94d; } .pill.b { background: rgba(177,151,252,0.2); color: #b197fc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>② 시도(의도) 선택 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">같은 가짜 연습 기록(스윙 15번, 임팩트 open)으로 그림. 위 장면 = 스윙 전에 고르는 화면, 아래 장면 = 기록이 쌓였을 때 보이는 모습.</div>
+
+  <!-- A -->
+  <section id="A">
+    <h2>A. 칩 고르기</h2>
+    <p>한 번 누르면 바꿀 때까지 계속 적용. 가장 빠르고 단순. 직접 추가 가능.</p>
+    <div class="scene">
+      <div class="scene-tag">스윙 전</div>
+      <div class="label">이번에 어떻게 페이스를 닫아 볼까요?</div>
+      <div class="chips">
+        <span class="chip">손목</span><span class="chip on">팔뚝 회전</span><span class="chip">몸통 회전</span>
+        <span class="chip">그립 세기</span><span class="chip">릴리스 타이밍</span><span class="chip add">+ 직접</span>
+      </div>
+      <div class="current"><span class="dot"></span>지금 시도: <b>팔뚝 회전</b> <span class="n" style="margin-left:auto">이 시도로 3번째</span></div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">기록이 쌓이면 — 시도별 임팩트 점</div>
+      <canvas id="cA"></canvas>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section id="B">
+    <h2>B. 실험 문장 (부위 × 동작)</h2>
+    <p>부위와 동작을 골라 "무엇을 어떻게 바꿨는지" 문장으로 남김. 같은 부위의 다른 동작끼리 비교하기 좋음.</p>
+    <div class="scene">
+      <div class="scene-tag">스윙 전</div>
+      <div class="label">부위</div>
+      <div class="chips"><span class="chip">손목</span><span class="chip on">팔뚝</span><span class="chip">몸통</span><span class="chip">그립</span></div>
+      <div class="label">동작</div>
+      <div class="chips"><span class="chip on">더 일찍</span><span class="chip">더 늦게</span><span class="chip">더 많이</span><span class="chip">덜</span><span class="chip">그대로</span></div>
+      <div class="big">이번엔 <span class="hl">팔뚝</span>을 <span class="hl">더 일찍</span> 돌려 본다</div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">기록이 쌓이면 — 실험 일지</div>
+      <div id="bList"></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section id="C">
+    <h2>C. 목표 각도 + 방법</h2>
+    <p>"페이스를 몇 도로 만들겠다"를 먼저 정하고 방법을 붙임. 결과를 정답이 아니라 내 목표와 비교. 일부러 열기·닫기 연습에 좋음.</p>
+    <div class="scene">
+      <div class="scene-tag">스윙 전</div>
+      <div class="label">이번 임팩트 목표</div>
+      <div class="seg"><span>열기 +4°</span><span>+2°</span><span>스퀘어 0°</span><span class="on">−2°</span><span>닫기 −4°</span></div>
+      <div class="label">방법</div>
+      <div class="chips"><span class="chip">손목</span><span class="chip on">팔뚝 회전</span><span class="chip">몸통 회전</span><span class="chip">그립</span></div>
+      <div class="current"><span class="dot"></span>목표 <b>−2° (살짝 닫기)</b> · 팔뚝 회전</div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">기록이 쌓이면 — 목표 대비 차이</div>
+      <canvas id="cC"></canvas>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section id="D">
+    <h2>D. 번갈아 실험 (A/B)</h2>
+    <p>방법 두 개를 고르면 5번씩 번갈아 안내하고 끝나면 자동 비교. 스스로 실험하는 구조가 가장 분명함. 대신 준비 단계가 있음.</p>
+    <div class="scene">
+      <div class="scene-tag">스윙 전 (실험 진행 중)</div>
+      <div class="ab">
+        <div class="card"><div class="t"><span class="pill a">A</span></div><div class="v" style="font-size:1em;margin-top:6px">손목</div></div>
+        <div class="card"><div class="t"><span class="pill b">B</span></div><div class="v" style="font-size:1em;margin-top:6px">몸통 회전</div></div>
+      </div>
+      <div class="big" style="text-align:center">다음 스윙: <span style="color:#b197fc">B · 몸통 회전</span> (2/5)</div>
+      <div class="progress" id="dProg"></div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">실험 끝 — 자동 비교</div>
+      <div class="ab" id="dCards"></div>
+      <canvas id="cD" style="margin-top:8px"></canvas>
+    </div>
+  </section>
+</div>
+
+<script>
+// 가짜 연습 기록 (임팩트 open, 도)
+const HIST = [
+  { m: '손목', a: '더 많이', v: -4.8 }, { m: '손목', a: '더 많이', v: -1.2 }, { m: '손목', a: '더 많이', v: -6.1 }, { m: '손목', a: '더 많이', v: 0.9 }, { m: '손목', a: '더 많이', v: -3.5 },
+  { m: '팔뚝 회전', a: '더 일찍', v: -1.8 }, { m: '팔뚝 회전', a: '더 일찍', v: -2.6 }, { m: '팔뚝 회전', a: '더 일찍', v: -0.9 }, { m: '팔뚝 회전', a: '더 일찍', v: -2.2 },
+  { m: '몸통 회전', a: '그대로', v: 2.4 }, { m: '몸통 회전', a: '그대로', v: 1.1 }, { m: '몸통 회전', a: '그대로', v: 3.0 }, { m: '몸통 회전', a: '그대로', v: 0.6 },
+  { m: '그립 세기', a: '덜', v: 1.9 }, { m: '그립 세기', a: '덜', v: -0.4 },
+];
+const cls = v => v > 2 ? 'open' : v < -2 ? 'close' : 'sq';
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) * (x - m)))); };
+function setup(id, h) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, W, H: h };
+}
+function axis(g, L, R, y0, y1, ymin, ymax) {
+  const Y = v => y0 + (y1 - y0) * (ymax - v) / (ymax - ymin);
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.strokeStyle = '#24305a'; g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right';
+  for (let v = Math.ceil(ymin / 2) * 2; v <= ymax; v += 2) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); if (v % 4 === 0) g.fillText((v > 0 ? '+' : '') + v, L - 4, Y(v) + 3); }
+  g.textAlign = 'left';
+  return Y;
+}
+
+// A: 시도별 점 그래프 (가로 = 시도, 점 = 각 스윙, 굵은 선 = 평균)
+(function () {
+  const { g, W, H } = setup('cA', 224);
+  const groups = [...new Set(HIST.map(h => h.m))];
+  const L = 28, R = W - 8, Y = axis(g, L, R, 14, H - 46, -7, 5);
+  groups.forEach((m, i) => {
+    const x = L + (R - L) * (i + 0.5) / groups.length, vals = HIST.filter(h => h.m === m).map(h => h.v);
+    vals.forEach((v, k) => { g.fillStyle = col(v); g.beginPath(); g.arc(x - 10 + (k % 5) * 5, Y(v), 3.5, 0, Math.PI * 2); g.fill(); });
+    const mu = mean(vals); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 16, Y(mu)); g.lineTo(x + 16, Y(mu)); g.stroke();
+    g.fillStyle = '#ccd'; g.font = '10px -apple-system'; g.textAlign = 'center'; g.fillText(m, x, H - 30);
+    g.fillStyle = col(mu); g.font = 'bold 10px -apple-system'; g.fillText('평균 ' + fmt(mu), x, H - 17);
+    g.fillStyle = '#889'; g.font = '9px -apple-system'; g.fillText('흩어짐 ±' + sd(vals).toFixed(1), x, H - 5);
+  });
+  g.textAlign = 'left';
+})();
+
+// B: 실험 일지
+(function () {
+  const groups = [];
+  HIST.forEach(h => { const k = h.m + '|' + h.a; let gg = groups.find(x => x.k === k); if (!gg) groups.push(gg = { k, m: h.m, a: h.a, v: [] }); gg.v.push(h.v); });
+  document.getElementById('bList').innerHTML = groups.map(gg => {
+    const mu = mean(gg.v);
+    return '<div class="hist-row"><span><b>' + gg.m + '</b> ' + gg.a + '</span><span class="n">' + gg.v.length + '번</span>' +
+      '<span>평균 <b class="' + cls(mu) + '">' + fmt(mu) + '</b> <span class="n">±' + sd(gg.v).toFixed(1) + '</span> ' +
+      gg.v.map(v => '<span class="' + cls(v) + '">●</span>').join('') + '</span></div>';
+  }).join('');
+})();
+
+// C: 목표 대비 (목표 −2°로 팔뚝 4번, 목표 +2°로 몸통 4번 등)
+(function () {
+  const rows = [
+    { goal: -2, m: '팔뚝 회전', v: [-1.8, -2.6, -0.9, -2.2] },
+    { goal: 2, m: '몸통 회전', v: [2.4, 1.1, 3.0, 0.6] },
+    { goal: -4, m: '손목', v: [-4.8, -1.2, -6.1, 0.9, -3.5] },
+  ];
+  const { g, W, H } = setup('cC', 200);
+  const L = 92, R = W - 10;
+  const X = v => L + (R - L) * (v + 7) / 12;
+  g.strokeStyle = '#24305a'; g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'center';
+  for (let v = -6; v <= 4; v += 2) { g.beginPath(); g.moveTo(X(v), 8); g.lineTo(X(v), H - 20); g.stroke(); g.fillText((v > 0 ? '+' : '') + v + '°', X(v), H - 6); }
+  rows.forEach((r, i) => {
+    const y = 30 + i * 56;
+    g.textAlign = 'left'; g.fillStyle = '#ccd'; g.font = 'bold 11px -apple-system'; g.fillText(r.m, 6, y - 2);
+    g.fillStyle = '#889'; g.font = '10px -apple-system'; g.fillText('목표 ' + fmt(r.goal), 6, y + 12);
+    g.fillStyle = 'rgba(252,196,25,0.25)'; g.fillRect(X(r.goal - 1), y - 14, X(r.goal + 1) - X(r.goal - 1), 30);
+    g.strokeStyle = '#fcc419'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(r.goal), y - 16); g.lineTo(X(r.goal), y + 18); g.stroke();
+    r.v.forEach(v => { g.fillStyle = col(v); g.beginPath(); g.arc(X(v), y + 1, 4, 0, Math.PI * 2); g.fill(); });
+    const err = mean(r.v.map(v => Math.abs(v - r.goal)));
+    g.textAlign = 'right'; g.fillStyle = err <= 1 ? '#51cf66' : err <= 2 ? '#fcc419' : '#ff6b6b'; g.font = 'bold 10px -apple-system';
+    g.fillText('평균 차이 ' + err.toFixed(1) + '°', R, y - 18 + 4);
+  });
+})();
+
+// D: A/B
+(function () {
+  const seq = ['a','a','a','a','a','b','b','b','b','b'];
+  document.getElementById('dProg').innerHTML = seq.map((s, i) => '<span class="' + (i < 6 ? s : '') + (i === 6 ? ' now' : '') + '"></span>').join('');
+  const A = [-4.8, -1.2, -6.1, 0.9, -3.5], B = [2.4, 1.1, 3.0, 0.6, 1.8];
+  document.getElementById('dCards').innerHTML =
+    '<div class="card"><div class="t"><span class="pill a">A</span> 손목</div><div class="v ' + cls(mean(A)) + '">' + fmt(mean(A)) + '</div><div class="t">흩어짐 ±' + sd(A).toFixed(1) + '°</div></div>' +
+    '<div class="card"><div class="t"><span class="pill b">B</span> 몸통 회전</div><div class="v ' + cls(mean(B)) + '">' + fmt(mean(B)) + '</div><div class="t">흩어짐 ±' + sd(B).toFixed(1) + '°</div></div>';
+  const { g, W, H } = setup('cD', 120);
+  const L = 26, R = W - 8, Y = axis(g, L, R, 10, H - 18, -7, 5);
+  [...A, ...B].forEach((v, i) => {
+    const x = L + (R - L) * (i + 0.5) / 10;
+    g.fillStyle = i < 5 ? '#ffa94d' : '#b197fc'; g.beginPath(); g.arc(x, Y(v), 4, 0, Math.PI * 2); g.fill();
+  });
+  g.fillStyle = '#889'; g.font = '9px -apple-system'; g.textAlign = 'center';
+  g.fillText('A 손목 5번', L + (R - L) * 0.25, H - 4); g.fillText('B 몸통 회전 5번', L + (R - L) * 0.75, H - 4);
+})();
+</script>
+</body>
+</html>
