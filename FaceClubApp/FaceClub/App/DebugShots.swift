@@ -22,14 +22,7 @@ enum DebugShots {
         UserDefaults.standard.set(shot == "exptree" ? 14 : 30, forKey: "home.range")
 
         func swing(_ imp: Double, pred: FaceClass?) {
-            var sm: [HeadSample] = []
-            var t = 0.0
-            while t <= Simulator.swingTotal + 1e-9 {
-                let p = Simulator.pose(at: t, offset: imp - 3)
-                sm.append(HeadSample(t: t, q: Quat.fromPose(open: p.open, loft: p.loft, lie: p.lie), open: p.open, loft: p.loft, lie: p.lie))
-                t += 0.05
-            }
-            if let f = SwingAnalyzer.analyze(sm) { m.link.lastFilm = f; s.record(f) }
+            if let f = Simulator.film(impact: imp) { m.link.lastFilm = f; s.record(f) }
             if let pred { s.predict(pred) }
         }
         switch shot {

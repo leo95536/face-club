@@ -50,6 +50,15 @@ final class AppModel {
         }
     }
 
+    /// 센서 없이 둘러보기: 시뮬레이션 + 보정 완료 + 가짜 기록 11일치 + 가짜 스윙 1번(3D 잔상용)
+    func startTour() {
+        setSim(true)
+        link.handleCal(CalStatus(state: .done, reason: 0, quality: 3.2, shaftGravity: 28))
+        store.data = DemoData.make()
+        store.saveNow()
+        link.lastFilm = Simulator.film(impact: 0.9)
+    }
+
     func connectTapped() {
         if simOn {
             if link.connected { sim?.stop() } else { sim?.start() }

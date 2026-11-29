@@ -281,3 +281,20 @@ final class LegacyTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: "faceclub_reference")
     }
 }
+
+final class TourTests: XCTestCase {
+    func testTourShowsEverythingWithoutSensor() {
+        let m = AppModel()
+        m.startTour()
+        XCTAssertTrue(m.simOn)
+        XCTAssertTrue(m.link.connected)
+        XCTAssertEqual(m.link.cal.state, .done)
+        XCTAssertGreaterThan(m.store.data.swings.count, 80)
+        XCTAssertNotNil(m.link.lastFilm)                    // 3D 잔상 바로 가능
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertTrue(m.link.headReady)                     // 실시간 3D도 움직임
+        m.setSim(false)
+        XCTAssertFalse(m.simOn)
+        XCTAssertFalse(m.link.connected)
+    }
+}

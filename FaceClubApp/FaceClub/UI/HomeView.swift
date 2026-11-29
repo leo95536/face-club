@@ -29,11 +29,13 @@ struct SensorBar: View {
             }
             if m.simOn {
                 HStack {
-                    Text("시뮬레이션").font(.footnote.bold()).foregroundStyle(C.gold)
+                    Text("시뮬레이션 (센서 없음)").font(.footnote.bold()).foregroundStyle(C.gold)
                     Spacer()
                     Button("가짜 스윙") { m.sim?.swing() }
                         .font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
                         .disabled(!link.connected)
+                    Button("끝내기") { m.setSim(false) }
+                        .font(.footnote.bold()).buttonStyle(.bordered).tint(C.gray)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Color(hex: 0x4D3D00).opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
@@ -79,7 +81,19 @@ struct HomeView: View {
 
     @ViewBuilder private var calNote: some View {
         let link = m.link
-        if link.connected && !link.hasHead {
+        if !link.connected && link.conn == .off && !m.simOn {
+            Button { m.startTour() } label: {
+                VStack(spacing: 3) {
+                    Text("센서 없이 둘러보기").font(.headline)
+                    Text("가짜 기록과 가짜 스윙으로 모든 화면을 볼 수 있어요").font(.caption).foregroundStyle(C.gray)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                .background(Color(hex: 0x4D3D00).opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(C.gold.opacity(0.6)))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(C.gold)
+        } else if link.connected && !link.hasHead {
             HStack {
                 Text("예전 펌웨어: 연습 기록은 FaceBLE02가 필요해요").foregroundStyle(C.gold)
                 Spacer()
