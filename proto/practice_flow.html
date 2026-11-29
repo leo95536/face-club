@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화면 흐름 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 24px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .row { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding-bottom: 6px; }
+  .arrow { color: #556; font-size: 1em; flex: 0 0 auto; }
+  .phone { flex: 0 0 auto; width: 118px; height: 220px; background: #0f1629; border: 2px solid #2c3a63; border-radius: 16px; padding: 7px 6px; position: relative; overflow: hidden; }
+  .phone .cap { position: absolute; bottom: -1px; left: 0; right: 0; text-align: center; font-size: 0.58em; color: #aab; background: #16213e; padding: 3px 0; }
+  .ttl { font-size: 0.6em; font-weight: 800; margin-bottom: 4px; color: #fff; }
+  .blk { background: #16213e; border-radius: 6px; margin-bottom: 4px; padding: 4px; font-size: 0.5em; color: #aab; line-height: 1.35; }
+  .blk.big { font-size: 0.95em; font-weight: 900; text-align: center; padding: 8px 2px; }
+  .blk.hl { border: 1px solid #0066ff; }
+  .blk.gold { border: 1px solid #fcc419; color: #fcc419; }
+  .btnm { background: #0066ff; color: #fff; border-radius: 6px; font-size: 0.52em; font-weight: 800; text-align: center; padding: 5px 0; margin-top: 3px; }
+  .tabbar { position: absolute; bottom: 16px; left: 4px; right: 4px; display: flex; gap: 2px; }
+  .tabbar span { flex: 1; text-align: center; font-size: 0.46em; padding: 4px 0; border-radius: 5px; background: #16213e; color: #778; }
+  .tabbar span.on { background: #0066ff; color: #fff; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 16px; height: 55%; background: #22305a; border-radius: 12px 12px 0 0; padding: 6px; }
+  .sheet .grab { width: 26px; height: 3px; background: #889; border-radius: 2px; margin: 0 auto 5px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .pros { font-size: 0.72em; line-height: 1.5; margin-top: 6px; background: #16213e; border-radius: 10px; padding: 8px 10px; }
+  .pros b { color: #fff; }
+  .old { font-size: 0.7em; color: #fcc419; margin-top: 4px; }
+  .loop { font-size: 0.66em; color: #51cf66; margin: 2px 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>전체 화면 흐름 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">결정된 컴포넌트 ①~⑧을 어떤 순서·구조로 이어 붙일지. 작은 폰 화면 = 실제 화면 스케치. 옆으로 밀어서 흐름을 봄. 노란 글씨 = 기존 탭(모니터·레퍼런스·연습 8구간·3D) 처리.</div>
+
+  <section id="FL1">
+    <h2>FL1. 탭 구조</h2>
+    <p>아래 탭 [연습 | 히스토리 | 3D | 설정]. 어디로든 바로 감. 앱이 익숙한 모양. 대신 "실험 → 확인" 고리는 사용자가 알아서 돌려야 함.</p>
+    <div class="row">
+      <div class="phone"><div class="ttl">연습</div><div class="blk">실험: 왼손 등을 덜 돌린다</div><div class="blk big sq">−0.6°</div><div class="blk">📌 기준 대비 차이 곡선</div><div class="btnm">확인하기</div><div class="tabbar"><span class="on">연습</span><span>기록</span><span>3D</span><span>설정</span></div><div class="cap">연습 탭</div></div>
+      <div class="phone"><div class="ttl">기록</div><div class="blk">📈 성장 그래프</div><div class="blk">11/29 좋았음</div><div class="blk">11/28 모르겠음</div><div class="tabbar"><span>연습</span><span class="on">기록</span><span>3D</span><span>설정</span></div><div class="cap">히스토리 탭</div></div>
+      <div class="phone"><div class="ttl">3D</div><div class="blk" style="height:80px">잔상 · 단계별 재생</div><div class="tabbar"><span>연습</span><span>기록</span><span class="on">3D</span><span>설정</span></div><div class="cap">3D 탭</div></div>
+      <div class="phone"><div class="ttl">설정</div><div class="blk">연결 · 보정</div><div class="blk">피드백: 자동</div><div class="blk">백업 내보내기</div><div class="tabbar"><span>연습</span><span>기록</span><span>3D</span><span class="on">설정</span></div><div class="cap">설정 탭</div></div>
+    </div>
+    <div class="old">기존: 모니터 → 연습 탭에 합침 · 레퍼런스·연습(8구간) → 설정 안 "예전 기능"으로 옮김 · 3D → 그대로 탭</div>
+    <div class="pros"><b>좋은 점</b> 익숙함, 자유롭게 이동. <b>약점</b> 연습 고리(실험 → 예측 → 확인 → 일지)가 화면 구조에 드러나지 않음. 탭이 4개라 폰을 바닥에 두고 칠 때 잘못 누르기 쉬움.</div>
+  </section>
+
+  <section id="FL2">
+    <h2>FL2. 실험 고리</h2>
+    <p>홈에서 시작해 한 방향으로 돎: 홈(다음에 해 볼 것) → 실험 만들기 → 연습 → 확인 → 일지 → 홈. 연습 구조가 그대로 화면 순서. 히스토리는 홈에서 들어감.</p>
+    <div class="loop">⟳ 홈 → 실험 → 연습 → 확인 → 일지 → 홈</div>
+    <div class="row">
+      <div class="phone"><div class="ttl">홈</div><div class="blk gold">다음에 해 볼 것: 템포 빠르게 해도 유지되는지</div><div class="btnm">이걸로 실험 시작</div><div class="blk">📈 성장 그래프 (작게)</div><div class="blk">최근 일지 ›</div><div class="cap">① 홈</div></div><span class="arrow">→</span>
+      <div class="phone"><div class="ttl">실험 만들기</div><div class="blk">내 데이터: 최근 +2.4° 열림. 무엇을 바꿔 볼까요?</div><div class="blk hl">직접 쓰기…</div><div class="blk">내 지난 실험 ›</div><div class="btnm">연습 시작</div><div class="cap">② 실험</div></div><span class="arrow">→</span>
+      <div class="phone"><div class="ttl">연습</div><div class="blk">방금 페이스는?</div><div class="blk" style="text-align:center">열림 · <b class="sq">스퀘어</b> · 닫힘<br>확실 · 애매</div><div class="blk big close">−2.6°</div><div class="blk">📌 기준 대비</div><div class="cap">③ 예측·공개</div></div><span class="arrow">→</span>
+      <div class="phone"><div class="ttl">확인</div><div class="blk">실험 전 vs 중 (평균 흐름)</div><div class="blk" style="text-align:center">좋았음 · 모르겠음 · 아님</div><div class="blk hl">메모…</div><div class="cap">④ 확인</div></div><span class="arrow">→</span>
+      <div class="phone"><div class="ttl">일지</div><div class="blk">오늘 임팩트 흐름 (점)</div><div class="blk">숫자 3 · ★ 대표</div><div class="blk gold">다음에 해 볼 것…</div><div class="btnm">홈으로</div><div class="cap">⑤ 일지</div></div>
+    </div>
+    <div class="old">기존: 모니터 → 연습 화면 안 "실시간 보기" · 3D 잔상 → 연습·일지에서 "잔상 보기"로 열림 · 레퍼런스·연습(8구간) → 홈 아래 "예전 기능"</div>
+    <div class="pros"><b>좋은 점</b> 연습 고리가 화면 순서 자체라, 따라만 가도 "실험 → 느끼기 → 확인 → 다음 실험"이 됨. 스스로 깨닫기 원칙과 가장 맞음. <b>약점</b> 그냥 한두 번 쳐 보고 싶을 때 단계가 많게 느껴질 수 있음 → "그냥 치기"(자유 연습) 버튼 필요.</div>
+  </section>
+
+  <section id="FL3">
+    <h2>FL3. 연습 화면 하나 + 끌어올리는 시트</h2>
+    <p>앱을 켜면 늘 연습 화면. 실험·히스토리·3D는 아래에서 끌어올리는 시트. 폰을 바닥·거치대에 두고 치는 동안 화면이 바뀌지 않음.</p>
+    <div class="row">
+      <div class="phone"><div class="ttl">연습</div><div class="blk">실험: 왼손 등을…</div><div class="blk big sq">−0.6°</div><div class="blk">📌 기준 대비</div><div class="cap">늘 이 화면</div></div><span class="arrow">↑</span>
+      <div class="phone"><div class="ttl">연습</div><div class="blk big sq">−0.6°</div><div class="sheet"><div class="grab"></div><div class="blk">실험 바꾸기 / 확인하기</div><div class="blk">오늘 기록 (한 줄 목록)</div></div><div class="cap">반쯤 끌어올림</div></div><span class="arrow">↑</span>
+      <div class="phone"><div class="sheet" style="height:88%"><div class="grab"></div><div class="blk">📈 성장 그래프</div><div class="blk">날짜별 목록</div><div class="blk">3D 잔상 ›</div></div><div class="cap">끝까지 = 히스토리</div></div>
+    </div>
+    <div class="old">기존: 모니터 → 연습 화면 · 3D → 시트 안 · 레퍼런스·연습(8구간) → 시트 맨 아래 "예전 기능"</div>
+    <div class="pros"><b>좋은 점</b> 치는 동안 가장 안정적(화면이 안 바뀜, 잘못 누를 곳이 적음). <b>약점</b> 끌어올리는 동작을 모르면 기능을 못 찾음. 3D 잔상 같은 큰 화면이 시트 안에선 답답함.</div>
+  </section>
+
+  <section id="FL4">
+    <h2>FL4. 치는 중 / 보는 중 두 모드</h2>
+    <p>"치는 중"은 큰 글씨·큰 버튼만(예측 2개 + 결과). "보는 중"은 앉아서 기록·잔상·비교. 오른쪽 위 버튼으로 바꿈 (나중엔 폰을 들면 자동으로 보는 중).</p>
+    <div class="row">
+      <div class="phone"><div class="ttl" style="color:#51cf66">● 치는 중</div><div class="blk big" style="font-size:1.3em">닫힘?</div><div class="blk" style="text-align:center;font-size:0.62em">열림 · 스퀘어 · <b>닫힘</b><br>확실 · 애매</div><div class="blk big close" style="font-size:1.4em">−2.6°</div><div class="cap">치는 중 (폰 바닥)</div></div><span class="arrow">⇄</span>
+      <div class="phone"><div class="ttl" style="color:#74c0fc">◐ 보는 중</div><div class="blk">실험 · 확인하기</div><div class="blk">오늘 기록</div><div class="blk">3D 잔상 · 비교</div><div class="blk">📈 히스토리 ›</div><div class="cap">보는 중 (폰 들고)</div></div>
+    </div>
+    <div class="old">기존: 모니터 → 보는 중 안 "실시간" · 3D → 보는 중 · 레퍼런스·연습(8구간) → 보는 중 맨 아래 "예전 기능"</div>
+    <div class="pros"><b>좋은 점</b> 칠 때와 볼 때의 자세(폰 위치)가 실제로 다르다는 점을 그대로 반영. 치는 중 화면은 멀리서도 읽힘. <b>약점</b> 모드가 둘이라 지금 어느 모드인지 헷갈릴 수 있음.</div>
+  </section>
+</div>
+</body>
+</html>
