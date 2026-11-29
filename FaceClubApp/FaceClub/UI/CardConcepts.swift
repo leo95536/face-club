@@ -28,7 +28,8 @@ struct CardConceptsView: View {
     }
 
     private var title: String {
-        ["A": "A. 지금", "B": "B. 날짜 머리말", "C": "C. 판단 색 띠", "D": "D. 날짜 블록", "E": "E. 아래 줄 요약"][only] ?? only
+        ["A": "A. 지금", "B": "B. 날짜 머리말", "C": "C. 판단 색 띠", "D": "D. 날짜 블록", "E": "E. 아래 줄 요약",
+         "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색"][only] ?? only
     }
     private var note: String {
         [
@@ -37,6 +38,9 @@ struct CardConceptsView: View {
             "C": "왼쪽 판단 색 세로 띠, 문장, 아래 '날짜 · 판단' 한 줄, ▾ 가운데 (Things·Linear)",
             "D": "왼쪽 큰 날짜 블록, 오른쪽 문장과 판단, ▾ (캘린더·Strava)",
             "E": "문장, 아래 줄에 판단 알약 · 날짜 · 임팩트 미니 점 · ▾ (Arccos·WHOOP)",
+            "1": "부품 1 비교 — 나머지(문장·아래 줄·▾)는 같음. 판단은 띠 색으로, 날짜는 아래 줄",
+            "2": "부품 1 비교 — 날짜가 왼쪽 주인공. 판단은 아래 줄 점+글자",
+            "3": "부품 1 비교 — 날짜 블록 바탕을 판단 색으로 옅게 칠함. 날짜와 판단을 한 자리에",
         ][only] ?? ""
     }
 
@@ -51,6 +55,8 @@ struct CardConceptsView: View {
 
     @ViewBuilder private func row(_ e: PExp) -> some View {
         switch only {
+        case "1", "2", "3":
+            leftAnchorRow(e, kind: only)
         case "B":
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -127,6 +133,46 @@ struct CardConceptsView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 14)
         }
+    }
+}
+
+extension CardConceptsView {
+    /// 부품 1(왼쪽 첫 자리)만 바꾼 줄: 오른쪽은 문장 + 아래 줄 + ▾ 로 같음
+    @ViewBuilder func leftAnchorRow(_ e: PExp, kind: String) -> some View {
+        let d = Date(timeIntervalSince1970: e.lastStart / 1000)
+        let c = Calendar.current.dateComponents([.month, .day, .weekday], from: d)
+        let vc = verdictColor(e)
+        let week = ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1]
+        HStack(spacing: 14) {
+            switch kind {
+            case "1":
+                RoundedRectangle(cornerRadius: 2).fill(vc).frame(width: 4).frame(maxHeight: .infinity)
+            default:
+                VStack(spacing: 0) {
+                    Text("\(c.day ?? 0)").font(.num(22, .bold))
+                    Text("\(c.month ?? 0)월 " + week).font(.caption2).foregroundStyle(kind == "3" ? vc : C.gray)
+                }
+                .frame(width: 50, height: 50)
+                .background(kind == "3" ? vc.opacity(0.16) : C.raised, in: RoundedRectangle(cornerRadius: 10))
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(e.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                let parts = (kind == "1" ? [Fmt.dayLabel(PracticeStore.day(e.lastStart))] : []) + (e.roundCount > 1 ? ["\(e.roundCount)회"] : [])
+                HStack(spacing: 6) {
+                    if !parts.isEmpty { Text(parts.joined(separator: " · ") + (kind == "2" ? "" : " ·")) }
+                    if kind == "2" {
+                        HStack(spacing: 4) { Circle().fill(vc).frame(width: 6, height: 6); Text(verdictName(e)).foregroundStyle(vc) }
+                    } else {
+                        Text(verdictName(e)).foregroundStyle(vc)
+                    }
+                }
+                .font(.caption).foregroundStyle(C.gray)
+            }
+            Spacer(minLength: 6)
+            chevron
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16).padding(.vertical, 14)
     }
 }
 
