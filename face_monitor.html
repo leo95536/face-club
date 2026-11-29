@@ -1973,24 +1973,26 @@ function ghostFrame() {
   }
   ghostShown = shown;
   gl3.ghostClubs.forEach(function(h, k) { h.visible = k <= shown; });
-  gl3.ghostSegs.forEach(function(seg) { seg.visible = seg.userData.i <= pos + 0.999; });
+  // 길은 지나간 만큼만 (튜브 인덱스는 진행 방향 순서라 drawRange로 자름)
+  gl3.ghostTubes.forEach(function(tb) {
+    const frac = Math.max(0, Math.min(1, (pos - tb.i0) / Math.max(tb.i1 - tb.i0, 1e-6)));
+    const count = Math.floor(frac * tb.segs) * RADIAL_GHOST * 6;
+    tb.mesh.geometry.setDrawRange(0, count);
+    tb.mesh.visible = count > 0;
+  });
   gl3.ghostMover.visible = !!moverQ;
   if (moverQ) gl3.ghostMover.matrix.copy(gl3.ghostClubMatrix(moverQ));
   const c = cuts[Math.min(shown, 7)];
   $('view3dNums').innerHTML = '<b>잔상</b> (그립 끝 고정) · ' + (Math.min(shown, 7) + 1) + '/8<br>' +
-    c.name.replace(' (추정)', '') + ' ' + fmt(c.open) + (Math.min(shown, 7) === 5 ? '' : '<br>임팩트 ' + fmt(cuts[5].open));
+    c.name.replace(' (추정)', '') + ' ' + fmt(c.open) + (Math.min(shown, 7) === 5 ? '' : '<br>임팩트 ' + fmt(cuts[5].open)) +
+    '<br><span style="color:#ffa94d">━ 백스윙</span> <span style="color:#b197fc">━ 다운스윙</span>';
 }
 function renderFilmButtons() {
   if (!$('filmBox').hidden) $('filmPlayBtn').textContent = filmGhost ? '▶ 단계별 재생' : '▶ 슬로 재생';
 }
 
 // 잔상 (레오 아이디어, 11/29): 그립 끝을 가운데 한 점(손)에 고정하고, 8컷마다 클럽을 그 점 기준으로 돌려 겹쳐 그린다.
-// 헤드 위치 = 손 + 실제 잰 클럽 자세 × 클럽 길이 (손이 움직이는 것만 빼고 봄). 원호 색 = open, 컷마다 이름·각도.
-function rgbForOpen(o) {   // 파랑(닫힘) · 흰색(스퀘어) · 빨강(열림), ±45°에서 가장 진함
-  const u = Math.max(-1, Math.min(1, o / 45)), a = Math.pow(Math.abs(u), 0.7);
-  const base = u > 0 ? [255, 107, 107] : [77, 171, 247];
-  return base.map(function(b) { return (235 + (b - 235) * a) / 255; });
-}
+// 헤드 위치 = 손 + 실제 잰 클럽 자세 × 클럽 길이 (손이 움직이는 것만 빼고 봄). 길 색 = 백스윙/다운스윙, 컷마다 이름·각도.
 function updateGhost() {
   const T = gl3.T;
   const want = filmGhost && lastFilm ? (lastFilm.cuts.map(function(c) { return c.t.toFixed(1); }).join(',') + '|' + gl3Key) : '';
@@ -2017,7 +2019,6 @@ function updateGhost() {
   }
   gl3.ghostLabels = [];
   gl3.ghostClubs = [];
-  gl3.ghostSegs = [];
   lastFilm.cuts.forEach(function(c, k) {
     const imp = k === lastFilm.impactIdx;
     const op = imp ? 1 : 0.35 + 0.06 * k;
@@ -2037,20 +2038,33 @@ function updateGhost() {
     gl3.ghostClubs.push(holder);
     gl3.ghostLabels.push({ pos: headWorld(c.q), name: c.name, open: c.open, imp: imp, k: k });
   });
-  // 헤드가 지나간 길 (모든 샘플), 색 = open
-  const pts = lastFilm.samples.map(function(sm) { return { p: headWorld(sm.q), o: sm.open }; });
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1].p, b = pts[i].p, len = a.distanceTo(b);
-    if (len < 1e-4) continue;
-    const col = rgbForOpen((pts[i - 1].o + pts[i].o) / 2);
-    const seg = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, len, 8, 1),
-                           new T.MeshBasicMaterial({ color: new T.Color(col[0], col[1], col[2]), toneMapped: false }));
-    seg.position.copy(a).add(b).multiplyScalar(0.5);
-    seg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    seg.userData.i = i;                    // 이 구간은 샘플 i−1 → i
-    ghost.add(seg);
-    gl3.ghostSegs.push(seg);
+  // 헤드가 지나간 길: 백스윙(어드레스→톱) 주황, 다운스윙(톱→피니시) 보라 (레오 요청 11/29).
+  // 20Hz 샘플 사이를 slerp로 8등분해 촘촘히 채우고, 부드러운 곡선(Catmull-Rom)을 따라 튜브로 그림 → 꺾인 직선으로 안 보임
+  const smp = lastFilm.samples, iEnd = smp.length - 1;
+  const iTop = Math.max(1, Math.min(iEnd - 1, lastFilm.cuts[3].i));
+  const SUB = 8, RADIAL = 10;
+  function densePoints(i0, i1) {
+    const out = [];
+    for (let i = i0; i < i1; i++) {
+      for (let k = 0; k < SUB; k++) out.push(headWorld(qslerp4(smp[i].q, smp[i + 1].q, k / SUB)));
+    }
+    out.push(headWorld(smp[i1].q));
+    // 같은 점이 이어지면(스윙 시작 전 정지 샘플 등) 곡선 계산이 0으로 나누게 되어 튜브 전체가 깨짐 → 빼기
+    return out.filter(function(p, k) { return k === 0 || p.distanceTo(out[k - 1]) > 1e-3; });
   }
+  function tube(i0, i1, color) {
+    const pts = densePoints(i0, i1);
+    if (pts.length < 2) return;
+    const curve = new T.CatmullRomCurve3(pts, false, 'centripetal');
+    const segs = Math.max(8, pts.length * 2);
+    const geo = new T.TubeGeometry(curve, segs, 0.05, RADIAL, false);
+    const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color: color, toneMapped: false }));
+    ghost.add(mesh);
+    gl3.ghostTubes.push({ mesh: mesh, segs: segs, i0: i0, i1: i1 });
+  }
+  gl3.ghostTubes = [];
+  tube(0, iTop, GHOST_BACK_COLOR);
+  tube(iTop, iEnd, GHOST_DOWN_COLOR);
   // 재생 중 움직이는 클럽 (불투명)
   const mover = new T.Group();
   mover.matrixAutoUpdate = false;
@@ -2231,6 +2245,9 @@ let ghostStep = 7;        // 손으로 넘길 때 보이는 마지막 단계 (0~
 let ghostPlay = null;     // 단계별 재생 { start }
 let ghostShown = 7;       // 이번 프레임에 보이는 마지막 단계 (글자 표시용)
 const GHOST_STEP_MS = 700;
+const GHOST_BACK_COLOR = 0xffa94d;   // 백스윙(어드레스→톱): 주황
+const GHOST_DOWN_COLOR = 0xb197fc;   // 다운스윙(톱→피니시): 보라
+const RADIAL_GHOST = 10;             // 튜브 둘레 분할 (updateGhost의 RADIAL과 같게)
 const FILM_SLOW = 4;      // 재생 배속 (1/4)
 
 function qconj4(q) { return [q[0], -q[1], -q[2], -q[3]]; }
