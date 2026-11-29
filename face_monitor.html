@@ -2633,6 +2633,21 @@ renderPracticeStatus();
 
 if (simMode) {
   info.textContent = '시뮬레이션 모드: 연결 버튼을 누르세요';
+  // 시연용: ?sim=1&demo=film → 자동 연결·보정 완료 → 3D 탭 → 풀스윙 (스윙 필름 바로 보기)
+  if (new URLSearchParams(location.search).get('demo') === 'film') {
+    setTimeout(function() {
+      simConnect();
+      simCal(CAL_DONE, 0, 3.2, 28.0);
+      calResultShown = true;
+      renderCal();
+      setMode('view3d');
+      setTimeout(function() {
+        simPose = { open: 0, loft: 0, lie: 0 }; simGoal = { open: 0, loft: 0, lie: 0 };
+        simSwing = { start: performance.now() + 150 };
+      }, 1500);
+      setTimeout(function() { $('filmBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 4200);
+    }, 300);
+  }
 } else if (!navigator.bluetooth) {
   connectBtn.disabled = true;
   info.textContent = 'Web Bluetooth을 지원하지 않는 브라우저입니다. Bluefy를 사용하세요.';
