@@ -13,7 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
-                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") || only.hasPrefix("b") { groupedList } else {
+                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") || only.hasPrefix("b") || only.hasPrefix("l") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -35,7 +35,8 @@ struct CardConceptsView: View {
          "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게",
          "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만",
          "r1": "R1. ▾만", "r2": "R2. 미니 점 + ▾", "r3": "R3. 평균 + ▾", "r4": "R4. 평균 + 미니 점, ▾ 없음",
-         "b1": "B1. 회차 · 판단 (지금)", "b2": "B2. + 스윙 수", "b3": "B3. + 스윙 수 · 예측 적중", "b4": "B4. + 메모 첫 줄"][only] ?? only
+         "b1": "B1. 회차 · 판단 (지금)", "b2": "B2. + 스윙 수", "b3": "B3. + 스윙 수 · 예측 적중", "b4": "B4. + 메모 첫 줄",
+         "l1": "L1. 판단은 맨 아래 줄", "l2": "L2. 제목 앞 색 점", "l3": "L3. 메모 왼쪽 판단 색 띠", "l4": "L4. 제목 위 작은 머리말"][only] ?? only
     }
     private var note: String {
         [
@@ -56,6 +57,10 @@ struct CardConceptsView: View {
             "v4": "부품 2 비교 — 오른쪽 ▾ 옆에 판단 아이콘 ✓ ? ✕, 글자 없음 (미리 알림·Todoist)",
             "r1": "부품 3 비교 (G1 + V1) — 오른쪽은 펼침 표시만",
             "b1": "부품 4 비교 (G1 + V1 + R1) — 아래 줄은 회차와 판단만",
+            "l1": "제목 → 메모 → 맨 아래 '● 좋았음 · 스윙 8 · 2회'",
+            "l2": "제목 앞에 판단 색 점(메일 안 읽음 점처럼), 글자 없음 → 메모 → '스윙 8 · 2회'",
+            "l3": "제목 → 메모 왼쪽에 판단 색 띠(인용처럼) → '스윙 8 · 2회'. 메모 없으면 띠 옆에 판단 글자",
+            "l4": "제목 위에 '좋았음 · 스윙 8 · 2회' 작은 머리말(판단만 색) → 제목 → 메모",
             "b2": "부품 4 비교 — 판단 뒤에 회색으로 스윙 수",
             "b3": "부품 4 비교 — 판단 뒤에 스윙 수와 예측 적중률",
             "b4": "부품 4 비교 — 판단 줄 아래에 메모 첫 줄을 회색으로 (메일·메모 앱 미리보기)",
@@ -237,6 +242,58 @@ extension CardConceptsView {
 
     /// 판단 표시 시안(v1~v4)에 따라 카드 한 장. g1~g3는 v1 모양
     private func card(_ e: PExp) -> some View {
+        Group {
+            if only.hasPrefix("l") { layoutCard(e) } else { oldCard(e) }
+        }
+    }
+
+    /// 제목 바로 밑 메모 + 판단 위치 시안 (l1~l4)
+    private func layoutCard(_ e: PExp) -> some View {
+        let vc = verdictColor(e)
+        let n = m.store.swings(ofExp: e.id).count
+        let meta = ["스윙 \(n)"] + (e.roundCount > 1 ? ["\(e.roundCount)회"] : [])
+        let memo = e.memo.isEmpty ? nil : e.memo
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                if only == "l4" {
+                    (Text(verdictName(e)).foregroundColor(vc).fontWeight(.semibold) + Text(" · " + meta.joined(separator: " · ")))
+                        .font(.caption).foregroundStyle(C.gray)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    if only == "l2" { Circle().fill(vc).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 } }
+                    Text(e.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                }
+                if only == "l3" {
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 1.5).fill(vc).frame(width: 3)
+                        Text(memo ?? verdictName(e)).font(.subheadline).foregroundStyle(memo == nil ? vc : C.text2).lineLimit(1)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+                } else if let memo {
+                    Text(memo).font(.subheadline).foregroundStyle(C.text2).lineLimit(1)
+                        .padding(.leading, only == "l2" ? 15 : 0)
+                }
+                switch only {
+                case "l1":
+                    HStack(spacing: 5) {
+                        Circle().fill(vc).frame(width: 6, height: 6)
+                        (Text(verdictName(e)).foregroundColor(vc) + Text(" · " + meta.joined(separator: " · ")))
+                    }
+                    .font(.caption).foregroundStyle(C.gray).padding(.top, 2)
+                case "l2", "l3":
+                    Text(meta.joined(separator: " · ")).font(.caption).foregroundStyle(C.gray)
+                        .padding(.leading, only == "l2" ? 15 : 0).padding(.top, 2)
+                default: EmptyView()
+                }
+            }
+            Spacer(minLength: 6)
+            chevron
+        }
+        .padding(.vertical, 14)
+    }
+
+    private func oldCard(_ e: PExp) -> some View {
         let vc = verdictColor(e)
         let style = only.hasPrefix("v") ? only : "v1"
         let right = only.hasPrefix("r") ? only : "r1"
