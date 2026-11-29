@@ -219,9 +219,28 @@ struct HomeView: View {
                         if !es.isEmpty { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
                         freeNode(day, sw, block: es.isEmpty)
                     }
+                    if JournalDebug.kind == "j4" { nextRow(day) }
                 }
                 .background(C.card, in: RoundedRectangle(cornerRadius: 14))
             }
+        }
+    }
+
+    /// J4 시안: 날짜 상자 맨 아래 "다음에 해 볼 것"
+    private func nextRow(_ day: String) -> some View {
+        let t = m.store.data.days[day]?.next ?? ""
+        return VStack(spacing: 0) {
+            Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap)
+            HStack(alignment: .top, spacing: DateBlock.gap) {
+                Color.clear.frame(width: DateBlock.size, height: 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("다음에 해 볼 것").font(.caption).foregroundStyle(C.gray)
+                    Text(t.isEmpty ? "적어 두기" : t).font(.footnote).foregroundStyle(t.isEmpty ? C.gray : C.text2).lineLimit(2)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "pencil").font(.caption).foregroundStyle(C.gray)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
         }
     }
 

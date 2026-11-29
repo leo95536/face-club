@@ -391,9 +391,15 @@ struct JournalView: View {
                     }
                     .cardStyle()
                 }
+                if JournalDebug.kind == "j3" {
+                    j3Body(list, groups)
+                } else {
                 // 실험이 맨 위, 자유 연습은 아래 (레오 11/29). 칩 번호는 그날 순서 그대로
                 ForEach(Array((groups.filter { $0.key != "free" } + groups.filter { $0.key == "free" }).enumerated()), id: \.offset) { _, g in
                     let sw = Array(list[g.from...g.to])
+                    if JournalDebug.kind == "j2" {
+                        j2Card(g.key, sw, from: g.from, open: open)
+                    } else {
                     VStack(alignment: .leading, spacing: 10) {
                         let v = sw.filter { !store.masked($0) }.imps
                         if g.key != "free", let e = store.exp(g.key) {
@@ -420,6 +426,8 @@ struct JournalView: View {
                         }
                     }
                     .cardStyle()
+                    }
+                }
                 }
                 if !list.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
@@ -428,9 +436,11 @@ struct JournalView: View {
                                   groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
                                   height: 170, selected: sheetOpen ? sel : nil, onSelect: { open($0) })
                     }
-                    VStack(alignment: .leading, spacing: 0) {
-                        MoreRow(closed: "모든 스윙", open: $showSwings)
-                        if showSwings { SwingListView(list: list) }
+                    if JournalDebug.kind == "j1" {
+                        VStack(alignment: .leading, spacing: 0) {
+                            MoreRow(closed: "모든 스윙", open: $showSwings)
+                            if showSwings { SwingListView(list: list) }
+                        }
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -463,6 +473,78 @@ struct JournalView: View {
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+        }
+    }
+}
+
+/// 그날 일지 시안 (j1 지금 / j2 홈 카드 모양 / j3 하루 것만 + 한 줄 요약) — 비교용, 결정 후 지움
+enum JournalDebug {
+    static var kind: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.journal") ?? "j1"
+        #else
+        "j1"
+        #endif
+    }
+}
+
+extension JournalView {
+    /// J2: 홈 카드와 같은 머리말 · 제목 · 메모 + 스윙 목록
+    func j2Card(_ key: String, _ sw: [PSwing], from: Int, open: @escaping (Int) -> Void) -> some View {
+        let store = m.store
+        let v = sw.filter { !store.masked($0) }.imps
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                if key != "free", let e = store.exp(key) {
+                    let (vt, vc) = e.verdictLook
+                    (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
+                    Text(e.text).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if !e.memo.isEmpty { Text(e.memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1) }
+                } else {
+                    Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
+                    Text("자유 연습").font(.subheadline.weight(.semibold))
+                    if !v.isEmpty {
+                        (Text("평균 ") + Text(Fmt.deg(v.mean)).foregroundColor(FaceClass(v.mean).color).fontWeight(.semibold)).font(.footnote).foregroundStyle(C.text2)
+                    }
+                }
+            }
+            SwingRows(list: sw, onSwing: { _, i in open(from + i) }, limit: 5)
+        }
+        .cardStyle()
+    }
+
+    /// J3: 하루 것만. 그날 한 것은 한 줄 요약 (누르면 홈의 그 카드로)
+    @ViewBuilder func j3Body(_ list: [PSwing], _ groups: [(key: String, from: Int, to: Int)]) -> some View {
+        let store = m.store
+        var keys: [String] = []
+        let _ = { for g in groups where !keys.contains(g.key) { keys.append(g.key) } }()
+        let ordered = keys.filter { $0 != "free" } + keys.filter { $0 == "free" }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader("이날 한 것")
+            VStack(spacing: 0) {
+                ForEach(Array(ordered.enumerated()), id: \.offset) { k, key in
+                    let sw = list.filter { ($0.exp ?? "free") == key }
+                    let v = sw.filter { !store.masked($0) }.imps
+                    if k > 0 { Divider().overlay(C.line).padding(.leading, 14) }
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            if key != "free", let e = store.exp(key) {
+                                let (vt, vc) = e.verdictLook
+                                (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
+                                Text(e.text).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            } else {
+                                Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
+                                Text("자유 연습").font(.subheadline.weight(.semibold))
+                            }
+                        }
+                        Spacer(minLength: 6)
+                        if !v.isEmpty { Text(Fmt.deg(v.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(v.mean).color) }
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                }
+            }
+            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
