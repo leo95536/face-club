@@ -88,7 +88,8 @@ struct HomeView: View {
     @AppStorage("home.range") private var range = 0
     @AppStorage("home.graph") private var graph = false
     @AppStorage("home.verdict") private var verdict = "all"
-    @State private var openItem: String?
+    /// 펼친 카드들 (펼친 순서). 다른 카드를 펼쳐도 앞 카드는 그대로라 화면이 튀지 않음 (레오 11/30)
+    @State private var opened: [String] = []
     /// 3D 시트: 목록과 고른 번호를 한 묶음으로 넘김 (따로 넘기면 시트가 빈 목록을 먼저 읽어 앱이 죽었음, 11/29 레오 아이폰)
     @State private var sheet: SwingSheet?
 
@@ -125,8 +126,8 @@ struct HomeView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if UserDefaults.standard.bool(forKey: "debug.open") {
                     UserDefaults.standard.removeObject(forKey: "debug.open")
-                    openItem = UserDefaults.standard.string(forKey: "debug.openId")
-                        ?? m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
+                    if let id = UserDefaults.standard.string(forKey: "debug.openId")
+                        ?? m.store.data.exps.max(by: { $0.start < $1.start })?.id { opened = [id] }   // 맨 위(가장 최근) 실험
                 }
             }
             #endif
@@ -137,7 +138,7 @@ struct HomeView: View {
             guard let f else { return }
             m.homeFocus = nil
             verdict = "all"
-            withAnimation(.snappy) { openItem = f }
+            withAnimation(.snappy) { opened.removeAll { $0 == f }; opened.append(f) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { withAnimation { proxy.scrollTo(f, anchor: .top) } }
         }
         }
@@ -199,8 +200,8 @@ struct HomeView: View {
     }
 
     private func freeNode(_ day: String, _ sw: [PSwing], block: Bool) -> FreeNode {
-        FreeNode(day: day, swings: sw, open: openItem == "free" + day,
-                 tap: { withAnimation(.snappy) { openItem = openItem == "free" + day ? nil : "free" + day } },
+        FreeNode(day: day, swings: sw, open: opened.contains("free" + day),
+                 tap: { toggle("free" + day) },
                  onDay: { path.append(.journal($0)) }, onSwing: openSheet, block: block)
     }
 
@@ -220,8 +221,8 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(es.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
-                        ExpNode(exp: e, depth: 0, open: openItem == e.id, day: k == 0 ? day : nil,
-                                tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
+                        ExpNode(exp: e, depth: 0, open: opened.contains(e.id), day: k == 0 ? day : nil,
+                                tap: { toggle(e.id) },
                                 onDay: { path.append(.journal($0)) }, onSwing: openSheet)
                             .opacity(match.contains(e.id) ? 1 : 0.4)
                             .id(e.id)
@@ -233,6 +234,12 @@ struct HomeView: View {
                 }
                 .background(C.card, in: RoundedRectangle(cornerRadius: 14))
             }
+        }
+    }
+
+    private func toggle(_ id: String) {
+        withAnimation(.snappy) {
+            if let i = opened.firstIndex(of: id) { opened.remove(at: i) } else { opened.append(id) }
         }
     }
 
@@ -260,7 +267,7 @@ struct HomeView: View {
             if m.store.activeExp != nil {
                 Button("이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
                 Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
-            } else if let e = m.store.data.exps.first(where: { $0.id == openItem }) {
+            } else if let last = opened.last, let e = m.store.data.exps.first(where: { $0.id == last }) {   // 마지막으로 펼친 게 실험일 때
                 // 마친 실험을 펼치면 아래 버튼이 그 실험에 맞춰 바뀜 (레오 11/29 Q4). 접으면 원래대로
                 Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
                 Button("새 실험") { path.append(.newExp) }.buttonStyle(.bigGhost)
@@ -366,7 +373,14 @@ struct ExpNode: View {
         .contentShape(Rectangle())
     }
 
-    @ViewBuilder private func stats(_ n: [PSwing]) -> some View {
+    private func stats(_ n: [PSwing]) -> some View { StatRow(list: n) }
+}
+
+/// 평균 / 스퀘어(±2° 안) / 예측 적중 — 실험·자유 연습 공통
+struct StatRow: View {
+    let list: [PSwing]
+    var body: some View {
+        let n = list
         let imps = n.imps, mean = imps.mean
         let acc = n.contains { $0.pred != nil } ? Fmt.pct(n.predAccuracy) : "—"
         let sq = imps.filter { abs($0) <= 2 }.count
@@ -376,6 +390,9 @@ struct ExpNode: View {
             BigStat(label: "예측 적중", value: acc)
         }
     }
+}
+
+extension ExpNode {
 
     /// 회차별로 나눈 스윙 (1회차 = 실험 시작, 이후 다시 연습한 시각)
     private struct Part { let k: Int; let day: String; let start: Double; let list: [PSwing] }
@@ -453,9 +470,9 @@ struct FreeNode: View {
     /// 그날 첫 줄이면 날짜 블록, 아니면 빈 자리 (실험 카드와 같은 모양)
     var block = true
 
+    // 실험 카드와 같은 형태: 머리말 → 제목 → 메모 / 펼치면 메모 칸 → 숫자 → 그래프 → 스윙 목록 (레오 11/30)
     var body: some View {
-        let v = swings.filter { !m.store.masked($0) }.imps
-        let sq = v.filter { abs($0) <= 2 }.count
+        let memo = m.store.data.days[day]?.memo ?? ""
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: DateBlock.gap) {
                 if block { DateBlock(day: day) } else { Color.clear.frame(width: DateBlock.size, height: 1) }
@@ -464,10 +481,8 @@ struct FreeNode: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("스윙 \(swings.count)").font(.caption).foregroundStyle(C.gray)
                             Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                            if !v.isEmpty {
-                                (Text("평균 ") + Text(Fmt.deg(v.mean)).foregroundColor(FaceClass(v.mean).color).fontWeight(.semibold)
-                                 + Text(" · 스퀘어 \(sq)/\(v.count)"))
-                                    .font(.footnote).foregroundStyle(C.text2)
+                            if !open && !memo.isEmpty {
+                                Text(memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
                             }
                         }
                         Spacer(minLength: 6)
@@ -479,9 +494,13 @@ struct FreeNode: View {
                 .buttonStyle(.plain)
             }
             if open {
-                SwingFlow(list: swings, onSwing: onSwing)
-                SwingRows(list: swings, onSwing: onSwing, limit: 5)
-                DayLink { onDay(day) }
+                VStack(alignment: .leading, spacing: 12) {
+                    ExpMemoField(freeDay: day, initial: memo)
+                    StatRow(list: swings)
+                    SwingFlow(list: swings, onSwing: onSwing)
+                    SwingRows(list: swings, onSwing: onSwing, limit: 5)
+                    DayLink { onDay(day) }
+                }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -560,11 +579,13 @@ struct SwingSheetView: View {
 /// 실험 메모: 그 자리에서 바로 고침 (누르면 입력, 고치는 대로 저장)
 struct ExpMemoField: View {
     @Environment(AppModel.self) private var m
-    let exp: PExp
+    private let save: (PracticeStore, String) -> Void
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(exp: PExp) { self.exp = exp; _text = State(initialValue: exp.memo) }
+    init(exp: PExp) { let id = exp.id; save = { $0.setExpMemo(id, $1) }; _text = State(initialValue: exp.memo) }
+    /// 그날 자유 연습 메모
+    init(freeDay day: String, initial: String) { save = { $0.setFreeMemo(day: day, $1) }; _text = State(initialValue: initial) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -582,7 +603,7 @@ struct ExpMemoField: View {
         .background(C.raised.opacity(focused ? 1 : 0.55), in: RoundedRectangle(cornerRadius: 10))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
-        .onChange(of: text) { _, v in m.store.setExpMemo(exp.id, v) }
+        .onChange(of: text) { _, v in save(m.store, v) }
     }
 }
 

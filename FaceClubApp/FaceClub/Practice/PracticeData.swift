@@ -111,6 +111,8 @@ struct PExp: Codable, Identifiable, Equatable {
 struct PDay: Codable, Equatable {
     var next: String?
     var used: Bool?
+    /// 그날 자유 연습 메모 (실험 메모와 같은 자리, 레오 11/30)
+    var memo: String?
 }
 
 struct PSet: Codable, Equatable {

@@ -37,6 +37,9 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
+        case "freeopen":   // 오늘 자유 연습 펼침
+            UserDefaults.standard.set("free" + PracticeStore.today, forKey: "debug.openId")
+            UserDefaults.standard.set(true, forKey: "debug.open")
         case "rounds2":   // 가장 최근 실험을 같은 날 다시 연습 (회차 줄에 시각)
             if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
                 s.inHit = true

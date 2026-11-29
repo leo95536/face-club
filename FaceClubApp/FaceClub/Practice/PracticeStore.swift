@@ -255,6 +255,12 @@ final class PracticeStore {
         save()
     }
 
+    /// 그날 자유 연습 메모 (입력 중이라 앞뒤 공백은 그대로 저장)
+    func setFreeMemo(day: String, _ memo: String) {
+        data.days[day, default: PDay()].memo = memo
+        save()
+    }
+
     /// 실험 메모를 그 자리에서 고침 (입력 중이라 앞뒤 공백은 그대로 저장)
     func setExpMemo(_ id: String, _ memo: String) {
         guard let i = data.exps.firstIndex(where: { $0.id == id }) else { return }

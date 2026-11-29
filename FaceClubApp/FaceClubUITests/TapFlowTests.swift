@@ -103,4 +103,19 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 5), "홈에서 카드가 펼쳐지지 않음")
         XCTAssertTrue(app.buttons["다시 연습하기"].exists)
     }
+
+    /// 실험을 펼친 채 같은 날 자유 연습을 펼쳐도 실험은 닫히지 않음 (11/30: 앞 카드가 닫히며 화면이 튀던 문제)
+    func testOpeningFreeKeepsExperimentOpen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "homeopen"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
+        let free = app.buttons.containing(NSPredicate(format: "label CONTAINS '자유 연습'")).firstMatch
+        for _ in 0..<4 where !free.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
+        }
+        free.tap()
+        XCTAssertTrue(app.staticTexts.matching(identifier: "swingFlowTitle").element(boundBy: 1).waitForExistence(timeout: 3), "자유 연습이 펼쳐지지 않았거나 실험이 닫힘")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "swingFlowTitle").count, 2)
+    }
 }
