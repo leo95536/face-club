@@ -42,7 +42,7 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["눌러서 3D"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
         app.swipeUp()
         let row = app.buttons.containing(NSPredicate(format: "label CONTAINS '10:0'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 3), "스윙 줄이 없음")

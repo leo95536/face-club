@@ -464,7 +464,7 @@ struct SwingFlow: View {
             Text("아직 스윙이 없어요").font(.caption).foregroundStyle(C.gray)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text("스윙별 페이스 각도").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                (Text("스윙별 페이스 각도").fontWeight(.semibold) + Text(" (임팩트)")).font(.caption).foregroundStyle(C.gray)
                     .accessibilityIdentifier("swingFlowTitle")
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: m.store.masked($0.element), star: $0.element.star) },
                           height: 120, onSelect: { onSwing(list, $0) })
@@ -566,12 +566,9 @@ struct SwingRows: View {
     var body: some View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("스윙 \(list.count)").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                    Spacer()
-                    Text("눌러서 3D").font(.caption2).foregroundStyle(C.gray)
-                }
-                .padding(.bottom, 4)
+                // 스윙 수는 머리말에, "눌러서 3D"는 그래프 안에 있어 빼고 제목만 (레오 11/29: 중복 빼기)
+                Text("스윙 목록").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                    .padding(.bottom, 4)
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
                     if i > 0 { Divider().overlay(C.line) }
                     row(i, s)
