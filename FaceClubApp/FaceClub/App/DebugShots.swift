@@ -43,6 +43,20 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
+        case "live3d", "ghost", "ghostback":
+            swing(0.9, pred: nil)
+            m.link.handleQuat(Quat.fromPose(open: 12, loft: -25, lie: 4))
+            UserDefaults.standard.set(shot, forKey: "debug.3d")
+            path = [.view3d]
+        case "reference":
+            m.legacy.reference = [0, -5.2, -12.1, -15.0, -10.5, -2.0, 8.3, 12.0]
+            path = [.reference]
+        case "practice8":
+            m.legacy.reference = [0, -5.2, -12.1, -15.0, -10.5, -2.0, 8.3, 12.0]
+            path = [.practice8]
+        case "monitor":
+            swing(0.9, pred: nil)
+            path = [.calibration]
         case "settings": path = [.settings]
         case "calibration": path = [.calibration]
         default: break

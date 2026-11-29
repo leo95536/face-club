@@ -118,6 +118,9 @@ struct HitView: View {
                             Text("🙈 숨긴 결과는 " + (e != nil ? "확인할 때" : "끝낼 때") + " 공개").font(.caption).foregroundStyle(C.gray)
                         }
                         SwingListView(list: sess)
+                        if link.lastFilm != nil, let last = sess.last, !store.masked(last) {
+                            Button("마지막 스윙 3D 잔상") { path.append(.view3d) }.buttonStyle(.bigGhost)
+                        }
                     }
                 }
             }

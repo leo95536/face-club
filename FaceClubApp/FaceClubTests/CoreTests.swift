@@ -198,3 +198,86 @@ final class LiveSimTests: XCTestCase {
         m.setSim(false)
     }
 }
+
+import SceneKit
+import simd
+
+final class Model3DTests: XCTestCase {
+    func testHeadFrameRightAndLeftHand() {
+        for g in [SIMD3(sin(62 * Double.pi / 180), -cos(62 * Double.pi / 180), 0), SIMD3(-sin(62 * Double.pi / 180), -cos(62 * Double.pi / 180), 0)] {
+            let f = HeadFrame(gravity: g)
+            XCTAssertEqual(simd_length(f.edge), 1, accuracy: 1e-9)
+            XCTAssertEqual(simd_dot(f.edge, f.up), 0, accuracy: 1e-9)
+            // root가 중력의 반대를 세계 +Y로 보냄
+            let upW = f.rootM.rotationOnly.point(f.up)
+            XCTAssertEqual(upW.y, 1, accuracy: 1e-9)
+            XCTAssertEqual(abs(simd_determinant(f.modelM)), 1, accuracy: 1e-9)
+        }
+    }
+
+    func testGhostAddressPutsHeadAtOrigin() {
+        let f = HeadFrame(gravity: CalStatus().gravity)
+        let b = IronModel.build(f)
+        let G = f.modelM.point(b.gripEnd), Hc = f.modelM.point(b.headCenter)
+        let C = f.rootM.rotationOnly.point(G - Hc)
+        let m = translation(C) * f.rootM * Quat.identity.matrix * translation(-G) * f.modelM
+        let head = m.point(b.headCenter)
+        XCTAssertEqual(simd_length(head), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(simd_length(C), 3)          // 손은 클럽 길이만큼 떨어져 있음
+    }
+
+    func testShapeDeformationHasVertices() {
+        // 구멍 있는 테두리(바깥 윤곽 − 캐비티)도 삼각형이 나오고, 로프트로 위쪽이 뒤로 눕는다
+        let rim = IronModel.outline(sh: SIMD2(0.3, 0.95)); rim.append(IronModel.roundedPoly(IronModel.cavityOut, r: 0.06))
+        let g = PolyMesh.extrude(rim, z0: -0.125, z1: -0.05) { p, n in IronModel.form(p, n) }
+        XCTAssertGreaterThan(g.sources(for: .vertex).first?.vectorCount ?? 0, 200)
+        XCTAssertGreaterThan(g.elements.first?.primitiveCount ?? 0, 200)
+        let cs = PolyMesh.contours(rim)
+        XCTAssertEqual(cs.count, 2)
+        let tris = PolyMesh.earClip(PolyMesh.merge(cs[0].reversed().reversed(), [Array(cs[1].reversed())]))
+        XCTAssertEqual(tris.count % 3, 0)
+        // 로프트: 같은 z에서 y가 높을수록 z가 작아짐 (넥 영향 없는 x = 0.2)
+        let lo = IronModel.form(SIMD3(0.2, 0.1, 0), SIMD3(0, 0, 1)).0, hi = IronModel.form(SIMD3(0.2, 0.5, 0), SIMD3(0, 0, 1)).0
+        XCTAssertLessThan(hi.z, lo.z - 0.2)
+    }
+}
+
+final class LegacyTests: XCTestCase {
+    func testEightZoneAnalysis() throws {
+        let traj = (0..<20).map { (t: Double($0) * 0.1, z: Double($0)) }
+        let ref: [Double?] = [0, 1, 3, nil, 8, 11, 13, 18]
+        let r = try XCTUnwrap(LegacyModel.analyze(traj, reference: ref))
+        XCTAssertEqual(r[0].actual, 0)
+        XCTAssertNil(r[0].deviation)
+        // 구간 1 중앙 = 1.9 × 1.5/8 ≈ 0.356 → 가장 가까운 샘플 t=0.4 → z=4
+        XCTAssertEqual(r[1].actual, 4)
+        XCTAssertEqual(r[1].deviation ?? 0, 3, accuracy: 1e-9)
+        XCTAssertNil(r[3].deviation)
+        XCTAssertNil(LegacyModel.analyze(Array(traj.prefix(5)), reference: ref))
+    }
+
+    func testReferenceCaptureFlow() {
+        let link = SensorLink()
+        link.conn = .connected
+        let L = LegacyModel()
+        L.link = link
+        link.onStill = { L.onStill($0) }
+        link.handleAngles(x: 0, y: 0, z: 5)
+        link.handleState(still: true)
+        L.refStart()
+        XCTAssertEqual(L.refPhase, .holding)
+        RunLoop.main.run(until: Date().addingTimeInterval(1.15))
+        XCTAssertEqual(L.refPhase, .captured)
+        XCTAssertEqual(L.reference[0], 0)
+        XCTAssertEqual(link.currentZ, 0, accuracy: 1e-9)      // 어드레스 = 영점
+        link.handleState(still: false)                          // 움직였다가
+        link.handleAngles(x: 0, y: 0, z: 12.34)
+        RunLoop.main.run(until: Date().addingTimeInterval(2.1))
+        XCTAssertEqual(L.refStep, 1)
+        link.handleState(still: true)                           // 멈춤 → 1초 뒤 저장
+        RunLoop.main.run(until: Date().addingTimeInterval(1.15))
+        XCTAssertEqual(L.reference[1] ?? 0, 7.3, accuracy: 1e-9)   // 12.34 − 5 (영점) → 7.3
+        L.refStop()
+        UserDefaults.standard.removeObject(forKey: "faceclub_reference")
+    }
+}

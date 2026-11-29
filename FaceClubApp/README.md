@@ -13,7 +13,8 @@ SwiftUI + CoreBluetooth. 웹(`../face_monitor.html`)의 연습 고리를 아이�
 ## 구조
 - `FaceClub/Core` — BLE 약속(`Protocol`), 센서 연결(`SensorLink`), 스윙 분석(`SwingAnalyzer`, 웹 analyzeFilm과 같은 계산), 가짜 센서(`Simulator`)
 - `FaceClub/Practice` — 기록(`PracticeData`, 웹 백업과 같은 JSON), 연습 규칙(`PracticeStore`, 웹 pv* 함수와 같은 규칙), 시연용 가짜 기록
-- `FaceClub/UI` — 홈(=히스토리), 새 실험, 치는 중, 확인, 일지, 설정, 보정
+- `FaceClub/UI` — 홈(=히스토리), 새 실험, 치는 중, 확인, 일지, 설정, 모니터·보정, 3D(실시간 헤드 + 잔상, SceneKit), 예전 기능(레퍼런스·8구간 연습)
+- `FaceClub/UI/PolyMesh` — 헤드 판 모양을 직접 삼각형으로 (SCNShape는 정점을 밖으로 안 줘서 로프트 변형을 못 함)
 - `FaceClubTests` — 분석·프로토콜·연습 규칙·시뮬레이터 실시간 길 테스트
 
 ## 프로젝트 파일
@@ -23,4 +24,7 @@ SwiftUI + CoreBluetooth. 웹(`../face_monitor.html`)의 연습 고리를 아이�
 ```
 xcodebuild test -project FaceClub.xcodeproj -scheme FaceClub -destination 'platform=iOS Simulator,name=iPhone 17e' CODE_SIGNING_ALLOWED=NO
 ```
-화면 확인(개발용): 시뮬레이터에서 `-shot home|graph|exptree|newexp|predict|result|hidden|confirm|journal|settings|calibration` 인자로 실행.
+화면 확인(개발용): 시뮬레이터에서 `-shot home|graph|exptree|newexp|predict|result|hidden|confirm|journal|settings|calibration|monitor|live3d|ghost|ghostback|reference|practice8` 인자로 실행.
+
+## 아이콘
+`docs/ios_app/icon.png` 미리보기. 원본 1024px은 `FaceClub/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png` (임시 디자인).

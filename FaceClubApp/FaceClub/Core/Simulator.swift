@@ -103,7 +103,10 @@ final class Simulator {
     }
 
     private func sendPose() {
-        guard let link, link.cal.state == .done, !link.cal.warn.contains(.addrPending) else { return }
+        guard let link else { return }
+        // 센서 축 각도 (웹 sendSimPose와 같은 섞임): 예전 기능·FaceBLE01 흉내
+        link.handleAngles(x: 0.2 * pose.loft, y: 0.5 * pose.open, z: 0.3 * pose.open + 0.8 * pose.lie)
+        guard link.cal.state == .done, !link.cal.warn.contains(.addrPending) else { return }
         link.handleQuat(Quat.fromPose(open: pose.open, loft: pose.loft, lie: pose.lie))
         link.handleHeadAngles(open: pose.open, loft: pose.loft, lie: pose.lie)
     }

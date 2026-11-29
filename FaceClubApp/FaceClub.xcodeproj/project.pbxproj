@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */; };
 		1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F90C2C85BB63C9FCE207273 /* Charts.swift */; };
+		28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9994217FEAEA87A8E0935 /* Iron3D.swift */; };
 		28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */; };
 		4A5AF63A811D83B13CADDF0F /* Quat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F23DECDAEFB78C3BE01AA59 /* Quat.swift */; };
 		51A647F71E1EB78C57EF41AC /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0310ECC8E45E4C8714BBC85 /* Protocol.swift */; };
@@ -18,10 +19,14 @@
 		6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */; };
 		7B8A5CA5ED4D3A2A7FECCD49 /* SensorLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A88403E08EB207C70D215A /* SensorLink.swift */; };
 		823B7757D30FAE31EB1D4FBB /* PracticeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6965ED08B233B562393AA24B /* PracticeStore.swift */; };
+		9DE33CCAD2D43FBEF5B8FD53 /* LegacyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AD087B903948DEF939CF0D /* LegacyViews.swift */; };
 		B489BA8DF840282E63953687 /* DebugShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C63F67B668E31A5FE555582 /* DebugShots.swift */; };
 		B867E227D25F9719A45E058A /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6293B1613272C7168A803980 /* CoreTests.swift */; };
 		C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA049B6753E7FDF9C84105F /* DemoData.swift */; };
+		C2737EA16ADB4F94AAEE8B79 /* LegacyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */; };
 		C48CEEA3A8932AB2AA8F7F7E /* PracticeData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A878357BF21CDC252447946 /* PracticeData.swift */; };
+		CA133A7B63F641657F3DED8B /* PolyMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D6DA0256296F15A5917CB1 /* PolyMesh.swift */; };
+		DC748F65ECA3D05A29D2F811 /* Swing3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */; };
 		DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBBC71864105C8DA1AF08A0 /* Theme.swift */; };
 		E74DB9D3660BDDD7D13FE4C5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D820748E8F2F48F938D740 /* HomeView.swift */; };
 /* End PBXBuildFile section */
@@ -37,15 +42,19 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		01F9994217FEAEA87A8E0935 /* Iron3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Iron3D.swift; sourceTree = "<group>"; };
 		0F90C2C85BB63C9FCE207273 /* Charts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charts.swift; sourceTree = "<group>"; };
+		130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModel.swift; sourceTree = "<group>"; };
 		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
 		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
+		45D6DA0256296F15A5917CB1 /* PolyMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolyMesh.swift; sourceTree = "<group>"; };
 		4C63F67B668E31A5FE555582 /* DebugShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugShots.swift; sourceTree = "<group>"; };
 		5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingAnalyzer.swift; sourceTree = "<group>"; };
 		6293B1613272C7168A803980 /* CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreTests.swift; sourceTree = "<group>"; };
 		6965ED08B233B562393AA24B /* PracticeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeStore.swift; sourceTree = "<group>"; };
+		7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swing3DView.swift; sourceTree = "<group>"; };
 		872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
 		8A878357BF21CDC252447946 /* PracticeData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeData.swift; sourceTree = "<group>"; };
 		924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FaceClubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -55,6 +64,7 @@
 		BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulator.swift; sourceTree = "<group>"; };
 		BFA049B6753E7FDF9C84105F /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
 		D1D820748E8F2F48F938D740 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		D7AD087B903948DEF939CF0D /* LegacyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyViews.swift; sourceTree = "<group>"; };
 		EC72F037F40A7934F17031F6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -64,8 +74,12 @@
 			children = (
 				0F90C2C85BB63C9FCE207273 /* Charts.swift */,
 				D1D820748E8F2F48F938D740 /* HomeView.swift */,
+				01F9994217FEAEA87A8E0935 /* Iron3D.swift */,
+				D7AD087B903948DEF939CF0D /* LegacyViews.swift */,
+				45D6DA0256296F15A5917CB1 /* PolyMesh.swift */,
 				872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */,
 				EC72F037F40A7934F17031F6 /* SettingsView.swift */,
+				7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */,
 				2CBBC71864105C8DA1AF08A0 /* Theme.swift */,
 			);
 			path = UI;
@@ -134,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				BFA049B6753E7FDF9C84105F /* DemoData.swift */,
+				130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */,
 				8A878357BF21CDC252447946 /* PracticeData.swift */,
 				6965ED08B233B562393AA24B /* PracticeStore.swift */,
 			);
@@ -189,11 +204,11 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					4E563BD64E384727F91FC4E4 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = A5M44DXU82;
 						ProvisioningStyle = Automatic;
 					};
 					4E98F97AF1C692A41858FB7B = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = A5M44DXU82;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -247,6 +262,10 @@
 				C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */,
 				6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */,
 				E74DB9D3660BDDD7D13FE4C5 /* HomeView.swift in Sources */,
+				28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */,
+				C2737EA16ADB4F94AAEE8B79 /* LegacyModel.swift in Sources */,
+				9DE33CCAD2D43FBEF5B8FD53 /* LegacyViews.swift in Sources */,
+				CA133A7B63F641657F3DED8B /* PolyMesh.swift in Sources */,
 				C48CEEA3A8932AB2AA8F7F7E /* PracticeData.swift in Sources */,
 				823B7757D30FAE31EB1D4FBB /* PracticeStore.swift in Sources */,
 				532E844B671D9AED1ACEFA34 /* PracticeViews.swift in Sources */,
@@ -255,6 +274,7 @@
 				7B8A5CA5ED4D3A2A7FECCD49 /* SensorLink.swift in Sources */,
 				567F0836E1B090E6FB2ADE3B /* SettingsView.swift in Sources */,
 				28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */,
+				DC748F65ECA3D05A29D2F811 /* Swing3DView.swift in Sources */,
 				02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */,
 				DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */,
 			);
@@ -342,7 +362,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = A5M44DXU82;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -457,7 +477,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = A5M44DXU82;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

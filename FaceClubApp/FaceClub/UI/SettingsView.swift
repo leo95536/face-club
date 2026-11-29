@@ -55,11 +55,21 @@ struct SettingsView: View {
                     if let note { Text(note).font(.caption).foregroundStyle(C.gold) }
                 }
                 section("센서") {
-                    Button("보정 · 실시간 각도 ›") { path.append(.calibration) }.buttonStyle(.bordered)
+                    HStack {
+                        Button("모니터 · 보정 ›") { path.append(.calibration) }.buttonStyle(.bordered)
+                        Button("3D · 잔상 ›") { path.append(.view3d) }.buttonStyle(.bordered)
+                    }
                     Toggle("시뮬레이션 (보드 없이 써 보기)", isOn: Binding(get: { m.simOn }, set: { m.setSim($0); refreshExport() }))
                     if m.simOn {
                         Button("가짜 기록 11일치 채우기") { store.data = DemoData.make(); store.saveNow(); refreshExport() }.buttonStyle(.bordered)
                     }
+                }
+                section("예전 기능 (센서 Z축 각도)") {
+                    HStack {
+                        Button("레퍼런스 ›") { path.append(.reference) }.buttonStyle(.bordered)
+                        Button("연습 8구간 ›") { path.append(.practice8) }.buttonStyle(.bordered)
+                    }
+                    Text("예전 펌웨어(FaceBLE01)에서도 동작해요.").font(.caption).foregroundStyle(C.gray)
                 }
                 Text("FaceClub \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")").font(.caption).foregroundStyle(C.gray)
             }
@@ -102,6 +112,7 @@ struct SettingsView: View {
 /// 보정 + 실시간 각도 + 마지막 스윙 8컷 (웹 모니터 화면의 핵심만)
 struct CalibrationView: View {
     @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
 
     var body: some View {
         let link = m.link
@@ -109,15 +120,16 @@ struct CalibrationView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 SensorBar()
-                if link.connected && !link.hasHead {
-                    Text("이 센서 펌웨어는 헤드 기준 각도가 없어요. FaceBLE02로 올려 주세요.").foregroundStyle(C.gold)
-                }
-                // 실시간 큰 숫자
+                // 실시간 큰 숫자 (예전 펌웨어면 센서 Z)
+                let legacyZ = link.connected && !link.hasHead
                 VStack(spacing: 4) {
-                    Text("FACE OPEN (헤드 기준)").font(.caption).foregroundStyle(C.gray)
-                    Text(link.headReady ? Fmt.deg(link.open) : "--")
+                    Text(legacyZ ? "FACE ANGLE (센서 Z)" : "FACE OPEN (헤드 기준)").font(.caption).foregroundStyle(C.gray)
+                    Text(legacyZ ? Fmt.deg(link.currentZ) : link.headReady ? Fmt.deg(link.open) : "--")
                         .font(.system(size: 64, weight: .black, design: .rounded))
-                        .foregroundStyle(link.headReady ? FaceClass(link.open).color : C.gray)
+                        .foregroundStyle(legacyZ ? FaceClass(link.currentZ).color : link.headReady ? FaceClass(link.open).color : C.gray)
+                    if legacyZ {
+                        Text("X \(Fmt.deg(link.axisX)) · Y \(Fmt.deg(link.axisY))").font(.subheadline).foregroundStyle(C.gray)
+                    }
                     if link.headReady {
                         Text("로프트 \(Fmt.deg(link.loft)) · 라이 \(Fmt.deg(link.lie))").font(.subheadline).foregroundStyle(C.gray)
                         Text(link.moving ? "이동" : "정지").font(.caption.bold())
@@ -130,7 +142,24 @@ struct CalibrationView: View {
 
                 if link.connected && link.hasHead { calCard(c) }
 
+                if !link.monitorSwings.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("스윙 기록 (최근 20개, 직전 정지 자세 대비)").font(.caption).foregroundStyle(C.gray)
+                        ForEach(Array(link.monitorSwings.enumerated()), id: \.offset) { i, s in
+                            HStack {
+                                Text("#\(link.monitorSwings.count - i)").foregroundStyle(C.gray)
+                                Text(Fmt.deg(s.angle)).bold().foregroundStyle(FaceClass(s.angle).color)
+                                Text(FaceClass(s.angle).name).foregroundStyle(FaceClass(s.angle).color)
+                                Spacer()
+                                Text(s.time, format: .dateTime.hour().minute().second()).foregroundStyle(C.gray)
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .cardStyle()
+                }
                 if let f = link.lastFilm {
+                    Button("3D · 잔상으로 보기 ›") { path.append(.view3d) }.buttonStyle(.bigGhost)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("마지막 스윙 · 최대 회전 \(Fmt.int(f.peak))°/s" + (f.auto ? "" : " (단계 자동 구분 실패)"))
                             .font(.caption).foregroundStyle(f.peak >= 1900 ? C.red : C.gray)
@@ -147,7 +176,7 @@ struct CalibrationView: View {
             }
             .padding(16)
         }
-        .navigationTitle("보정")
+        .navigationTitle("모니터 · 보정")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }

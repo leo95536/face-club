@@ -20,6 +20,18 @@ final class SensorLink: NSObject {
     var q = Quat.identity
     var moving = false
     var message = ""
+    // 센서 축 각도 (FaceBLE01은 이것만 있음. 예전 레퍼런스·8구간 연습도 Z를 씀)
+    var axisX = Double.nan
+    var axisY = Double.nan
+    var currentZ = 0.0           // Z − zOffset
+    @ObservationIgnored var zOffset = 0.0
+    var hasAngles = false
+    /// 모니터 스윙 기록 (최근 20개): 헤드 기준이면 open 차이, 아니면 Z 차이
+    var monitorSwings: [(angle: Double, time: Date)] = []
+    @ObservationIgnored private var addressOpen = 0.0
+    @ObservationIgnored private var addressZ = 0.0
+    @ObservationIgnored var onStill: ((Bool) -> Void)?       // 정지/이동 바뀔 때 (예전 기능)
+    @ObservationIgnored var onZ: ((Double) -> Void)?         // Z 샘플마다 (예전 8구간 연습)
     var lastFilm: Film?
     var simulated = false
 
@@ -49,6 +61,12 @@ final class SensorLink: NSObject {
         moving = !still
         let started = !wasMoving && moving
         let ended = wasMoving && !moving
+        if ended {
+            let a = headReady ? open - addressOpen : currentZ - addressZ
+            monitorSwings.insert((a, Date()), at: 0)
+            if monitorSwings.count > 20 { monitorSwings.removeLast() }
+        }
+        if started || ended { onStill?(still) }
         if started && headReady { rec = [snapshot()] }   // 첫 장 = 직전 정지 자세(어드레스)
         if ended, var r = rec {
             r.append(snapshot())
@@ -63,7 +81,24 @@ final class SensorLink: NSObject {
     func handleHeadAngles(open o: Double, loft l: Double, lie e: Double) {
         open = o; loft = l; lie = e
         if cal.state == .done && !cal.warn.contains(.addrPending) && o.isFinite && !headFresh { headFresh = true }
+        if headReady && !moving { addressOpen = o }   // 스윙 기록용 (직전 정지 값)
         if headReady && moving && rec != nil { rec!.append(snapshot()) }
+    }
+
+    func handleAngles(x: Double, y: Double, z: Double) {
+        hasAngles = true
+        axisX = x; axisY = y
+        currentZ = z - zOffset
+        if !moving { addressZ = currentZ }
+        onZ?(currentZ)
+    }
+
+    /// 영점: 새 펌웨어면 보드에 명령, 아니면 Z를 앱에서 0으로
+    func zero() {
+        zOffset += currentZ
+        currentZ = 0
+        addressZ = 0
+        if hasHead && cal.state == .done { send(.zero) }
     }
 
     func handleQuat(_ quat: Quat) { q = quat }
@@ -179,7 +214,7 @@ extension SensorLink: CBCentralManagerDelegate, CBPeripheralDelegate {
             switch ch.uuid {
             case FCUUID.state, FCUUID.battery, FCUUID.calStatus:
                 p.setNotifyValue(true, for: ch); p.readValue(for: ch)
-            case FCUUID.headQuat, FCUUID.headAngle:
+            case FCUUID.angles, FCUUID.headQuat, FCUUID.headAngle:
                 p.setNotifyValue(true, for: ch)
             case FCUUID.control:
                 controlChar = ch
@@ -187,13 +222,14 @@ extension SensorLink: CBCentralManagerDelegate, CBPeripheralDelegate {
             }
         }
         conn = .connected
-        message = hasHead ? "" : "이 센서 펌웨어는 헤드 기준 각도가 없어요. FaceBLE02로 올려 주세요."
+        message = hasHead ? "" : "예전 펌웨어(FaceBLE01): 센서 Z축 각도만 보여요. 연습 기록은 FaceBLE02가 필요해요."
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
         guard let d = ch.value else { return }
         switch ch.uuid {
         case FCUUID.state: if let b = d.first { handleState(still: b == 1) }
+        case FCUUID.angles: handleAngles(x: Double(d.f32(0)), y: Double(d.f32(4)), z: Double(d.f32(8)))
         case FCUUID.battery: handleBattery(d.f32(0))
         case FCUUID.headQuat:
             handleQuat(Quat(w: Double(d.f32(0)), x: Double(d.f32(4)), y: Double(d.f32(8)), z: Double(d.f32(12))))

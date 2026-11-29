@@ -36,6 +36,8 @@ struct CalStatus: Equatable {
     var reason: UInt8 = 0
     var quality: Float = .nan
     var shaftGravity: Float = .nan
+    /// 어드레스 때 중력(아래) 방향, 헤드 좌표 (x = 샤프트 s, y = l, z = 페이스 수직 n). 3D 모델 방향·손잡이(오른손/왼손)에 씀
+    var gravity: SIMD3<Double> = SIMD3(sin(62 * .pi / 180), -cos(62 * .pi / 180), 0)
 
     var warn: CalWarn { CalWarn(rawValue: reason) }
 
@@ -50,6 +52,10 @@ struct CalStatus: Equatable {
         reason = d[d.startIndex + 1]
         quality = d.f32(2)
         shaftGravity = d.f32(6)
+        if d.count >= 22 {
+            let g = SIMD3(Double(d.f32(10)), Double(d.f32(14)), Double(d.f32(18)))
+            if g.x.isFinite && g.y.isFinite && g.z.isFinite && (g.x * g.x + g.y * g.y + g.z * g.z) > 0.01 { gravity = g }
+        }
     }
 
     static func == (a: CalStatus, b: CalStatus) -> Bool {

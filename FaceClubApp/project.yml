@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    DEVELOPMENT_TEAM: ""          # 레오가 Xcode에서 Team을 고르면 여기에도 적어 둔다
+    DEVELOPMENT_TEAM: A5M44DXU82  # 레오 Personal Team (11/29 Xcode에서 선택)
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"

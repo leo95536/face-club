@@ -21,11 +21,15 @@ struct FaceClubApp: App {
 final class AppModel {
     let link = SensorLink()
     let store = PracticeStore()
+    let legacy = LegacyModel()
     private(set) var sim: Simulator?
     private(set) var simOn = false
 
     init() {
         link.onFilm = { [weak self] f in self?.store.record(f) }
+        legacy.link = link
+        link.onStill = { [weak self] still in self?.legacy.onStill(still) }
+        link.onZ = { [weak self] z in self?.legacy.onZ(z) }
     }
 
     /// 보드 없이 써 보기. 시뮬레이션 기록은 다른 파일에 쌓인다.
@@ -56,7 +60,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, journal(String), settings, calibration
+    case newExp, hit, confirm, journal(String), settings, calibration, view3d, reference, practice8
 }
 
 struct RootView: View {
@@ -75,7 +79,10 @@ struct RootView: View {
                         case .confirm: ConfirmView(path: $path)
                         case .journal(let d): JournalView(day: d, path: $path)
                         case .settings: SettingsView(path: $path)
-                        case .calibration: CalibrationView()
+                        case .calibration: CalibrationView(path: $path)
+                        case .view3d: Swing3DView()
+                        case .reference: ReferenceView()
+                        case .practice8: Practice8View()
                         }
                     }
                     .screenBackground()

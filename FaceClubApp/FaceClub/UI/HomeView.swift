@@ -10,10 +10,10 @@ struct SensorBar: View {
             HStack(spacing: 10) {
                 Button(link.connected ? "연결 해제" : (link.conn == .off ? "연결" : "취소")) { m.connectTapped() }
                     .buttonStyle(BigButtonStyle())
-                Button("영점") { link.send(.zero) }
+                Button("영점") { link.zero() }
                     .buttonStyle(BigButtonStyle(color: Color(hex: 0x555555)))
                     .frame(width: 84)
-                    .disabled(!link.connected || link.cal.state != .done)
+                    .disabled(!link.connected)
                 HStack(spacing: 6) {
                     Circle().fill(link.connected ? Color(hex: 0x7CFC4C) : Color(hex: 0x666666)).frame(width: 9, height: 9)
                     Text(statusText).font(.subheadline)
@@ -80,7 +80,12 @@ struct HomeView: View {
     @ViewBuilder private var calNote: some View {
         let link = m.link
         if link.connected && !link.hasHead {
-            Text("이 센서 펌웨어는 헤드 기준 각도가 없어요 (FaceBLE02 필요)").font(.subheadline).foregroundStyle(C.gold)
+            HStack {
+                Text("예전 펌웨어: 연습 기록은 FaceBLE02가 필요해요").foregroundStyle(C.gold)
+                Spacer()
+                Button("모니터 ›") { path.append(.calibration) }.buttonStyle(.bordered)
+            }
+            .font(.subheadline)
         } else if link.connected && !link.headReady {
             HStack {
                 Text("보정이 필요해요").foregroundStyle(C.gold)
