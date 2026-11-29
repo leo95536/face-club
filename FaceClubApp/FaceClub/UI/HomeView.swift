@@ -144,10 +144,10 @@ struct HomeView: View {
         }
     }
 
-    /// 실험 · 날짜 [전체 | 2주 | 1달] · 그래프 ("날짜"는 글자만, 레오 11/29)
+    /// 연습 기록 · 날짜 [전체 | 2주 | 1달] · 그래프 ("날짜"는 글자만, 레오 11/29)
     private var filterBar: some View {
         HStack(spacing: 8) {
-            Text("실험").font(.title2.weight(.bold))
+            Text("연습 기록").font(.title2.weight(.bold))   // 실험 + 자유 연습을 함께 담아서 (레오 11/29)
             Spacer(minLength: 4)
             Text("날짜").font(.footnote).foregroundStyle(C.gray)
             Toggles(items: [(0, "전체"), (14, "2주"), (30, "1달")], sel: $range)
