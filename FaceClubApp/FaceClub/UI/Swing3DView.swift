@@ -4,7 +4,11 @@ import SwiftUI
 
 /// 3D 장면: 실시간 헤드 + 잔상 (레오 아이디어 11/29: 그립 끝을 한 점(손)에 고정하고 8컷 클럽을 겹쳐 그림)
 final class Scene3D {
-    enum View { case golfer, top, front }
+    enum View { case oblique, golfer, top, front }
+    /// 기본 시점 (레오 11/29): 골퍼를 정면에서 보던 관찰자가 높이는 그대로, 오른쪽(타깃 쪽)으로 옆걸음해 1시 방향에서 봄.
+    /// 각도 = 정면에서 타깃 쪽으로 돌린 양 (정면 = 12시일 때 1시 = 30°). 위아래 각도는 바꾸지 않음
+    static let obliqueDeg = 30.0
+    static let ghostDeg = 30.0
     enum GhostMode: String, CaseIterable { case all = "전체", back = "백스윙", down = "다운스윙" }
     static let stepSec = 0.7
     static let downShift = 2.15                       // '전체'에서 다운스윙 손을 오른쪽으로 옮기는 거리 (클럽 길이 배수)
@@ -104,9 +108,20 @@ final class Scene3D {
         camera.simdLook(at: SIMD3<Float>(look), up: SIMD3(0, 1, 0), localFront: SIMD3(0, 0, -1))
     }
 
-    /// 시점 프리셋 (웹 presetOrbit과 같은 위치)
+    /// 수평 방향: 정면(+X, 토우 쪽)에서 타깃 쪽으로 deg만큼 돌린 쪽
+    func clockDir(_ deg: Double) -> SIMD3<Double> {
+        let a = deg * .pi / 180, fs = frame?.faceSign ?? 1
+        return SIMD3(cos(a), 0, sin(a) * fs)
+    }
+
+    /// 시점 프리셋 (골퍼·위·정면은 웹 presetOrbit과 같은 위치)
     func preset(_ v: View) {
         let fs = frame?.faceSign ?? 1
+        if v == .oblique {
+            let d = clockDir(Self.obliqueDeg)
+            place(theta: atan2(d.x, d.z), phi: 6 * .pi / 180, r: 4.4, look: SIMD3(0, 0.3, 0))   // 눈높이 (헤드 높이에서 살짝만 위)
+            return
+        }
         let d: SIMD3<Double> = v == .top ? SIMD3(-0.02, 1, 0) : v == .front ? SIMD3(0, 1.2, 5 * fs) : SIMD3(-2.2, 5.5, -0.6 * fs)
         let r = v == .top ? 5.2 : simd_length(d) * 0.82
         place(theta: atan2(d.x, d.z), phi: atan2(d.y, (d.x * d.x + d.z * d.z).squareRoot()), r: r, look: SIMD3(0, 0.3, 0))
@@ -128,7 +143,9 @@ final class Scene3D {
         let C = rootRot.point(G - Hc)                    // 어드레스 때 헤드가 원점에 오도록 손 위치
         let R0 = simd_length(Hc - G)
         let shifted = mode == .all
-        let C2 = shifted ? C + SIMD3(0, 0, -Self.downShift * R0) : C   // 화면 오른쪽 = 세계 −Z
+        let gd = clockDir(Self.ghostDeg)
+        let right = SIMD3(gd.z, 0, -gd.x)                               // 잔상 시점에서 화면 오른쪽 (정면이면 세계 −Z)
+        let C2 = shifted ? C + right * (Self.downShift * R0) : C
         center = C; center2 = C2
         let iTopCut = Double(film.cuts[3].i)
         let ctrAt: (Double) -> SIMD3<Double> = { s in shifted && s > iTopCut ? C2 : C }
@@ -239,11 +256,12 @@ final class Scene3D {
         } else { mover.isHidden = true }
     }
 
-    /// 잔상 시점: 정면(토우 쪽)에서 스윙면을 봄
+    /// 잔상 시점: 기본 사선(1시)에서 스윙면을 봄
     func ghostCamera(mode: GhostMode) {
         let wide = mode == .all
         let look = wide ? (center + center2) / 2 : (mode == .down ? center2 : center)
-        place(theta: .pi / 2 + (wide ? 0.08 : 0.22), phi: 0.08, r: wide ? 46 : 25, look: look)   // 세로 화면이라 웹(34·19)보다 멀리
+        let d = clockDir(Self.ghostDeg)
+        place(theta: atan2(d.x, d.z), phi: 0.08, r: wide ? 46 : 25, look: look)   // 세로 화면이라 웹(34·19)보다 멀리
     }
 }
 
@@ -361,7 +379,7 @@ struct Swing3DView: View {
     @Environment(AppModel.self) private var m
     @State private var s = Scene3D()
     @State private var ghostOn = false
-    @State private var view = Scene3D.View.golfer
+    @State private var view = Scene3D.View.oblique
     @State private var helpers = true
     @State private var resetKey = 0
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
@@ -390,7 +408,7 @@ struct Swing3DView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(alignment: .topLeading) { liveInfo.padding(10) }
                 HStack(spacing: 6) {
-                    Toggles(items: [(Scene3D.View.golfer, "골퍼"), (.top, "위"), (.front, "정면")], sel: $view)
+                    Toggles(items: [(Scene3D.View.oblique, "사선"), (.golfer, "골퍼"), (.top, "위"), (.front, "정면")], sel: $view)
                     ToggleChip(title: "보조선", on: $helpers)
                     Spacer()
                 }
