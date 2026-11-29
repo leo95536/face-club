@@ -6,9 +6,9 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]     // 데모 기록 + 첫 실험 펼침
         app.launch()
-        let header = app.staticTexts["임팩트"].firstMatch
+        let header = app.staticTexts["swingFlowTitle"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 8), "실험이 펼쳐지지 않음")
-        // 펼친 실험의 임팩트 그래프: "임팩트" 머리말 바로 아래
+        // 펼친 실험의 그래프: 제목 바로 아래
         let f = header.frame
         let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + 180, dy: f.maxY + 60))
         point.tap()
@@ -18,7 +18,7 @@ final class TapFlowTests: XCTestCase {
         app.buttons["chevron.right"].firstMatch.tap()
         XCTAssertEqual(app.state, .runningForeground)
         app.buttons["닫기"].tap()
-        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 3))
     }
 
     /// 펼친 실험의 메모를 그 자리에서 고침
@@ -26,7 +26,7 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
         let field = app.textFields.firstMatch.exists ? app.textFields.firstMatch : app.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 3), "메모 칸이 없음")
         field.tap()
@@ -55,7 +55,7 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["임팩트"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
         let resume = app.buttons["이 실험 다시 하기"]
         for _ in 0..<4 where !resume.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(resume.waitForExistence(timeout: 3), "다시 하기 버튼이 없음")

@@ -464,13 +464,17 @@ struct SwingFlow: View {
             Text("아직 스윙이 없어요").font(.caption).foregroundStyle(C.gray)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("임팩트").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                    Spacer()
-                    Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
-                }
+                Text("스윙별 페이스 각도").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                    .accessibilityIdentifier("swingFlowTitle")
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: m.store.masked($0.element), star: $0.element.star) },
                           height: 120, onSelect: { onSwing(list, $0) })
+                    .overlay(alignment: .topTrailing) {   // 레오 11/29: 그래프 안 오른쪽 위
+                        Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(C.bg.opacity(0.55), in: Capsule())
+                            .padding(6)
+                            .allowsHitTesting(false)
+                    }
             }
         }
     }
