@@ -297,7 +297,8 @@ struct ConfirmView: View {
     }
 }
 
-// MARK: - 일지: 그날 점 흐름, 한 줄, 실험별 판단·메모, 스윙 목록(접힘), 다음에 해 볼 것
+// MARK: - 일지: 실험(또는 자유 연습)마다 문장 + 그 스윙들(칩), 누르면 3D 시트 · 그날 점 흐름 · 다음에 해 볼 것
+// 레오 결정 (11/29): 시안 A(시트) + C(스윙 줄)를 합침. 실험 문장을 맨 위에, 그 밑에 스윙을 쭉 나열
 
 struct JournalView: View {
     @Environment(AppModel.self) private var m
@@ -305,8 +306,6 @@ struct JournalView: View {
     @Binding var path: [Route]
     @State private var next = ""
     @State private var showSwings = false
-    // 스윙 3D 보기 시안 (11/29 비교용): A 점 → 시트, B 그래프 아래 패널, C 스윙 줄 + 패널
-    @AppStorage("journal.concept") private var concept = "B"
     @State private var sel: Int?
     @State private var sheetOpen = false
 
@@ -314,7 +313,7 @@ struct JournalView: View {
         let store = m.store
         let list = store.swings(onDay: day)
         let visible = list.filter { !store.masked($0) }.imps
-        // 그날의 묶음: 실험별 + 자유 연습
+        // 그날의 묶음: 실험별 + 자유 연습 (순서대로)
         var groups: [(key: String, from: Int, to: Int)] = []
         for (i, s) in list.enumerated() {
             let key = s.exp ?? "free"
@@ -322,71 +321,50 @@ struct JournalView: View {
         }
         var exps: [String] = []
         for g in groups where g.key != "free" && !exps.contains(g.key) { exps.append(g.key) }
+        let selIndex = Binding<Int>(get: { min(sel ?? 0, max(0, list.count - 1)) }, set: { sel = $0 })
+        func open(_ i: Int) { sel = i; sheetOpen = true }
 
-        let selIndex = Binding<Int>(get: { min(sel ?? list.count - 1, max(0, list.count - 1)) }, set: { sel = $0 })
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("시안 (비교용)").font(.caption).foregroundStyle(C.gold)
-                    Toggles(items: [("A", "A 시트"), ("B", "B 패널"), ("C", "C 스윙 줄")], sel: $concept)
+                if list.isEmpty {
+                    Text("이날은 기록이 없어요").foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
+                } else {
+                    Label("스윙을 누르면 3D로 봐요", systemImage: "hand.tap").font(.caption).foregroundStyle(C.sky)
                 }
-                DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
-                          groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
-                          height: 190,
-                          selected: list.isEmpty ? nil : (concept == "A" ? sel : selIndex.wrappedValue),
-                          onSelect: list.isEmpty ? nil : { i in sel = i; if concept == "A" { sheetOpen = true } },
-                          scrub: concept == "B")
+                // 실험이 맨 위, 자유 연습은 아래 (레오 11/29). 칩 번호는 그날 순서 그대로
+                ForEach(Array((groups.filter { $0.key != "free" } + groups.filter { $0.key == "free" }).enumerated()), id: \.offset) { _, g in
+                    let sw = Array(list[g.from...g.to])
+                    VStack(alignment: .leading, spacing: 8) {
+                        if g.key != "free", let e = store.exp(g.key) {
+                            HStack(alignment: .top) {
+                                (Text("실험 \((exps.firstIndex(of: g.key) ?? 0) + 1)  ").bold().foregroundColor(C.gold) + Text(e.text).bold())
+                                    .multilineTextAlignment(.leading)
+                                Spacer()
+                                VerdictBadge(exp: e)
+                            }
+                            if !e.memo.isEmpty { Text("“\(e.memo)”").font(.footnote).foregroundStyle(Color(hex: 0xAAAABB)) }
+                        } else {
+                            Text("자유 연습").bold()
+                        }
+                        let v = sw.filter { !store.masked($0) }.imps
+                        Text("\(sw.count)번" + (v.isEmpty ? "" : " · 평균 \(Fmt.deg(v.mean))")).font(.caption).foregroundStyle(C.gray)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 6)], spacing: 6) {
+                            ForEach(g.from...g.to, id: \.self) { i in
+                                SwingChip(n: i + 1, s: list[i], masked: store.masked(list[i])) { open(i) }
+                            }
+                        }
+                    }
+                    .cardStyle()
+                }
                 if !list.isEmpty {
-                    Label(concept == "A" ? "점을 누르면 그 스윙을 3D로 봐요" : concept == "B" ? "점을 누르거나 옆으로 쓸어서 스윙을 골라요" : "아래 스윙을 눌러 골라요 (점도 눌러져요)",
-                          systemImage: "hand.tap").font(.caption).foregroundStyle(C.sky)
-                }
-                if concept == "C" && !list.isEmpty {
-                    ScrollViewReader { sp in
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
-                                    let on = i == selIndex.wrappedValue
-                                    let masked = store.masked(s)
-                                    Button { sel = i } label: {
-                                        VStack(spacing: 2) {
-                                            Text("#\(i + 1)").font(.caption2).foregroundStyle(C.gray)
-                                            Text(masked ? "🙈" : Fmt.deg(s.imp)).font(.caption.weight(.heavy)).foregroundStyle(masked ? C.gray : FaceClass(s.imp).color)
-                                        }
-                                        .frame(width: 58).padding(.vertical, 7)
-                                        .background(on ? C.raised : C.deep, in: RoundedRectangle(cornerRadius: 10))
-                                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? .white : .clear, lineWidth: 1.5))
-                                    }
-                                    .buttonStyle(.plain).id(i)
-                                }
-                            }
-                        }
-                        .onChange(of: sel) { _, v in if let v { withAnimation { sp.scrollTo(v, anchor: .center) } } }
-                        .onAppear { sp.scrollTo(selIndex.wrappedValue, anchor: .center) }
-                    }
-                }
-                if concept != "A" && !list.isEmpty {
-                    SwingViewer(list: list, index: selIndex, height: 300)
-                }
-                (Text("\(list.count)번") + (visible.isEmpty ? Text("") : Text(" · 평균 ") + Text(Fmt.deg(visible.mean)).bold().foregroundColor(FaceClass(visible.mean).color)))
-                    .foregroundStyle(C.gray).frame(maxWidth: .infinity)
-                ForEach(Array(exps.enumerated()), id: \.offset) { i, id in
-                    if let e = store.exp(id) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                (Text("실험 \(i + 1) ").bold() + Text(e.text))
-                                if !e.memo.isEmpty { Text("“\(e.memo)”").font(.footnote).foregroundStyle(Color(hex: 0xAAAABB)) }
-                            }
-                            Spacer()
-                            VerdictBadge(exp: e)
-                        }
-                        .padding(.vertical, 8)
-                        Divider().overlay(C.line)
-                    }
-                }
-                MoreRow(closed: "스윙 \(list.count)개 ›", open: $showSwings)
-                if showSwings {
-                    Text("★ 잘된 것 · 눌러서 메모·📌 기준 · 체크하면 곡선 겹치기").font(.caption).foregroundStyle(C.gray)
-                    SwingListView(list: list)
+                    Text("그날 임팩트 흐름 · 점도 눌러져요").font(.caption).foregroundStyle(C.gray).padding(.top, 4)
+                    DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
+                              groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
+                              height: 170, selected: sheetOpen ? sel : nil, onSelect: { open($0) })
+                    (Text("\(list.count)번") + (visible.isEmpty ? Text("") : Text(" · 평균 ") + Text(Fmt.deg(visible.mean)).bold().foregroundColor(FaceClass(visible.mean).color)))
+                        .foregroundStyle(C.gray).frame(maxWidth: .infinity)
+                    MoreRow(closed: "스윙 목록 (★·메모·📌·곡선 겹치기) ›", open: $showSwings)
+                    if showSwings { SwingListView(list: list) }
                 }
                 Text("다음에 해 볼 것").font(.subheadline).foregroundStyle(C.gold).padding(.top, 8)
                 InputBox(placeholder: "다음에 확인해 보고 싶은 것", text: $next)
@@ -402,13 +380,13 @@ struct JournalView: View {
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "debug.sheet") {
                 UserDefaults.standard.removeObject(forKey: "debug.sheet")
-                sel = max(0, list.count - 4); sheetOpen = true
+                open(max(0, list.count - 4))
             }
             #endif
         }
         .sheet(isPresented: $sheetOpen) {
             NavigationStack {
-                ScrollView { SwingViewer(list: list, index: selIndex, height: 420).padding(16) }
+                ScrollView { SwingViewer(list: list, index: selIndex, height: 400).padding(16) }
                     .screenBackground()
                     .navigationTitle(Fmt.dayLabel(day))
                     .navigationBarTitleDisplayMode(.inline)
@@ -417,6 +395,32 @@ struct JournalView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
+    }
+}
+
+/// 스윙 칩: 몇 번째, 임팩트 각도(판정 색), 예측 맞음 ✓, ★. 눌러서 3D
+struct SwingChip: View {
+    let n: Int
+    let s: PSwing
+    let masked: Bool
+    let tap: () -> Void
+
+    var body: some View {
+        let k = FaceClass(s.imp)
+        let pred = s.pred.flatMap(FaceClass.init(rawValue:))
+        Button(action: tap) {
+            VStack(spacing: 2) {
+                Text("#\(n)").font(.caption2).foregroundStyle(C.gray)
+                Text(masked ? "🙈" : Fmt.deg(s.imp)).font(.caption.weight(.heavy)).foregroundStyle(masked ? C.gray : k.color)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(masked || pred == nil ? " " : (pred == k ? "예측 ✓" : "예측 ✗")).font(.system(size: 9)).foregroundStyle(pred == k ? C.green : C.gray)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 6)
+            .background(C.deep, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(masked ? C.line : k.color.opacity(0.5), lineWidth: 1))
+            .overlay(alignment: .topTrailing) { if s.star { Text("★").font(.system(size: 10)).foregroundStyle(C.gold).padding(3) } }
+        }
+        .buttonStyle(.plain)
     }
 }
 

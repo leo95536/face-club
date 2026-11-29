@@ -36,9 +36,8 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
-        case "journalA", "journalB", "journalC":
-            UserDefaults.standard.set(String(shot.last!), forKey: "journal.concept")
-            if shot == "journalA" { UserDefaults.standard.set(true, forKey: "debug.sheet") }
+        case "journalsheet":
+            UserDefaults.standard.set(true, forKey: "debug.sheet")
             path = [.journal(PracticeStore.today)]
         case "live3d", "ghost", "ghostback":
             swing(0.9, pred: nil)
