@@ -187,7 +187,7 @@ struct HomeView: View {
         }
         let exps = items.filter { if case .exp = $0 { return true } else { return false } }
         let frees = items.filter { if case .free = $0 { return true } else { return false } }
-        if !exps.isEmpty { group(exps, match: match) }
+        if !exps.isEmpty { dayGroups(exps, match: match) }
         if !frees.isEmpty {
             SectionHeader("자유 연습").padding(.top, 8)
             group(frees, match: match)
@@ -217,6 +217,33 @@ struct HomeView: View {
             }
         }
         .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    /// 실험을 마지막으로 한 날짜별 상자 하나씩: 첫 실험 옆에만 날짜 블록, 나머지는 왼쪽을 비움 (레오 11/29 G1)
+    private func dayGroups(_ items: [Item], match: Set<String>) -> some View {
+        var days: [(String, [PExp])] = []
+        for case .exp(let e, _) in items {
+            let d = PracticeStore.day(e.lastStart)
+            if days.last?.0 == d { days[days.count - 1].1.append(e) } else { days.append((d, [e])) }
+        }
+        return VStack(spacing: 12) {
+            ForEach(days, id: \.0) { day, exps in
+                VStack(spacing: 0) {
+                    ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
+                        if k > 0 { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
+                        ExpNode(exp: e, depth: 0, open: openItem == e.id, day: k == 0 ? day : nil,
+                                tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
+                                onDay: { path.append(.journal($0)) }, onSwing: openSheet,
+                                onResume: {
+                                    if m.store.activeExp?.id == e.id { m.store.resetHit(); path.append(.hit) }
+                                    else if m.store.resumeExp(e.id) { path.append(.hit) }
+                                })
+                            .opacity(match.contains(e.id) ? 1 : 0.4)
+                    }
+                }
+                .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
     }
 
     private func openSheet(_ list: [PSwing], _ i: Int) {
@@ -300,57 +327,77 @@ extension Image {
 }
 
 /// 실험 한 행. 누르면 메모 + 그 실험의 임팩트 흐름(점을 누르면 3D) + 그날 일지
+/// 실험 한 장: 머리말(판단 · 스윙 · 회차) → 제목(최대 2줄) → 메모 한 줄, 오른쪽 ▾ (레오 11/29 G1 + L4 + T2)
 struct ExpNode: View {
     @Environment(AppModel.self) private var m
     let exp: PExp
     let depth: Int
     let open: Bool
+    /// 그날 첫 실험이면 날짜 블록, 아니면 빈 자리
+    var day: String? = nil
     let tap: () -> Void
     var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     var onResume: () -> Void = {}
 
+    /// 펼친 내용을 상자 전체 폭으로 (false면 날짜 블록 오른쪽 열 안에) — 비교용, 결정 후 하나로
+    private var wide: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.expand") != "column"
+        #else
+        true
+        #endif
+    }
+
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
-        let mean = n.imps.mean
-        VStack(alignment: .leading, spacing: 12) {
-            Button(action: tap) {
-                HStack(alignment: .top, spacing: 8) {
-                    if depth > 0 {
-                        Image(systemName: "arrow.turn.down.right").font(.caption.weight(.semibold)).foregroundStyle(C.gray).padding(.top, 3)
-                    }
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(exp.text).font(.body.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.leading)
-                            Spacer(minLength: 6)
-                            VerdictBadge(exp: exp)
-                        }
-                        HStack(spacing: 6) {
-                            Text(Fmt.dayLabel(PracticeStore.day(exp.lastStart)) + (exp.roundCount > 1 ? " · \(exp.roundCount)회" : "")).font(.caption).foregroundStyle(C.gray)
-                            Spacer()
-                            Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                        }
-                    }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: DateBlock.gap) {
+                if let day { DateBlock(day: day) } else { Color.clear.frame(width: DateBlock.size, height: 1) }
+                VStack(alignment: .leading, spacing: 14) {
+                    Button(action: tap) { header(n) }.buttonStyle(.plain)
+                    if open && !wide { detail(n) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            if open {
-                HStack(spacing: 0) {
-                    BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
-                    BigStat(label: "예측 적중", value: Fmt.pct(n.predAccuracy))
-                    BigStat(label: "스윙", value: "\(n.count)")
-                }
-                ExpMemoField(exp: exp)
-                SwingFlow(list: n, onSwing: onSwing)
-                SwingRows(list: n, onSwing: onSwing)
-                resumeButton
-                DayLink { onDay(PracticeStore.day(exp.lastStart)) }
-            }
+            if open && wide { detail(n) }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
-        .padding(.leading, CGFloat(min(depth, 4)) * 14)
+    }
+
+    private func header(_ n: [PSwing]) -> some View {
+        let (vt, vc) = exp.verdictLook
+        let meta = ["스윙 \(n.count)"] + (exp.roundCount > 1 ? ["\(exp.roundCount)회"] : [])
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · " + meta.joined(separator: " · ")))
+                    .font(.caption).foregroundStyle(C.gray)
+                Text(exp.text).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    .multilineTextAlignment(.leading).lineLimit(2)
+                if !open && !exp.memo.isEmpty {   // 펼치면 아래 메모 칸에서 전부 보이고 고침
+                    Text(exp.memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 6)
+            Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder private func detail(_ n: [PSwing]) -> some View {
+        let mean = n.imps.mean
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 0) {
+                BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
+                BigStat(label: "예측 적중", value: Fmt.pct(n.predAccuracy))
+                BigStat(label: "스윙", value: "\(n.count)")
+            }
+            ExpMemoField(exp: exp)
+            SwingFlow(list: n, onSwing: onSwing)
+            SwingRows(list: n, onSwing: onSwing)
+            resumeButton
+            DayLink { onDay(PracticeStore.day(exp.lastStart)) }
+        }
     }
 }
 

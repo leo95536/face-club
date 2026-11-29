@@ -44,7 +44,7 @@ enum Fmt {
     private static let parse: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f
     }()
-    private static func date(_ day: String) -> Date { parse.date(from: day) ?? Date() }
+    static func date(_ day: String) -> Date { parse.date(from: day) ?? Date() }
     /// 11/29
     static func md(_ day: String) -> String {
         let c = Calendar.current.dateComponents([.month, .day], from: date(day))
@@ -140,18 +140,40 @@ extension ButtonStyle where Self == BigButtonStyle {
 }
 
 /// 판단: 색 점 + 한 단어 (Flighty·Daylio)
+extension PExp {
+    /// 판단 글자와 색 (진행 중 / 좋았음 / 모르겠음 / 아님 / 판단 없음)
+    var verdictLook: (String, Color) {
+        if ended == nil { return ("진행 중", .white) }
+        switch Verdict(rawValue: verdict ?? "") {
+        case .ok: return ("좋았음", C.green)
+        case .unk: return ("모르겠음", C.gold)
+        case .no: return ("아님", C.red)
+        case nil: return ("판단 없음", C.gray)
+        }
+    }
+}
+
+/// 날짜 블록: 큰 일 + "11월 일" (실험 목록 왼쪽, 레오 11/29 G1)
+struct DateBlock: View {
+    let day: String
+    var body: some View {
+        let d = Fmt.date(day)
+        let c = Calendar.current.dateComponents([.month, .day, .weekday], from: d)
+        VStack(spacing: 0) {
+            Text("\(c.day ?? 0)").font(.num(22, .bold))
+            Text("\(c.month ?? 0)월 " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1]).font(.system(size: 11)).foregroundStyle(C.gray)
+        }
+        .frame(width: DateBlock.size, height: DateBlock.size)
+        .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
+    }
+    static let size: CGFloat = 50
+    static let gap: CGFloat = 14
+}
+
 struct VerdictBadge: View {
     let exp: PExp
     var body: some View {
-        let (t, c): (String, Color) = {
-            if exp.ended == nil { return ("진행 중", .white) }
-            switch Verdict(rawValue: exp.verdict ?? "") {
-            case .ok: return ("좋았음", C.green)
-            case .unk: return ("모르겠음", C.gold)
-            case .no: return ("아님", C.red)
-            case nil: return ("판단 없음", C.gray)
-            }
-        }()
+        let (t, c) = exp.verdictLook
         HStack(spacing: 5) {
             Circle().fill(c).frame(width: 6, height: 6)
             Text(t).font(.caption.weight(.semibold)).foregroundStyle(c)
