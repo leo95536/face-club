@@ -89,4 +89,18 @@ final class TapFlowTests: XCTestCase {
         app.buttons["닫기"].tap()
         XCTAssertTrue(header.waitForExistence(timeout: 3))
     }
+
+    /// 그날 일지의 "이날 한 것" 줄을 누르면 홈으로 가서 그 카드가 펼쳐짐 (11/30 J3)
+    func testJournalRowOpensHomeCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "journal"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["이날 한 것"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["swingFlowTitle"].exists)
+        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS '좋았음'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "실험 요약 줄이 없음")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 5), "홈에서 카드가 펼쳐지지 않음")
+        XCTAssertTrue(app.buttons["다시 연습하기"].exists)
+    }
 }

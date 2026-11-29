@@ -25,6 +25,8 @@ final class AppModel {
     private(set) var sim: Simulator?
     private(set) var simOn = false
     var simWave = false
+    /// 일지에서 누른 실험(또는 "free"+날짜)을 홈에서 펼치고 그 자리로 (11/30 J3)
+    var homeFocus: String?
 
     func toggleWave() { simWave.toggle(); sim?.wave = simWave }
 

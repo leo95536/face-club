@@ -95,6 +95,7 @@ struct HomeView: View {
     enum Item { case exp(PExp, Int), free(String, [PSwing]) }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 10) {
@@ -131,6 +132,15 @@ struct HomeView: View {
             #endif
         }
         .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
+        .onChange(of: m.homeFocus, initial: true) { _, f in
+            // 일지에서 누른 카드를 펼치고 그 자리로 (11/30 J3)
+            guard let f else { return }
+            m.homeFocus = nil
+            verdict = "all"
+            withAnimation(.snappy) { openItem = f }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { withAnimation { proxy.scrollTo(f, anchor: .top) } }
+        }
+        }
     }
 
     @ViewBuilder private var calNote: some View {
@@ -214,33 +224,15 @@ struct HomeView: View {
                                 tap: { withAnimation(.snappy) { openItem = openItem == e.id ? nil : e.id } },
                                 onDay: { path.append(.journal($0)) }, onSwing: openSheet)
                             .opacity(match.contains(e.id) ? 1 : 0.4)
+                            .id(e.id)
                     }
                     if let sw = frees[day] {
                         if !es.isEmpty { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
-                        freeNode(day, sw, block: es.isEmpty)
+                        freeNode(day, sw, block: es.isEmpty).id("free" + day)
                     }
-                    if JournalDebug.kind == "j4" { nextRow(day) }
                 }
                 .background(C.card, in: RoundedRectangle(cornerRadius: 14))
             }
-        }
-    }
-
-    /// J4 시안: 날짜 상자 맨 아래 "다음에 해 볼 것"
-    private func nextRow(_ day: String) -> some View {
-        let t = m.store.data.days[day]?.next ?? ""
-        return VStack(spacing: 0) {
-            Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap)
-            HStack(alignment: .top, spacing: DateBlock.gap) {
-                Color.clear.frame(width: DateBlock.size, height: 1)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("다음에 해 볼 것").font(.caption).foregroundStyle(C.gray)
-                    Text(t.isEmpty ? "적어 두기" : t).font(.footnote).foregroundStyle(t.isEmpty ? C.gray : C.text2).lineLimit(2)
-                }
-                Spacer(minLength: 6)
-                Image(systemName: "pencil").font(.caption).foregroundStyle(C.gray)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 12)
         }
     }
 

@@ -355,12 +355,13 @@ struct ConfirmView: View {
 // MARK: - 일지: 실험(또는 자유 연습)마다 문장 + 그 스윙들(칩), 누르면 3D 시트 · 그날 점 흐름 · 다음에 해 볼 것
 // 레오 결정 (11/29): 시안 A(시트) + C(스윙 줄)를 합침. 실험 문장을 맨 위에, 그 밑에 스윙을 쭉 나열
 
+/// 그날 일지: 하루 것만 (하루 숫자 → 이날 한 것 한 줄 요약 → 흐름 → 다음에 해 볼 것). 레오 11/30 J3
+/// 실험·자유 연습의 자세한 내용은 홈 날짜 상자에 있어 여기선 요약만, 누르면 홈의 그 카드로
 struct JournalView: View {
     @Environment(AppModel.self) private var m
     let day: String
     @Binding var path: [Route]
     @State private var next = ""
-    @State private var showSwings = false
     @State private var sel: Int?
     @State private var sheetOpen = false
 
@@ -368,14 +369,16 @@ struct JournalView: View {
         let store = m.store
         let list = store.swings(onDay: day)
         let visible = list.filter { !store.masked($0) }.imps
-        // 그날의 묶음: 실험별 + 자유 연습 (순서대로)
+        // 그날의 묶음: 실험별 + 자유 연습 (순서대로, 그래프 띠용)
         var groups: [(key: String, from: Int, to: Int)] = []
         for (i, s) in list.enumerated() {
             let key = s.exp ?? "free"
             if let last = groups.last, last.key == key { groups[groups.count - 1].to = i } else { groups.append((key, i, i)) }
         }
-        var exps: [String] = []
-        for g in groups where g.key != "free" && !exps.contains(g.key) { exps.append(g.key) }
+        var keys: [String] = []
+        for g in groups where !keys.contains(g.key) { keys.append(g.key) }
+        let exps = keys.filter { $0 != "free" }
+        let ordered = exps + keys.filter { $0 == "free" }   // 실험이 위, 자유 연습은 아래
         let selIndex = Binding<Int>(get: { min(sel ?? 0, max(0, list.count - 1)) }, set: { sel = $0 })
         func open(_ i: Int) { sel = i; sheetOpen = true }
 
@@ -390,57 +393,21 @@ struct JournalView: View {
                         BigStat(label: "예측 적중", value: Fmt.pct(list.filter { !store.masked($0) }.predAccuracy))
                     }
                     .cardStyle()
-                }
-                if JournalDebug.kind == "j3" {
-                    j3Body(list, groups)
-                } else {
-                // 실험이 맨 위, 자유 연습은 아래 (레오 11/29). 칩 번호는 그날 순서 그대로
-                ForEach(Array((groups.filter { $0.key != "free" } + groups.filter { $0.key == "free" }).enumerated()), id: \.offset) { _, g in
-                    let sw = Array(list[g.from...g.to])
-                    if JournalDebug.kind == "j2" {
-                        j2Card(g.key, sw, from: g.from, open: open)
-                    } else {
                     VStack(alignment: .leading, spacing: 10) {
-                        let v = sw.filter { !store.masked($0) }.imps
-                        if g.key != "free", let e = store.exp(g.key) {
-                            HStack {
-                                Text("실험 \((exps.firstIndex(of: g.key) ?? 0) + 1)").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                                Spacer()
-                                VerdictBadge(exp: e)
-                            }
-                            Text(e.text).font(.headline).multilineTextAlignment(.leading)
-                            if !e.memo.isEmpty { Text(e.memo).font(.subheadline).foregroundStyle(C.text2) }
-                        } else {
-                            Text("자유 연습").font(.headline)
-                        }
-                        HStack(spacing: 14) {
-                            Stat(label: "스윙", value: "\(sw.count)")
-                            if !v.isEmpty { Stat(label: "평균", value: Fmt.deg(v.mean), color: FaceClass(v.mean).color) }
-                            Spacer()
-                            Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
-                        }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 6)], spacing: 6) {
-                            ForEach(g.from...g.to, id: \.self) { i in
-                                SwingChip(n: i + 1, s: list[i], masked: store.masked(list[i])) { open(i) }
+                        SectionHeader("이날 한 것")
+                        VStack(spacing: 0) {
+                            ForEach(Array(ordered.enumerated()), id: \.offset) { k, key in
+                                if k > 0 { Divider().overlay(C.line).padding(.leading, 14) }
+                                summaryRow(key, list.filter { ($0.exp ?? "free") == key })
                             }
                         }
+                        .background(C.card, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .cardStyle()
-                    }
-                }
-                }
-                if !list.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeader("임팩트 흐름")
                         DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
                                   groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
                                   height: 170, selected: sheetOpen ? sel : nil, onSelect: { open($0) })
-                    }
-                    if JournalDebug.kind == "j1" {
-                        VStack(alignment: .leading, spacing: 0) {
-                            MoreRow(closed: "모든 스윙", open: $showSwings)
-                            if showSwings { SwingListView(list: list) }
-                        }
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -475,108 +442,32 @@ struct JournalView: View {
             .presentationDragIndicator(.visible)
         }
     }
-}
 
-/// 그날 일지 시안 (j1 지금 / j2 홈 카드 모양 / j3 하루 것만 + 한 줄 요약) — 비교용, 결정 후 지움
-enum JournalDebug {
-    static var kind: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.journal") ?? "j1"
-        #else
-        "j1"
-        #endif
-    }
-}
-
-extension JournalView {
-    /// J2: 홈 카드와 같은 머리말 · 제목 · 메모 + 스윙 목록
-    func j2Card(_ key: String, _ sw: [PSwing], from: Int, open: @escaping (Int) -> Void) -> some View {
+    /// 한 줄 요약: 판단 · 스윙 수 / 제목 · 평균 ›. 누르면 홈으로 가서 그 카드를 펼침
+    private func summaryRow(_ key: String, _ sw: [PSwing]) -> some View {
         let store = m.store
         let v = sw.filter { !store.masked($0) }.imps
-        return VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                if key != "free", let e = store.exp(key) {
-                    let (vt, vc) = e.verdictLook
-                    (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
-                    Text(e.text).font(.subheadline.weight(.semibold)).lineLimit(2)
-                    if !e.memo.isEmpty { Text(e.memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1) }
-                } else {
-                    Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
-                    Text("자유 연습").font(.subheadline.weight(.semibold))
-                    if !v.isEmpty {
-                        (Text("평균 ") + Text(Fmt.deg(v.mean)).foregroundColor(FaceClass(v.mean).color).fontWeight(.semibold)).font(.footnote).foregroundStyle(C.text2)
+        return Button {
+            m.homeFocus = key == "free" ? "free" + day : key
+            path = []
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    if key != "free", let e = store.exp(key) {
+                        let (vt, vc) = e.verdictLook
+                        (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
+                        Text(e.text).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                    } else {
+                        Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
+                        Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                     }
                 }
+                Spacer(minLength: 6)
+                if !v.isEmpty { Text(Fmt.deg(v.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(v.mean).color) }
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
             }
-            SwingRows(list: sw, onSwing: { _, i in open(from + i) }, limit: 5)
-        }
-        .cardStyle()
-    }
-
-    /// J3: 하루 것만. 그날 한 것은 한 줄 요약 (누르면 홈의 그 카드로)
-    @ViewBuilder func j3Body(_ list: [PSwing], _ groups: [(key: String, from: Int, to: Int)]) -> some View {
-        let store = m.store
-        var keys: [String] = []
-        let _ = { for g in groups where !keys.contains(g.key) { keys.append(g.key) } }()
-        let ordered = keys.filter { $0 != "free" } + keys.filter { $0 == "free" }
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader("이날 한 것")
-            VStack(spacing: 0) {
-                ForEach(Array(ordered.enumerated()), id: \.offset) { k, key in
-                    let sw = list.filter { ($0.exp ?? "free") == key }
-                    let v = sw.filter { !store.masked($0) }.imps
-                    if k > 0 { Divider().overlay(C.line).padding(.leading, 14) }
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            if key != "free", let e = store.exp(key) {
-                                let (vt, vc) = e.verdictLook
-                                (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
-                                Text(e.text).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            } else {
-                                Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
-                                Text("자유 연습").font(.subheadline.weight(.semibold))
-                            }
-                        }
-                        Spacer(minLength: 6)
-                        if !v.isEmpty { Text(Fmt.deg(v.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(v.mean).color) }
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 11)
-                }
-            }
-            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
-        }
-    }
-}
-
-/// 스윙 칩: 몇 번째, 임팩트 각도(판정 색), 예측 맞음 ✓, ★. 눌러서 3D
-struct SwingChip: View {
-    let n: Int
-    let s: PSwing
-    let masked: Bool
-    let tap: () -> Void
-
-    var body: some View {
-        let k = FaceClass(s.imp)
-        let pred = s.pred.flatMap(FaceClass.init(rawValue:))
-        Button(action: tap) {
-            VStack(spacing: 3) {
-                Text("\(n)").font(.caption2.weight(.medium)).foregroundStyle(C.gray).monospacedDigit()
-                if masked {
-                    Image(systemName: "eye.slash").font(.footnote).foregroundStyle(C.gray).frame(height: 18)
-                } else {
-                    Text(Fmt.deg(s.imp)).font(.num(15, .semibold)).foregroundStyle(k.color).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                Group {
-                    if masked || pred == nil { Text(" ") }
-                    else if pred == k { Image(systemName: "checkmark").foregroundStyle(C.green) }
-                    else { Image(systemName: "xmark").foregroundStyle(C.gray) }
-                }
-                .font(.system(size: 9, weight: .bold))
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 7)
-            .background(masked ? C.raised : k.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(alignment: .topTrailing) { if s.star { Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(C.gold).padding(4) } }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
