@@ -13,7 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
-                if only.hasPrefix("g") || only.hasPrefix("v") { groupedList } else {
+                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -33,7 +33,8 @@ struct CardConceptsView: View {
         ["A": "A. 지금", "B": "B. 날짜 머리말", "C": "C. 판단 색 띠", "D": "D. 날짜 블록", "E": "E. 아래 줄 요약",
          "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색",
          "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게",
-         "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만"][only] ?? only
+         "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만",
+         "r1": "R1. ▾만", "r2": "R2. 미니 점 + ▾", "r3": "R3. 평균 + ▾", "r4": "R4. 평균 + 미니 점, ▾ 없음"][only] ?? only
     }
     private var note: String {
         [
@@ -52,6 +53,10 @@ struct CardConceptsView: View {
             "v2": "부품 2 비교 — 아래 줄 맨 앞에 판단 색 알약 (Arccos·WHOOP)",
             "v3": "부품 2 비교 — 문장 왼쪽에 판단 색 얇은 띠, 글자 없음 (Things·Linear)",
             "v4": "부품 2 비교 — 오른쪽 ▾ 옆에 판단 아이콘 ✓ ? ✕, 글자 없음 (미리 알림·Todoist)",
+            "r1": "부품 3 비교 (G1 + V1) — 오른쪽은 펼침 표시만",
+            "r2": "부품 3 비교 — 그 실험 스윙들의 임팩트 미니 점(가운데 초록 = ±2°) + ▾ (Arccos·WHOOP)",
+            "r3": "부품 3 비교 — 그 실험 평균 임팩트를 판정 색 숫자로 + ▾ (Strava·건강)",
+            "r4": "부품 3 비교 — 평균 숫자 위, 미니 점 아래. ▾ 없이 카드 전체를 누름 (건강 요약 카드)",
         ][only] ?? ""
     }
 
@@ -229,6 +234,9 @@ extension CardConceptsView {
     private func card(_ e: PExp) -> some View {
         let vc = verdictColor(e)
         let style = only.hasPrefix("v") ? only : "v1"
+        let right = only.hasPrefix("r") ? only : "r1"
+        let imps = m.store.swings(ofExp: e.id).map(\.imp)
+        let avg = imps.isEmpty ? nil : imps.reduce(0, +) / Double(imps.count)
         let round = e.roundCount > 1 ? "\(e.roundCount)회" : nil
         return HStack(spacing: 10) {
             if style == "v3" { RoundedRectangle(cornerRadius: 1.5).fill(vc).frame(width: 3).frame(maxHeight: .infinity).padding(.vertical, 2) }
@@ -255,7 +263,21 @@ extension CardConceptsView {
             }
             Spacer(minLength: 6)
             if style == "v4" { Image(systemName: verdictIcon(e)).font(.title3).foregroundStyle(vc) }
-            chevron
+            switch right {
+            case "r2":
+                MiniDots(vals: imps).frame(width: 56, height: 22)
+                chevron
+            case "r3":
+                if let avg { Text(Fmt.deg(avg)).font(.num(17, .semibold)).foregroundStyle(FaceClass(avg).color) }
+                chevron
+            case "r4":
+                VStack(alignment: .trailing, spacing: 4) {
+                    if let avg { Text(Fmt.deg(avg)).font(.num(17, .semibold)).foregroundStyle(FaceClass(avg).color) }
+                    MiniDots(vals: imps).frame(width: 56, height: 16)
+                }
+            default:
+                chevron
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 14)
