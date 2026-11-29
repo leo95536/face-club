@@ -340,15 +340,6 @@ struct ExpNode: View {
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     var onResume: () -> Void = {}
 
-    /// 숫자 칸 시안 (s1~s4) — 비교용, 결정 후 하나로
-    private var statsKind: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.stats") ?? "s1"
-        #else
-        "s1"
-        #endif
-    }
-
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
         VStack(alignment: .leading, spacing: 14) {
@@ -387,34 +378,13 @@ struct ExpNode: View {
         let meanV = BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
         let acc = n.contains { $0.pred != nil } ? Fmt.pct(n.predAccuracy) : "—"
         let sq = imps.filter { abs($0) <= 2 }.count
+        // 메모 → 평균 / 스퀘어 / 예측 적중 (레오 11/29 S3, 메모를 맨 위로)
         VStack(alignment: .leading, spacing: 12) {
-            switch statsKind {
-            case "s2":
-                HStack(spacing: 0) {
-                    meanV
-                    BigStat(label: "흩어짐", value: imps.count > 1 ? "±" + String(format: "%.1f°", imps.sd) : "—")
-                    BigStat(label: "예측 적중", value: acc)
-                }
-            case "s3":
-                HStack(spacing: 0) {
-                    meanV
-                    BigStat(label: "스퀘어", value: imps.isEmpty ? "—" : "\(sq)/\(imps.count)", color: C.green)
-                    BigStat(label: "예측 적중", value: acc)
-                }
-            case "s4": EmptyView()
-            default:
-                HStack(spacing: 0) {
-                    meanV
-                    BigStat(label: "예측 적중", value: acc)
-                    BigStat(label: "스윙", value: "\(n.count)")
-                }
-            }
             ExpMemoField(exp: exp)
-            if statsKind == "s4" {
-                (Text("평균 ") + Text(mean.isFinite ? Fmt.deg(mean) : "—").foregroundColor(mean.isFinite ? FaceClass(mean).color : .white).fontWeight(.semibold)
-                 + Text("   흩어짐 ") + Text(imps.count > 1 ? "±" + String(format: "%.1f°", imps.sd) : "—").foregroundColor(.white).fontWeight(.semibold)
-                 + Text("   적중 ") + Text(acc).foregroundColor(.white).fontWeight(.semibold))
-                    .font(.footnote.monospacedDigit()).foregroundStyle(C.gray)
+            HStack(spacing: 0) {
+                meanV
+                BigStat(label: "스퀘어", value: imps.isEmpty ? "—" : "\(sq)/\(imps.count)", color: C.green)
+                BigStat(label: "예측 적중", value: acc)
             }
             SwingFlow(list: n, onSwing: onSwing)
             SwingRows(list: n, onSwing: onSwing)
