@@ -75,7 +75,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, journal(String), settings, calibration, view3d, reference, practice8
+    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8
 }
 
 struct RootView: View {
@@ -92,7 +92,6 @@ struct RootView: View {
                         case .newExp: NewExpView(path: $path)
                         case .hit: HitView(path: $path)
                         case .confirm: ConfirmView(path: $path)
-                        case .journal(let d): JournalView(day: d, path: $path)
                         case .settings: SettingsView(path: $path)
                         case .calibration: CalibrationView(path: $path)
                         case .view3d: Swing3DView()

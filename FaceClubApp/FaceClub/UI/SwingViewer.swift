@@ -45,6 +45,16 @@ struct SwingViewer: View {
             }
             // 스윙 메모: 여기서 언제든 적고 고침 (레오 11/30 A). 넘길 때마다 그 스윙 것으로
             ExpMemoField(swingId: s.id, initial: store.swing(s.id)?.memo ?? s.memo).id(s.id)
+            if !masked {   // 기준 스윙 고르기 (일지의 "모든 스윙"을 없애며 여기로, 11/30)
+                let isBase = store.data.set.base == s.id
+                HStack {
+                    Button { store.setBase(s.id) } label: {
+                        Label(isBase ? "기준 스윙 해제" : "기준 스윙으로", systemImage: isBase ? "pin.slash" : "pin")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    Spacer()
+                }
+            }
             if masked {
                 Text("실험을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))

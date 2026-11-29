@@ -82,7 +82,7 @@ struct SettingsView: View {
                         divider
                         Button { store.setBase(b.id) } label: { SettingsRow(icon: "pin.slash", title: "기준 해제", chevron: false) }.buttonStyle(.plain)
                     } else {
-                        Text("일지의 모든 스윙에서 고를 수 있어요").font(.subheadline).foregroundStyle(C.gray).padding(16)
+                        Text("스윙 3D 화면에서 고를 수 있어요").font(.subheadline).foregroundStyle(C.gray).padding(16)
                     }
                 }
                 group("기록", footer: m.simOn ? "데모 기록은 실제 기록과 따로 저장돼요" : "앱을 지우면 기록도 지워져요. 가끔 내보내 두세요.") {

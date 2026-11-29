@@ -2,7 +2,7 @@
 import Foundation
 
 /// 개발용: `-shot <화면>`으로 실행하면 시뮬레이션 + 가짜 기록으로 그 화면을 연다 (스크린샷 확인용).
-/// 화면: home graph exptree newexp predict result hidden confirm journal settings calibration
+/// 화면: home graph exptree newexp predict result hidden confirm settings calibration
 enum DebugShots {
     static var requested: String? {
         let a = ProcessInfo.processInfo.arguments
@@ -36,7 +36,6 @@ enum DebugShots {
             if shot == "hidden" || shot == "confirm" { swing(1.9, pred: .s); swing(-0.4, pred: .s) }
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
-        case "journal": path = [.journal(PracticeStore.today)]
         case "freeopen":   // 오늘 자유 연습 펼침
             UserDefaults.standard.set("free" + PracticeStore.today, forKey: "debug.openId")
             UserDefaults.standard.set(true, forKey: "debug.open")
@@ -65,9 +64,6 @@ enum DebugShots {
                 s.inHit = false
             }
             path = [.hit, .confirm]
-        case "journalsheet":
-            UserDefaults.standard.set(true, forKey: "debug.sheet")
-            path = [.journal(PracticeStore.today)]
         case "live3d", "ghost", "ghostback":
             swing(0.9, pred: nil)
             m.link.handleQuat(Quat.fromPose(open: 12, loft: -25, lie: 4))

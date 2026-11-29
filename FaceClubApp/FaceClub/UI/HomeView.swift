@@ -202,7 +202,7 @@ struct HomeView: View {
     private func freeNode(_ day: String, _ sw: [PSwing], block: Bool) -> FreeNode {
         FreeNode(day: day, swings: sw, open: opened.contains("free" + day),
                  tap: { toggle("free" + day) },
-                 onDay: { path.append(.journal($0)) }, onSwing: openSheet, block: block)
+                 onSwing: openSheet, block: block)
     }
 
     /// 날짜 상자 하나에 그날 한 실험들 + 자유 연습 (날짜 블록은 첫 줄에만, 실험은 마지막으로 한 날 기준). 레오 11/29 G1 + F3
@@ -223,7 +223,7 @@ struct HomeView: View {
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
                         ExpNode(exp: e, depth: 0, open: opened.contains(e.id), day: k == 0 ? day : nil,
                                 tap: { toggle(e.id) },
-                                onDay: { path.append(.journal($0)) }, onSwing: openSheet)
+                                onSwing: openSheet)
                             .opacity(match.contains(e.id) ? 1 : 0.4)
                             .id(e.id)
                     }
@@ -337,7 +337,6 @@ struct ExpNode: View {
     /// 그날 첫 실험이면 날짜 블록, 아니면 빈 자리
     var day: String? = nil
     let tap: () -> Void
-    var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     @State private var pick = 0   // 고른 회차 (0 = 최근)
 
@@ -413,7 +412,6 @@ extension ExpNode {
                 stats(n)
                 SwingFlow(list: n, onSwing: onSwing)
                 SwingRows(list: n, onSwing: onSwing, limit: 5)
-                DayLink { onDay(PracticeStore.day(exp.lastStart)) }
             } else {
                 roundsSummary(n, ps)   // 회차 요약 줄 (레오 11/29 H3)
             }
@@ -453,7 +451,6 @@ extension ExpNode {
         if let p = ps.first(where: { $0.k == sel }) {
             SwingFlow(list: p.list, onSwing: onSwing)
             SwingRows(list: p.list, onSwing: onSwing, limit: 5)
-            DayLink { onDay(p.day) }
         }
     }
 }
@@ -465,7 +462,6 @@ struct FreeNode: View {
     let swings: [PSwing]
     let open: Bool
     let tap: () -> Void
-    var onDay: (String) -> Void = { _ in }
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     /// 그날 첫 줄이면 날짜 블록, 아니면 빈 자리 (실험 카드와 같은 모양)
     var block = true
@@ -499,24 +495,12 @@ struct FreeNode: View {
                     StatRow(list: swings)
                     SwingFlow(list: swings, onSwing: onSwing)
                     SwingRows(list: swings, onSwing: onSwing, limit: 5)
-                    DayLink { onDay(day) }
                 }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
 
-}
-
-struct DayLink: View {
-    let tap: () -> Void
-    var body: some View {
-        Button(action: tap) {
-            HStack(spacing: 4) { Text("그날 일지"); Image(systemName: "chevron.right").font(.caption.weight(.semibold)) }
-                .font(.footnote.weight(.semibold)).foregroundStyle(C.link)
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 /// 임팩트 흐름 (순서대로 점). 점을 누르면 그 스윙 3D

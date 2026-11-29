@@ -86,7 +86,6 @@ final class PracticeStore {
     func exp(_ id: String?) -> PExp? { id.flatMap { i in data.exps.first { $0.id == i } } }
     var activeExp: PExp? { data.exps.last { $0.ended == nil } }
     func swings(ofExp id: String) -> [PSwing] { data.swings.filter { $0.exp == id } }
-    func swings(onDay d: String) -> [PSwing] { data.swings.filter { Self.day($0.t) == d } }
 
     /// 지금 회차의 스윙 (다시 하기로 이어 간 실험은 이번 회차만)
     var sessionSwings: [PSwing] {

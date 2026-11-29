@@ -46,7 +46,7 @@ struct NewExpView: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if let nx = store.lastNext, text.isEmpty {
-                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day)) 일지에 적어 둔 것") { text = nx.text; fromDay = nx.day }
+                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromDay = nx.day }
                     }
                     InputBox(placeholder: empty ? "한 가지만 적어 주세요" : "예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
                 }
@@ -136,7 +136,7 @@ struct HitView: View {
                 if e != nil {
                     Button("실험 마치기") { path.append(.confirm) }.buttonStyle(.big)
                 } else {
-                    Button("연습 마치기") { store.endFree(); path = [.journal(PracticeStore.today)] }.buttonStyle(.big)
+                    Button("연습 마치기") { store.endFree(); m.homeFocus = "free" + PracticeStore.today; path = [] }.buttonStyle(.big)
                 }
                 if !sess.isEmpty {
                     MoreRow(closed: "이번 스윙 \(sess.count)", open: $showList)
@@ -280,6 +280,7 @@ struct ConfirmView: View {
     @State private var verdict: Verdict?
     @State private var memo = ""
     @State private var sheet: SwingSheet?
+    @State private var next = ""
 
     var body: some View {
         let store = m.store
@@ -331,14 +332,24 @@ struct ConfirmView: View {
                         }
                         InputBox(placeholder: "느낀 점", text: $memo)
                     }
+                    // 일지 화면을 없애며 여기로 옮김: 새 실험 화면 제안으로 이어짐 (레오 11/30)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("다음에 해 볼 것").font(.headline)
+                        InputBox(placeholder: "다음 연습에서 확인할 것", text: $next)
+                    }
                     Button("저장") {
                         store.finishExp(verdict: verdict, memo: memo)
-                        path = [.journal(PracticeStore.today)]
+                        if !next.trimmingCharacters(in: .whitespaces).isEmpty || store.data.days[PracticeStore.today]?.next != nil {
+                            store.setNext(day: PracticeStore.today, next)
+                        }
+                        m.homeFocus = e.id   // 홈으로 가서 이 실험 카드를 펼침
+                        path = []
                     }
                     .buttonStyle(.big)
                 }
                 .padding(16)
                 .onAppear {
+                    if next.isEmpty { next = store.data.days[PracticeStore.today]?.next ?? "" }
                     if memo.isEmpty { memo = e.memo }
                     if verdict == nil { verdict = Verdict(rawValue: e.verdict ?? "") }   // 다시 한 실험은 지난 판단을 미리 채움
                 }
@@ -354,124 +365,6 @@ struct ConfirmView: View {
 
 // MARK: - 일지: 실험(또는 자유 연습)마다 문장 + 그 스윙들(칩), 누르면 3D 시트 · 그날 점 흐름 · 다음에 해 볼 것
 // 레오 결정 (11/29): 시안 A(시트) + C(스윙 줄)를 합침. 실험 문장을 맨 위에, 그 밑에 스윙을 쭉 나열
-
-/// 그날 일지: 하루 것만 (하루 숫자 → 이날 한 것 한 줄 요약 → 흐름 → 다음에 해 볼 것). 레오 11/30 J3
-/// 실험·자유 연습의 자세한 내용은 홈 날짜 상자에 있어 여기선 요약만, 누르면 홈의 그 카드로
-struct JournalView: View {
-    @Environment(AppModel.self) private var m
-    let day: String
-    @Binding var path: [Route]
-    @State private var next = ""
-    @State private var sel: Int?
-    @State private var sheetOpen = false
-
-    var body: some View {
-        let store = m.store
-        let list = store.swings(onDay: day)
-        let visible = list.filter { !store.masked($0) }.imps
-        // 그날의 묶음: 실험별 + 자유 연습 (순서대로, 그래프 띠용)
-        var groups: [(key: String, from: Int, to: Int)] = []
-        for (i, s) in list.enumerated() {
-            let key = s.exp ?? "free"
-            if let last = groups.last, last.key == key { groups[groups.count - 1].to = i } else { groups.append((key, i, i)) }
-        }
-        var keys: [String] = []
-        for g in groups where !keys.contains(g.key) { keys.append(g.key) }
-        let exps = keys.filter { $0 != "free" }
-        let ordered = exps + keys.filter { $0 == "free" }   // 실험이 위, 자유 연습은 아래
-        let selIndex = Binding<Int>(get: { min(sel ?? 0, max(0, list.count - 1)) }, set: { sel = $0 })
-        func open(_ i: Int) { sel = i; sheetOpen = true }
-
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if list.isEmpty {
-                    Text("이날은 기록이 없어요").foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
-                } else {
-                    HStack(spacing: 0) {
-                        BigStat(label: "스윙", value: "\(list.count)")
-                        BigStat(label: "평균", value: visible.isEmpty ? "—" : Fmt.deg(visible.mean), color: visible.isEmpty ? .white : FaceClass(visible.mean).color)
-                        BigStat(label: "예측 적중", value: Fmt.pct(list.filter { !store.masked($0) }.predAccuracy))
-                    }
-                    .cardStyle()
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader("이날 한 것")
-                        VStack(spacing: 0) {
-                            ForEach(Array(ordered.enumerated()), id: \.offset) { k, key in
-                                if k > 0 { Divider().overlay(C.line).padding(.leading, 14) }
-                                summaryRow(key, list.filter { ($0.exp ?? "free") == key })
-                            }
-                        }
-                        .background(C.card, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader("임팩트 흐름")
-                        DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: store.masked($0.element)) },
-                                  groups: groups.map { DotGroup(from: $0.from, to: $0.to, label: $0.key == "free" ? "자유" : "실험 \((exps.firstIndex(of: $0.key) ?? 0) + 1)") },
-                                  height: 170, selected: sheetOpen ? sel : nil, onSelect: { open($0) })
-                    }
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader("다음에 해 볼 것")
-                    InputBox(placeholder: "다음 연습에서 확인할 것", text: $next)
-                        .onChange(of: next) { _, v in store.setNext(day: day, v) }
-                }
-                Button("완료") { path = [] }.buttonStyle(.big)
-            }
-            .padding(16)
-        }
-        .navigationTitle(Fmt.dayLabel(day))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            next = store.data.days[day]?.next ?? ""
-            #if DEBUG
-            if UserDefaults.standard.bool(forKey: "debug.sheet") {
-                UserDefaults.standard.removeObject(forKey: "debug.sheet")
-                open(max(0, list.count - 4))
-            }
-            #endif
-        }
-        .sheet(isPresented: $sheetOpen) {
-            NavigationStack {
-                ScrollView { SwingViewer(list: list, index: selIndex, height: 400).padding(16) }
-                    .screenBackground()
-                    .navigationTitle(Fmt.dayLabel(day))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기") { sheetOpen = false } } }
-            }
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-        }
-    }
-
-    /// 한 줄 요약: 판단 · 스윙 수 / 제목 · 평균 ›. 누르면 홈으로 가서 그 카드를 펼침
-    private func summaryRow(_ key: String, _ sw: [PSwing]) -> some View {
-        let store = m.store
-        let v = sw.filter { !store.masked($0) }.imps
-        return Button {
-            m.homeFocus = key == "free" ? "free" + day : key
-            path = []
-        } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    if key != "free", let e = store.exp(key) {
-                        let (vt, vc) = e.verdictLook
-                        (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · 스윙 \(sw.count)")).font(.caption).foregroundStyle(C.gray)
-                        Text(e.text).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                    } else {
-                        Text("스윙 \(sw.count)").font(.caption).foregroundStyle(C.gray)
-                        Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    }
-                }
-                Spacer(minLength: 6)
-                if !v.isEmpty { Text(Fmt.deg(v.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(v.mean).color) }
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 11)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
 
 // MARK: - 스윙 목록 (④ R1 + 필터, ⑤ 곡선 겹치기, 📌 기준)
 
