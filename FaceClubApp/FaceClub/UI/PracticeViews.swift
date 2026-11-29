@@ -77,7 +77,7 @@ struct NewExpView: View {
             }
             .padding(16)
         }
-        .navigationTitle("새 실험")
+        .navigationTitle("새 연습")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

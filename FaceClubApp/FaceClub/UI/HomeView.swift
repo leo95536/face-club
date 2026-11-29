@@ -270,9 +270,9 @@ struct HomeView: View {
             } else if let last = opened.last, let e = m.store.data.exps.first(where: { $0.id == last }) {   // 마지막으로 펼친 게 실험일 때
                 // 마친 실험을 펼치면 아래 버튼이 그 실험에 맞춰 바뀜 (레오 11/29 Q4). 접으면 원래대로
                 Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
-                Button("새 실험") { path.append(.newExp) }.buttonStyle(.bigGhost)
+                Button("새 연습") { path.append(.newExp) }.buttonStyle(.bigGhost)
             } else {
-                Button("새 실험") { path.append(.newExp) }.buttonStyle(.big)
+                Button("새 연습") { path.append(.newExp) }.buttonStyle(.big)
                 Button("자유 연습") { m.store.startFree(); path.append(.hit) }.buttonStyle(.bigGhost)
             }
         }
