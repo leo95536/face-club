@@ -13,6 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
+                if only.hasPrefix("g") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -20,6 +21,7 @@ struct CardConceptsView: View {
                     }
                 }
                 .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+                }
             }
             .padding(16)
         }
@@ -29,7 +31,8 @@ struct CardConceptsView: View {
 
     private var title: String {
         ["A": "A. 지금", "B": "B. 날짜 머리말", "C": "C. 판단 색 띠", "D": "D. 날짜 블록", "E": "E. 아래 줄 요약",
-         "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색"][only] ?? only
+         "1": "① 왼쪽 = 색 띠", "2": "② 왼쪽 = 날짜 블록", "3": "③ 왼쪽 = 날짜 블록 + 판단 색",
+         "g1": "G1. 날짜 한 번 + 빈 자리", "g2": "G2. 날짜 블록 + 세로 연결선", "g3": "G3. 블록 반복, 둘째부터 흐리게"][only] ?? only
     }
     private var note: String {
         [
@@ -41,6 +44,9 @@ struct CardConceptsView: View {
             "1": "부품 1 비교 — 나머지(문장·아래 줄·▾)는 같음. 판단은 띠 색으로, 날짜는 아래 줄",
             "2": "부품 1 비교 — 날짜가 왼쪽 주인공. 판단은 아래 줄 점+글자",
             "3": "부품 1 비교 — 날짜 블록 바탕을 판단 색으로 옅게 칠함. 날짜와 판단을 한 자리에",
+            "g1": "같은 날 실험 여러 개: 첫 카드 옆에만 날짜, 나머지는 왼쪽을 비워 줄 맞춤 (캘린더 일정 목록)",
+            "g2": "같은 날 실험 여러 개: 날짜 블록 아래로 선이 그날 카드들을 이음 (타임라인)",
+            "g3": "같은 날 실험 여러 개: 카드마다 블록, 같은 날 두 번째부터 옅게",
         ][only] ?? ""
     }
 
@@ -173,6 +179,94 @@ extension CardConceptsView {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 16).padding(.vertical, 14)
+    }
+}
+
+extension CardConceptsView {
+    /// 날짜별 묶음 시안: 다시 한 실험은 마지막으로 한 날 아래
+    var groupedList: some View {
+        let all = m.store.data.exps.sorted { $0.lastStart > $1.lastStart }
+        var days: [(String, [PExp])] = []
+        for e in all {
+            let d = PracticeStore.day(e.lastStart)
+            if let i = days.firstIndex(where: { $0.0 == d }) { days[i].1.append(e) } else { days.append((d, [e])) }
+        }
+        return VStack(spacing: 12) {
+            ForEach(Array(days.prefix(5).enumerated()), id: \.offset) { _, g in
+                dayGroup(day: g.0, exps: g.1)
+            }
+        }
+    }
+
+    private func block(_ day: String, dim: Bool = false) -> some View {
+        let d = Fmt.md(day).split(separator: "/")
+        let w = Fmt.dayLabel(day).suffix(3).dropFirst().dropLast()
+        return VStack(spacing: 0) {
+            Text(String(d.last ?? "")).font(.num(22, .bold))
+            Text("\(d.first ?? "")월 \(w)").font(.caption2).foregroundStyle(C.gray)
+        }
+        .frame(width: 50, height: 50)
+        .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
+        .opacity(dim ? 0.35 : 1)
+    }
+
+    private func card(_ e: PExp) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(e.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    if e.roundCount > 1 { Text("\(e.roundCount)회 ·").foregroundStyle(C.gray) }
+                    Circle().fill(verdictColor(e)).frame(width: 6, height: 6)
+                    Text(verdictName(e)).foregroundStyle(verdictColor(e))
+                }
+                .font(.caption)
+            }
+            Spacer(minLength: 6)
+            chevron
+        }
+        .padding(.vertical, 14)
+    }
+
+    @ViewBuilder private func dayGroup(day: String, exps: [PExp]) -> some View {
+        switch only {
+        case "g2":
+            HStack(alignment: .top, spacing: 14) {
+                VStack(spacing: 6) {
+                    block(day)
+                    if exps.count > 1 { Rectangle().fill(C.line).frame(width: 2).frame(maxHeight: .infinity) }
+                }
+                .padding(.top, 14)
+                VStack(spacing: 0) {
+                    ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
+                        if k > 0 { Divider().overlay(C.line) }
+                        card(e)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+        case "g3":
+            VStack(spacing: 0) {
+                ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
+                    if k > 0 { Divider().overlay(C.line).padding(.leading, 64) }
+                    HStack(spacing: 14) { block(day, dim: k > 0); card(e) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+        default:   // g1
+            VStack(spacing: 0) {
+                ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
+                    if k > 0 { Divider().overlay(C.line).padding(.leading, 64) }
+                    HStack(alignment: .top, spacing: 14) {
+                        if k == 0 { block(day).padding(.top, 12) } else { Color.clear.frame(width: 50, height: 1) }
+                        card(e)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+        }
     }
 }
 

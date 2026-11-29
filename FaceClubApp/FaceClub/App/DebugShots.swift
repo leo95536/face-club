@@ -36,9 +36,9 @@ enum DebugShots {
             s.inHit = false
             path = shot == "confirm" ? [.hit, .confirm] : [.hit]
         case "journal": path = [.journal(PracticeStore.today)]
-        case "cardA", "cardB", "cardC", "cardD", "cardE", "card1", "card2", "card3":
+        case "cardA", "cardB", "cardC", "cardD", "cardE", "card1", "card2", "card3", "cardg1", "cardg2", "cardg3":
             if let e = s.data.exps.first(where: { $0.id == "e_demo4" }) { s.resumeExp(e.id); s.finishExp(verdict: .ok, memo: e.memo) }   // 회차 표시 보이게
-            path = [.concepts(String(shot.last!))]
+            path = [.concepts(shot.hasPrefix("cardg") ? String(shot.suffix(2)) : String(shot.last!))]
         case "again":   // 마친 실험을 다시 해서 2회차 실험 결과 화면
             if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
                 s.inHit = true
