@@ -269,7 +269,8 @@ final class PracticeStore {
     }
 
     func toggleStar(_ id: String) { if let i = idx(id) { data.swings[i].star.toggle(); save() } }
-    func setMemo(_ id: String, _ m: String) { if let i = idx(id) { data.swings[i].memo = m.trimmingCharacters(in: .whitespacesAndNewlines); save() } }
+    /// 스윙 메모 (입력 중이라 앞뒤 공백은 그대로 저장)
+    func setSwingMemo(_ id: String, _ m: String) { if let i = idx(id) { data.swings[i].memo = m; save() } }
     func setBase(_ id: String?) { data.set.base = (data.set.base == id) ? nil : id; save() }
 
     // MARK: - 히스토리

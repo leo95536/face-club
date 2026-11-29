@@ -43,6 +43,8 @@ struct SwingViewer: View {
                 Spacer()
                 Button { index = i + 1 } label: { Image(systemName: "chevron.right").roundIcon() }.disabled(i >= list.count - 1).opacity(i >= list.count - 1 ? 0.3 : 1)
             }
+            // 스윙 메모: 여기서 언제든 적고 고침 (레오 11/30 A). 넘길 때마다 그 스윙 것으로
+            ExpMemoField(swingId: s.id, initial: store.swing(s.id)?.memo ?? s.memo).id(s.id)
             if masked {
                 Text("실험을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
@@ -51,9 +53,6 @@ struct SwingViewer: View {
             } else {
                 Text("3D 기록이 없는 스윙이에요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
-            }
-            if !s.memo.isEmpty {
-                Text(s.memo).font(.footnote).foregroundStyle(C.text2).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

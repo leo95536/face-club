@@ -550,7 +550,6 @@ struct SwingListView: View {
             .contentShape(Rectangle())
             .onTapGesture { openRow = openRow == s.id ? nil : s.id }
             if openRow == s.id {
-                MemoField(id: s.id, initial: s.memo)
                 HStack {
                     if !masked {
                         Button { store.setBase(s.id) } label: { Label(isBase ? "기준 해제" : "기준으로", systemImage: isBase ? "pin.slash" : "pin") }.buttonStyle(PillButtonStyle())
@@ -569,15 +568,3 @@ struct SwingListView: View {
     }
 }
 
-private struct MemoField: View {
-    @Environment(AppModel.self) private var m
-    let id: String
-    @State private var text: String
-    init(id: String, initial: String) { self.id = id; _text = State(initialValue: initial) }
-    var body: some View {
-        TextField("이 스윙 메모", text: $text)
-            .padding(10).background(C.raised, in: RoundedRectangle(cornerRadius: 10))
-            .padding(.leading, 30)
-            .onChange(of: text) { _, v in m.store.setMemo(id, v) }
-    }
-}

@@ -586,10 +586,15 @@ struct ExpMemoField: View {
     init(exp: PExp) { let id = exp.id; save = { $0.setExpMemo(id, $1) }; _text = State(initialValue: exp.memo) }
     /// 그날 자유 연습 메모
     init(freeDay day: String, initial: String) { save = { $0.setFreeMemo(day: day, $1) }; _text = State(initialValue: initial) }
+    /// 스윙 하나 메모 (스윙 3D 화면)
+    init(swingId id: String, initial: String) { save = { $0.setSwingMemo(id, $1) }; _text = State(initialValue: initial); placeholder = "이 스윙 메모"; axId = "swingMemo" }
+    private var placeholder = "메모 추가"
+    private var axId = "memo"
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            TextField("메모 추가", text: $text, axis: .vertical)
+            TextField(placeholder, text: $text, axis: .vertical)
+                .accessibilityIdentifier(axId)
                 .font(.subheadline).foregroundStyle(C.text2)
                 .lineLimit(1...8)
                 .focused($focused)

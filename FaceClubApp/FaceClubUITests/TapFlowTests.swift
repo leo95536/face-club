@@ -118,4 +118,29 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(identifier: "swingFlowTitle").element(boundBy: 1).waitForExistence(timeout: 3), "자유 연습이 펼쳐지지 않았거나 실험이 닫힘")
         XCTAssertEqual(app.staticTexts.matching(identifier: "swingFlowTitle").count, 2)
     }
+
+    /// 스윙 3D 화면에서 그 스윙 메모를 적고, 다시 열어도 남아 있음 (11/30 A)
+    func testSwingMemoInSwingSheet() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "homeopen"]
+        app.launch()
+        let header = app.staticTexts["swingFlowTitle"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 8))
+        let f = header.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + 180, dy: f.maxY + 60)).tap()
+        let sheet = app.navigationBars["스윙 3D"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        let field = app.descendants(matching: .any)["swingMemo"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "스윙 메모 칸이 없음")
+        field.tap()
+        field.typeText("왼손 느낌 좋음")
+        app.buttons["완료"].tap()
+        app.buttons["닫기"].tap()
+        XCTAssertTrue(header.waitForExistence(timeout: 3))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + 180, dy: f.maxY + 60)).tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        let again = app.descendants(matching: .any)["swingMemo"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 3))
+        XCTAssertTrue((again.value as? String ?? "").contains("왼손 느낌 좋음"), "다시 열었을 때 메모가 없음: \(String(describing: again.value))")
+    }
 }
