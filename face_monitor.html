@@ -1400,6 +1400,7 @@ function setMode(m) {
   mode = m;
   const isPv = PV_MODES.indexOf(m) >= 0;
   $('legacyTabs').hidden = isPv;                 // 기존 탭 줄은 예전 기능·보정·3D 볼 때만
+  info.hidden = isPv;                            // 아래 안내 글(예전 화면용)도 같이
   PV_MODES.forEach(function(x) { $('pv-' + x).hidden = m !== x; });
   if (isPv) { pvRender(); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }
   document.querySelectorAll('.tab').forEach(function(t) {
