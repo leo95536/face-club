@@ -144,12 +144,11 @@ struct HomeView: View {
         }
     }
 
-    /// 연습 기록 · 날짜 [전체 | 2주 | 1달] · 그래프 ("날짜"는 글자만, 레오 11/29)
+    /// 연습 기록 · [전체 | 2주 | 1달] · 그래프 ("날짜" 글자는 뺌: 기간인 게 보여서, 레오 11/29)
     private var filterBar: some View {
         HStack(spacing: 8) {
             Text("연습 기록").font(.title2.weight(.bold))   // 실험 + 자유 연습을 함께 담아서 (레오 11/29)
             Spacer(minLength: 4)
-            Text("날짜").font(.footnote).foregroundStyle(C.gray)
             Toggles(items: [(0, "전체"), (14, "2주"), (30, "1달")], sel: $range)
             Button { withAnimation(.snappy) { graph.toggle() } } label: {
                 Image(systemName: "chart.xyaxis.line").font(.footnote.weight(.semibold))
