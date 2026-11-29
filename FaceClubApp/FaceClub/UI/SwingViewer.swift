@@ -8,6 +8,14 @@ struct SwingViewer: View {
     var height: CGFloat = 330
 
     var body: some View {
+        if list.isEmpty {
+            Text("스윙이 없어요").foregroundStyle(C.gray).frame(maxWidth: .infinity, minHeight: height)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let store = m.store
         let i = max(0, min(list.count - 1, index))
         let s = list[i]

@@ -12,6 +12,7 @@
 		28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9994217FEAEA87A8E0935 /* Iron3D.swift */; };
 		28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */; };
 		3CB3F33A1EAACD2071CA15BF /* FaceFilm.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF35581F7B74E0D451550DD4 /* FaceFilm.swift */; };
+		427398FF7513BEF6D7C250D7 /* TapFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E432472A7C17FB7B819ADA1 /* TapFlowTests.swift */; };
 		4A5AF63A811D83B13CADDF0F /* Quat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F23DECDAEFB78C3BE01AA59 /* Quat.swift */; };
 		51A647F71E1EB78C57EF41AC /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0310ECC8E45E4C8714BBC85 /* Protocol.swift */; };
 		532E844B671D9AED1ACEFA34 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */; };
@@ -34,6 +35,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		3FDFDB34CF161A396A03D1C4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2E6B21E5874F20045AC680CA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E563BD64E384727F91FC4E4;
+			remoteInfo = FaceClub;
+		};
 		EBE5750F85632E485967FC53 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2E6B21E5874F20045AC680CA /* Project object */;
@@ -51,8 +59,10 @@
 		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
 		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
+		33F65E7F01C045449F068DCC /* FaceClubUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FaceClubUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		45D6DA0256296F15A5917CB1 /* PolyMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolyMesh.swift; sourceTree = "<group>"; };
 		4C63F67B668E31A5FE555582 /* DebugShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugShots.swift; sourceTree = "<group>"; };
+		4E432472A7C17FB7B819ADA1 /* TapFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapFlowTests.swift; sourceTree = "<group>"; };
 		5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingAnalyzer.swift; sourceTree = "<group>"; };
 		550E4851F3E82DE0A82F6566 /* SwingViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingViewer.swift; sourceTree = "<group>"; };
 		6293B1613272C7168A803980 /* CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreTests.swift; sourceTree = "<group>"; };
@@ -113,11 +123,20 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		701F0FC777D3339696934DA3 /* FaceClubUITests */ = {
+			isa = PBXGroup;
+			children = (
+				4E432472A7C17FB7B819ADA1 /* TapFlowTests.swift */,
+			);
+			path = FaceClubUITests;
+			sourceTree = "<group>";
+		};
 		8159EAE7DACB04494EDA3CCD = {
 			isa = PBXGroup;
 			children = (
 				CC13169A0DA82B4C490B7D8D /* FaceClub */,
 				D9583051A8F22BC102EF4DBA /* FaceClubTests */,
+				701F0FC777D3339696934DA3 /* FaceClubUITests */,
 				E461F372D378BACB50EA7CA1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -146,6 +165,7 @@
 			children = (
 				139202EA6415909D26D7BB91 /* FaceClub.app */,
 				924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */,
+				33F65E7F01C045449F068DCC /* FaceClubUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -200,6 +220,24 @@
 			productReference = 924D7D03B99DEFD4B15B8FD1 /* FaceClubTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		77E875BD745CB685F17C85BC /* FaceClubUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F80F522CC1AC2F9579529247 /* Build configuration list for PBXNativeTarget "FaceClubUITests" */;
+			buildPhases = (
+				8A8DCDDF5B822687E2C3ABFC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4EB351DB47F3E85B9E1AD645 /* PBXTargetDependency */,
+			);
+			name = FaceClubUITests;
+			packageProductDependencies = (
+			);
+			productName = FaceClubUITests;
+			productReference = 33F65E7F01C045449F068DCC /* FaceClubUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -216,6 +254,11 @@
 					4E98F97AF1C692A41858FB7B = {
 						DevelopmentTeam = A5M44DXU82;
 						ProvisioningStyle = Automatic;
+					};
+					77E875BD745CB685F17C85BC = {
+						DevelopmentTeam = A5M44DXU82;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 4E563BD64E384727F91FC4E4;
 					};
 				};
 			};
@@ -235,6 +278,7 @@
 			targets = (
 				4E563BD64E384727F91FC4E4 /* FaceClub */,
 				4E98F97AF1C692A41858FB7B /* FaceClubTests */,
+				77E875BD745CB685F17C85BC /* FaceClubUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -288,9 +332,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8A8DCDDF5B822687E2C3ABFC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				427398FF7513BEF6D7C250D7 /* TapFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		4EB351DB47F3E85B9E1AD645 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E563BD64E384727F91FC4E4 /* FaceClub */;
+			targetProxy = 3FDFDB34CF161A396A03D1C4 /* PBXContainerItemProxy */;
+		};
 		97EFE1248A35FA824F3042FC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 4E563BD64E384727F91FC4E4 /* FaceClub */;
@@ -330,6 +387,23 @@
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FaceClub.app/FaceClub";
+			};
+			name = Release;
+		};
+		550387F7818FEF1754CD1F2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FaceClub;
 			};
 			name = Release;
 		};
@@ -508,6 +582,23 @@
 			};
 			name = Release;
 		};
+		F7DE28ED0B831E8C4F5330B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leo95536.faceclub.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FaceClub;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -534,6 +625,15 @@
 			buildConfigurations = (
 				1FF0B437AC7D30331120E0EC /* Debug */,
 				44718FE0A6C363E6E5859D92 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F80F522CC1AC2F9579529247 /* Build configuration list for PBXNativeTarget "FaceClubUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F7DE28ED0B831E8C4F5330B2 /* Debug */,
+				550387F7818FEF1754CD1F2B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

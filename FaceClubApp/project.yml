@@ -44,11 +44,23 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/FaceClub.app/FaceClub"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  FaceClubUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FaceClubUITests]
+    dependencies:
+      - target: FaceClub
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leo95536.faceclub.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FaceClub
 schemes:
   FaceClub:
     build:
       targets:
         FaceClub: all
         FaceClubTests: [test]
+        FaceClubUITests: [test]
     test:
-      targets: [FaceClubTests]
+      targets: [FaceClubTests, FaceClubUITests]

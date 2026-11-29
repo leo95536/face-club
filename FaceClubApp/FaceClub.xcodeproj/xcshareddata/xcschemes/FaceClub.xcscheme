@@ -36,6 +36,20 @@
                ReferencedContainer = "container:FaceClub.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "77E875BD745CB685F17C85BC"
+               BuildableName = "FaceClubUITests.xctest"
+               BlueprintName = "FaceClubUITests"
+               ReferencedContainer = "container:FaceClub.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -62,6 +76,17 @@
                BlueprintIdentifier = "4E98F97AF1C692A41858FB7B"
                BuildableName = "FaceClubTests.xctest"
                BlueprintName = "FaceClubTests"
+               ReferencedContainer = "container:FaceClub.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "77E875BD745CB685F17C85BC"
+               BuildableName = "FaceClubUITests.xctest"
+               BlueprintName = "FaceClubUITests"
                ReferencedContainer = "container:FaceClub.xcodeproj">
             </BuildableReference>
          </TestableReference>

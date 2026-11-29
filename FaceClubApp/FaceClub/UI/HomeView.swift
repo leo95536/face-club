@@ -89,9 +89,8 @@ struct HomeView: View {
     @AppStorage("home.graph") private var graph = false
     @AppStorage("home.verdict") private var verdict = "all"
     @State private var openItem: String?
-    @State private var sheetList: [PSwing] = []
-    @State private var sheetSel: Int?
-    @State private var sheetOpen = false
+    /// 3D 시트: 목록과 고른 번호를 한 묶음으로 넘김 (따로 넘기면 시트가 빈 목록을 먼저 읽어 앱이 죽었음, 11/29 레오 아이폰)
+    @State private var sheet: SwingSheet?
 
     enum Item { case exp(PExp, Int), free(String, [PSwing]) }
 
@@ -130,20 +129,7 @@ struct HomeView: View {
             }
             #endif
         }
-        .sheet(isPresented: $sheetOpen) {
-            NavigationStack {
-                ScrollView {
-                    SwingViewer(list: sheetList, index: Binding(get: { min(sheetSel ?? 0, max(0, sheetList.count - 1)) }, set: { sheetSel = $0 }), height: 400)
-                        .padding(16)
-                }
-                .screenBackground()
-                .navigationTitle("스윙 3D")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기") { sheetOpen = false } } }
-            }
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-        }
+        .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
     }
 
     @ViewBuilder private var calNote: some View {
@@ -229,7 +215,10 @@ struct HomeView: View {
         .background(C.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func openSheet(_ list: [PSwing], _ i: Int) { sheetList = list; sheetSel = i; sheetOpen = true }
+    private func openSheet(_ list: [PSwing], _ i: Int) {
+        guard !list.isEmpty else { return }
+        sheet = SwingSheet(list: list, index: max(0, min(i, list.count - 1)))
+    }
 
     /// 실험 가지(판단 필터: 맞는 실험 + 이어 쓴 윗 실험은 흐리게) + 자유 연습(날짜별, 필터가 '전체'일 때만). 최근 것이 위
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
@@ -441,5 +430,35 @@ struct SwingFlow: View {
                           height: 120, onSelect: { onSwing(list, $0) })
             }
         }
+    }
+}
+
+/// 3D 시트에 넘기는 묶음
+struct SwingSheet: Identifiable {
+    let id = UUID()
+    let list: [PSwing]
+    let index: Int
+}
+
+struct SwingSheetView: View {
+    let item: SwingSheet
+    let close: () -> Void
+    @State private var index: Int
+
+    init(item: SwingSheet, close: @escaping () -> Void) {
+        self.item = item; self.close = close
+        _index = State(initialValue: item.index)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView { SwingViewer(list: item.list, index: $index, height: 400).padding(16) }
+                .screenBackground()
+                .navigationTitle("스윙 3D")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기", action: close) } }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 }
