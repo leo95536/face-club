@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>예측 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .exp { font-size: 0.75em; color: #8a94a8; margin-bottom: 8px; }
+  .exp b { color: #ccd3e0; }
+  .title { font-size: 1.1em; font-weight: 800; margin-bottom: 10px; text-align: center; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .three span { text-align: center; padding: 18px 0; border-radius: 12px; font-weight: 800; font-size: 1em; background: #16213e; border: 2px solid transparent; }
+  .three .o { color: #ff6b6b; } .three .s { color: #51cf66; } .three .c { color: #4dabf7; }
+  .three span.on { border-color: #fff; background: #22305a; }
+  .reveal { text-align: center; margin-top: 4px; }
+  .reveal .big { font-size: 2.6em; font-weight: 900; line-height: 1.1; }
+  .reveal .line { font-size: 0.95em; margin-top: 6px; }
+  .reveal .match { display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 14px; font-weight: 800; font-size: 0.9em; }
+  .match.ok { background: rgba(81,207,102,0.2); color: #51cf66; }
+  .match.near { background: rgba(252,196,25,0.2); color: #fcc419; }
+  .match.no { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .slider { position: relative; height: 54px; margin: 6px 4px 0; }
+  .conf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .conf span { text-align: center; padding: 10px 0; border-radius: 10px; background: #16213e; font-weight: 700; font-size: 0.88em; color: #aab; border: 2px solid transparent; }
+  .conf span.on { border-color: #fff; color: #fff; background: #22305a; }
+  .skip { text-align: center; font-size: 0.78em; color: #6e7a96; margin-top: 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .row2 div { background: #16213e; border-radius: 10px; padding: 8px; text-align: center; }
+  .row2 .t { font-size: 0.72em; color: #889; } .row2 .v { font-size: 1.3em; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>③ 결과 공개 전 예측 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">스윙이 끝나면 결과를 바로 보여주지 않고, 먼저 "방금 어땠는지" 고르게 한 뒤 공개. 방법은 말하지 않고, 느낌과 실제가 얼마나 맞는지만 보여줌. 위 장면 = 예측, 아래 장면 = 공개. 같은 가짜 스윙(실제 임팩트 −2.6°, 닫힘)으로 그림.</div>
+
+  <section id="P1">
+    <h2>P1. 3단 고르기</h2>
+    <p>열림 / 스퀘어 / 닫힘 중 하나. 가장 빠름(1번 누름). 감을 거칠게만 잼.</p>
+    <div class="scene">
+      <div class="scene-tag">예측</div>
+      <div class="exp">실험: <b>임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</b> · 8번째 스윙</div>
+      <div class="title">방금 페이스는?</div>
+      <div class="three"><span class="o">열림</span><span class="s on">스퀘어</span><span class="c">닫힘</span></div>
+      <div class="skip">결과만 보기 ›</div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">공개</div>
+      <div class="reveal">
+        <div class="big close">−2.6°</div>
+        <div class="line">실제: <b class="close">닫힘</b> · 내 예측: <b class="sq">스퀘어</b></div>
+        <span class="match near">한 칸 차이</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="P2">
+    <h2>P2. 각도 맞히기</h2>
+    <p>슬라이더로 숫자를 고름. 감을 가장 세밀하게 키움. 공개 때 차이(도)를 보여줌. 고르는 데 조금 더 걸림.</p>
+    <div class="scene">
+      <div class="scene-tag">예측</div>
+      <div class="title">방금 몇 도쯤?</div>
+      <canvas id="c2a"></canvas>
+      <div class="skip">결과만 보기 ›</div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">공개</div>
+      <canvas id="c2b"></canvas>
+      <div class="reveal"><span class="match ok">차이 1.6°</span></div>
+    </div>
+  </section>
+
+  <section id="P3">
+    <h2>P3. 페이스 선 돌려 놓기</h2>
+    <p>위에서 본 헤드를 손가락으로 돌려 "이쯤 열렸다/닫혔다"를 표시. 공개 때 실제 선이 겹쳐 나타남. 숫자보다 그림으로 느낌을 표현.</p>
+    <div class="scene">
+      <div class="scene-tag">예측 (손가락으로 돌리기)</div>
+      <canvas id="c3a"></canvas>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">공개</div>
+      <canvas id="c3b"></canvas>
+    </div>
+  </section>
+
+  <section id="P4">
+    <h2>P4. 방향 + 확신도</h2>
+    <p>3단 고르기에 "확실 / 애매"를 덧붙임. 쌓이면 "확실하다고 느낄 때 얼마나 맞나"가 보임. 감을 믿어도 되는 순간을 알게 됨.</p>
+    <div class="scene">
+      <div class="scene-tag">예측</div>
+      <div class="title">방금 페이스는?</div>
+      <div class="three"><span class="o">열림</span><span class="s">스퀘어</span><span class="c on">닫힘</span></div>
+      <div class="conf"><span class="on">확실해요</span><span>애매해요</span></div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">공개 + 쌓인 기록</div>
+      <div class="reveal"><div class="big close">−2.6°</div><span class="match ok">맞음 (확실)</span></div>
+      <div class="row2">
+        <div><div class="t">"확실"일 때 맞은 비율</div><div class="v sq">8/10</div></div>
+        <div><div class="t">"애매"일 때 맞은 비율</div><div class="v" style="color:#fcc419">3/9</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="T">
+    <h2>공통 — 감 일치율 추이</h2>
+    <p>세션마다 "예측이 맞은 비율"과 "예측과 실제의 평균 차이". 감이 생기면 맞은 비율이 오르고 차이가 줄어듦. 이번 실험(좋았음/아님)과 나란히 볼 수 있게.</p>
+    <div class="scene"><canvas id="cT"></canvas></div>
+  </section>
+</div>
+
+<script>
+const D2R = Math.PI / 180;
+function setup(id, h) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h); return { g, W, H: h };
+}
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+// 슬라이더 (−8 ~ +8)
+function slider(id, pred, actual) {
+  const { g, W, H } = setup(id, actual === undefined ? 74 : 92);
+  const L = 18, R = W - 18, y = 36;
+  const X = v => L + (R - L) * (v + 8) / 16;
+  const grd = g.createLinearGradient(L, 0, R, 0);
+  grd.addColorStop(0, '#4dabf7'); grd.addColorStop(0.5 - 0.125, '#4dabf7'); grd.addColorStop(0.5 - 0.124, '#51cf66'); grd.addColorStop(0.5 + 0.124, '#51cf66'); grd.addColorStop(0.5 + 0.125, '#ff6b6b'); grd.addColorStop(1, '#ff6b6b');
+  g.fillStyle = grd; g.globalAlpha = 0.35; g.fillRect(L, y - 3, R - L, 6); g.globalAlpha = 1;
+  g.fillStyle = '#889'; g.font = '10px -apple-system'; g.textAlign = 'center';
+  [-8, -4, -2, 0, 2, 4, 8].forEach(v => { g.fillRect(X(v) - 0.5, y + 6, 1, 5); g.fillText((v > 0 ? '+' : '') + v, X(v), y + 22); });
+  g.fillText('닫힘', L + 14, 12); g.fillText('열림', R - 14, 12);
+  // 내 예측
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(X(pred), y, 10, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1a1a2e'; g.font = 'bold 9px -apple-system'; g.fillText('나', X(pred), y + 3);
+  g.fillStyle = '#fff'; g.font = 'bold 12px -apple-system'; g.fillText(fmt(pred), X(pred), y - 15);
+  if (actual !== undefined) {
+    g.strokeStyle = col(actual); g.lineWidth = 3; g.beginPath(); g.moveTo(X(actual), y - 14); g.lineTo(X(actual), y + 14); g.stroke();
+    g.fillStyle = col(actual); g.font = 'bold 13px -apple-system'; g.fillText('실제 ' + fmt(actual), X(actual), y + 44);
+    g.strokeStyle = 'rgba(255,255,255,0.4)'; g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(X(pred), y + 30); g.lineTo(X(actual), y + 30); g.stroke(); g.setLineDash([]);
+  }
+}
+slider('c2a', -1.0);
+slider('c2b', -1.0, -2.6);
+// 위에서 본 헤드 (타깃 = 왼쪽, open +면 시계 방향)
+function topHead(id, pred, actual) {
+  const { g, W, H } = setup(id, 190);
+  const cx = W / 2 + 30, cy = H / 2 + 6;
+  g.strokeStyle = '#51cf66'; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(16, cy); g.lineTo(W - 16, cy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#51cf66'; g.font = '10px -apple-system'; g.fillText('← 타깃', 16, cy - 8);
+  g.strokeStyle = '#24305a'; g.lineWidth = 1;
+  for (let a = -10; a <= 10; a += 2) { const r = (180 + a * 3) * D2R; g.beginPath(); g.moveTo(cx + 78 * Math.cos(r), cy + 78 * Math.sin(r)); g.lineTo(cx + 86 * Math.cos(r), cy + 86 * Math.sin(r)); g.stroke(); }
+  function head(o, color, w, alpha) {
+    g.save(); g.translate(cx, cy); g.rotate(o * 3 * D2R); g.globalAlpha = alpha;
+    g.fillStyle = color; g.beginPath(); g.roundRect ? g.roundRect(-8, -52, 22, 104, 10) : g.rect(-8, -52, 22, 104); g.fill();
+    g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(-10, -50); g.lineTo(-10, 50); g.stroke();
+    g.beginPath(); g.moveTo(-10, 0); g.lineTo(-70, 0); g.stroke();
+    g.restore();
+  }
+  if (actual === undefined) {
+    head(pred, '#ffffff', 3, 0.9);
+    g.fillStyle = '#fff'; g.font = 'bold 12px -apple-system'; g.textAlign = 'center'; g.fillText('내 느낌: 살짝 닫힘', cx - 40, 20);
+    g.fillStyle = '#889'; g.font = '10px -apple-system'; g.fillText('↻ 돌려서 맞추기 (각도는 3배로 키워서 보여줌)', W / 2, H - 6);
+  } else {
+    head(pred, '#ffffff', 2, 0.35);
+    head(actual, col(actual), 3, 0.95);
+    g.textAlign = 'center'; g.font = 'bold 12px -apple-system';
+    g.fillStyle = '#aab'; g.fillText('흰색 = 내 느낌 ' + fmt(pred), cx - 40, 18);
+    g.fillStyle = col(actual); g.fillText('파랑 = 실제 ' + fmt(actual), cx - 40, 34);
+    g.fillStyle = '#889'; g.font = '10px -apple-system'; g.fillText('실제가 내 느낌보다 1.6° 더 닫힘', W / 2, H - 6);
+  }
+}
+topHead('c3a', -1.0);
+topHead('c3b', -1.0, -2.6);
+// 추이
+(function () {
+  const { g, W, H } = setup('cT', 200);
+  const S = [ { d: '11/24', hit: 0.40, err: 3.1 }, { d: '11/25', hit: 0.45, err: 2.8 }, { d: '11/27', hit: 0.52, err: 2.4 }, { d: '11/28', hit: 0.58, err: 2.2 }, { d: '11/29', hit: 0.71, err: 1.6 } ];
+  const L = 34, R = W - 34, T = 22, B = H - 30;
+  const X = i => L + (R - L) * i / (S.length - 1);
+  const Yh = v => B - (B - T) * v, Ye = v => B - (B - T) * (v / 4);
+  g.strokeStyle = '#24305a'; g.lineWidth = 1;
+  [0, 0.5, 1].forEach(v => { g.beginPath(); g.moveTo(L, Yh(v)); g.lineTo(R, Yh(v)); g.stroke(); });
+  g.fillStyle = '#51cf66'; g.font = '9px -apple-system'; g.textAlign = 'right'; ['0%', '50%', '100%'].forEach((t, i) => g.fillText(t, L - 4, Yh(i * 0.5) + 3));
+  g.fillStyle = '#fcc419'; g.textAlign = 'left'; ['0°', '2°', '4°'].forEach((t, i) => g.fillText(t, R + 4, Ye(i * 2) + 3));
+  g.strokeStyle = '#51cf66'; g.lineWidth = 2.5; g.beginPath(); S.forEach((s, i) => i ? g.lineTo(X(i), Yh(s.hit)) : g.moveTo(X(i), Yh(s.hit))); g.stroke();
+  g.strokeStyle = '#fcc419'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); S.forEach((s, i) => i ? g.lineTo(X(i), Ye(s.err)) : g.moveTo(X(i), Ye(s.err))); g.stroke(); g.setLineDash([]);
+  S.forEach((s, i) => { g.fillStyle = '#51cf66'; g.beginPath(); g.arc(X(i), Yh(s.hit), 3.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#889'; g.textAlign = 'center'; g.font = '9px -apple-system'; g.fillText(s.d, X(i), H - 14); });
+  g.font = 'bold 10px -apple-system'; g.textAlign = 'left';
+  g.fillStyle = '#51cf66'; g.fillText('━ 예측이 맞은 비율', L, 12); g.fillStyle = '#fcc419'; g.fillText('┅ 예측과 실제 평균 차이', L + 120, 12);
+  g.fillStyle = '#889'; g.font = '9px -apple-system'; g.textAlign = 'center'; g.fillText('세션 (날짜)', W / 2, H - 2);
+})();
+</script>
+</body>
+</html>
