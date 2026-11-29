@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>세션 요약 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; } .gold { color: #fcc419; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: #16213e; border-radius: 12px; padding: 10px; }
+  .tile .t { font-size: 0.72em; color: #889; }
+  .tile .v { font-size: 1.5em; font-weight: 800; margin-top: 2px; }
+  .tile .s { font-size: 0.72em; color: #aab; margin-top: 2px; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .vs { display: grid; grid-template-columns: 1fr 24px 1fr; align-items: center; gap: 4px; }
+  .vs .box { background: #16213e; border-radius: 12px; padding: 10px; text-align: center; }
+  .vs .arrow { text-align: center; color: #667; font-size: 1.2em; }
+  .vs .k { font-size: 0.72em; color: #889; } .vs .v { font-size: 1.25em; font-weight: 800; }
+  .vsrow { margin-bottom: 8px; }
+  .vsrow .lab { font-size: 0.75em; color: #aab; margin-bottom: 4px; }
+  .journal { background: linear-gradient(180deg, #16213e, #121b33); border-radius: 16px; padding: 14px; }
+  .journal .date { font-size: 0.72em; color: #889; }
+  .journal .exp { font-size: 1.02em; font-weight: 800; line-height: 1.4; margin: 4px 0 6px; }
+  .badge { display: inline-block; font-size: 0.7em; font-weight: 800; padding: 3px 8px; border-radius: 10px; }
+  .b-ok { background: rgba(81,207,102,0.18); color: #51cf66; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+  .nums div { background: #0f1629; border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .nums .t { font-size: 0.66em; color: #889; } .nums .v { font-size: 1.1em; font-weight: 800; }
+  .quote { border-left: 3px solid #fcc419; padding: 4px 8px; font-size: 0.85em; color: #e9ecef; margin: 6px 0; background: rgba(252,196,25,0.06); border-radius: 4px; }
+  .best { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; background: #0f1629; border-radius: 10px; padding: 8px; margin: 8px 0; }
+  .input { background: #0f1629; border: 1px solid #0066ff; border-radius: 10px; padding: 10px; font-size: 0.9em; color: #fff; min-height: 40px; }
+  .label { font-size: 0.75em; color: #8a94a8; margin: 10px 0 5px; }
+  .caret { display: inline-block; width: 2px; height: 1em; background: #4dabf7; vertical-align: -2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⑥ 세션 요약 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">같은 가짜 세션(11/29 14:01~14:24, 스윙 20번, 실험 1개)으로 그림. 평가·조언 없이 사실과 내 기록만.</div>
+
+  <section id="S1">
+    <h2>S1. 숫자 카드</h2>
+    <p>핵심 숫자 6개. 한눈에 보이지만 "흐름"은 안 보임.</p>
+    <div class="scene"><div class="grid" id="s1"></div></div>
+  </section>
+
+  <section id="S2">
+    <h2>S2. 임팩트 점 흐름</h2>
+    <p>오늘 스윙의 임팩트를 순서대로 점으로, 이동 평균(5번)과 흩어짐 띠. "점점 모였나"가 보임. 별표는 노란 테두리, 메모 위치는 작은 표시.</p>
+    <div class="scene"><canvas id="c2"></canvas></div>
+  </section>
+
+  <section id="S3">
+    <h2>S3. 처음 5번 vs 마지막 5번</h2>
+    <p>세션 안에서 무엇이 달라졌는지 나란히. 짧고 분명하지만 중간 과정은 안 보임.</p>
+    <div class="scene" id="s3"></div>
+  </section>
+
+  <section id="S4">
+    <h2>S4. 한 장 연습 일지</h2>
+    <p>오늘의 실험 · 내 판단 · 숫자 3개 · 대표 스윙(★) · 내 메모 · "다음에 해 볼 것"(직접 쓰기). 다음 연습의 ② 실험 만들기에 "내 지난 실험"으로 이어짐.</p>
+    <div class="scene">
+      <div class="journal">
+        <div class="date">11/29 (토) 14:01 ~ 14:24 · 23분 · 스윙 20번</div>
+        <div class="exp">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</div>
+        <span class="badge b-ok">내 판단: 좋았음</span>
+        <div class="nums" id="s4n"></div>
+        <canvas id="c4"></canvas>
+        <div class="best"><div><div class="gold" style="font-weight:800">★ 대표 스윙 #8 −0.9°</div><div style="font-size:0.78em;color:#aab;margin-top:3px">템포를 늦추니 안정</div><div style="font-size:0.78em;color:#4dabf7;margin-top:3px">잔상 보기 ›</div></div><canvas id="c4b"></canvas></div>
+        <div class="label">내 메모</div>
+        <div class="quote">왼손 등이 하늘을 덜 보는 느낌이 처음 옴 (#3)</div>
+        <div class="quote">너무 일찍 하면 오히려 닫힘 (#7)</div>
+        <div class="label">다음에 해 볼 것 (직접 쓰기)</div>
+        <div class="input">같은 느낌을 템포 빠르게 해도 유지되는지<span class="caret"></span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+const cls = v => v > 2 ? 'open' : v < -2 ? 'close' : 'sq';
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+// 가짜 세션: 처음엔 열리고 흩어짐 → 점점 모임
+const IMP = [3.4, 2.1, 4.6, 0.8, 2.9, 1.7, -2.6, 1.2, -0.6, 2.2, 0.4, -1.4, -0.2, 0.9, -0.9, 0.3, -0.5, 1.1, -0.3, 0.2];
+const STAR = { 8: true, 14: true }, MEMO = { 2: true, 6: true, 14: true };
+const PRED = [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1];
+function setup(id, h) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h); return { g, W, H: h };
+}
+// S1
+(function () {
+  const tiles = [
+    ['스윙', '20번', '23분'],
+    ['임팩트 평균', fmt(mean(IMP)), '흩어짐 ±' + sd(IMP).toFixed(1) + '°', cls(mean(IMP))],
+    ['스퀘어 범위(±2°)', IMP.filter(v => Math.abs(v) <= 2).length + '/20', '열림 ' + IMP.filter(v => v > 2).length + ' · 닫힘 ' + IMP.filter(v => v < -2).length],
+    ['예측이 맞음', PRED.filter(x => x).length + '/20', '확실할 때 9/11'],
+    ['★ 별표', '2번', '#8, #14'],
+    ['실험 판단', '좋았음', '메모 3개', 'sq'],
+  ];
+  document.getElementById('s1').innerHTML = tiles.map(t => '<div class="tile"><div class="t">' + t[0] + '</div><div class="v ' + (t[3] || '') + '">' + t[1] + '</div><div class="s">' + t[2] + '</div></div>').join('');
+})();
+// S2 (+S4에서 작게 재사용)
+function impactFlow(id, h, compact) {
+  const { g, W, H } = setup(id, h);
+  const L = 26, R = W - 8, T = 10, B = H - (compact ? 8 : 20);
+  const Y = v => T + (B - T) * (6 - v) / 11, X = i => L + (R - L) * (i + 0.5) / IMP.length;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right'; [-4, 0, 4].forEach(v => g.fillText((v > 0 ? '+' : '') + v, L - 3, Y(v) + 3));
+  // 이동 평균 ± 흩어짐 띠
+  const mv = IMP.map((_, i) => { const w = IMP.slice(Math.max(0, i - 4), i + 1); return [mean(w), sd(w)]; });
+  g.fillStyle = 'rgba(233,236,239,0.10)'; g.beginPath();
+  mv.forEach(([m, s], i) => i ? g.lineTo(X(i), Y(m + s)) : g.moveTo(X(i), Y(m + s)));
+  for (let i = mv.length - 1; i >= 0; i--) g.lineTo(X(i), Y(mv[i][0] - mv[i][1]));
+  g.closePath(); g.fill();
+  g.strokeStyle = '#e9ecef'; g.lineWidth = 2; g.beginPath(); mv.forEach(([m], i) => i ? g.lineTo(X(i), Y(m)) : g.moveTo(X(i), Y(m))); g.stroke();
+  IMP.forEach((v, i) => {
+    g.fillStyle = col(v); g.beginPath(); g.arc(X(i), Y(v), compact ? 3 : 4, 0, Math.PI * 2); g.fill();
+    if (STAR[i + 1]) { g.strokeStyle = '#fcc419'; g.lineWidth = 2; g.beginPath(); g.arc(X(i), Y(v), compact ? 5.5 : 7, 0, Math.PI * 2); g.stroke(); }
+    if (!compact && MEMO[i]) { g.fillStyle = '#fcc419'; g.fillRect(X(i) - 1, B + 4, 2, 6); }
+  });
+  if (!compact) { g.fillStyle = '#889'; g.textAlign = 'left'; g.fillText('스윙 순서 → (노란 눈금 = 메모 남긴 곳)', L, H - 2); }
+}
+impactFlow('c2', 190, false);
+// S3
+(function () {
+  const a = IMP.slice(0, 5), b = IMP.slice(-5), pa = PRED.slice(0, 5), pb = PRED.slice(-5);
+  const rows = [
+    ['임팩트 평균', fmt(mean(a)), cls(mean(a)), fmt(mean(b)), cls(mean(b))],
+    ['흩어짐', '±' + sd(a).toFixed(1) + '°', '', '±' + sd(b).toFixed(1) + '°', ''],
+    ['예측이 맞음', pa.filter(x => x).length + '/5', '', pb.filter(x => x).length + '/5', ''],
+  ];
+  document.getElementById('s3').innerHTML = rows.map(r => '<div class="vsrow"><div class="lab">' + r[0] + '</div><div class="vs"><div class="box"><div class="k">처음 5번</div><div class="v ' + r[2] + '">' + r[1] + '</div></div><div class="arrow">→</div><div class="box"><div class="k">마지막 5번</div><div class="v ' + r[4] + '">' + r[3] + '</div></div></div></div>').join('');
+})();
+// S4
+document.getElementById('s4n').innerHTML =
+  '<div><div class="t">임팩트 평균</div><div class="v ' + cls(mean(IMP)) + '">' + fmt(mean(IMP)) + '</div></div>' +
+  '<div><div class="t">마지막 5번 흩어짐</div><div class="v">±' + sd(IMP.slice(-5)).toFixed(1) + '°</div></div>' +
+  '<div><div class="t">예측이 맞음</div><div class="v">' + PRED.filter(x => x).length + '/20</div></div>';
+impactFlow('c4', 110, true);
+(function () {
+  const { g, W, H } = setup('c4b', 60);
+  const Y = v => 3 + (H - 6) * (35 - v) / 82;
+  g.fillStyle = 'rgba(81,207,102,0.15)'; g.fillRect(0, Y(2), W, Y(-2) - Y(2));
+  g.strokeStyle = '#ffd43b'; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const t = i / 40; let o; if (t < 0.55) o = 28 * (0.5 - 0.5 * Math.cos(Math.PI * t / 0.55)); else if (t < 0.72) { const u = (t - 0.55) / 0.17; o = 28 + (-0.9 - 28) * u * u; } else { const u = (t - 0.72) / 0.28; o = -0.9 + (-44 + 0.9) * (1 - (1 - u) * (1 - u)); } const x = W * t; i ? g.lineTo(x, Y(o)) : g.moveTo(x, Y(o)); }
+  g.stroke();
+})();
+</script>
+</body>
+</html>
