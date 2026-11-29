@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스윙 필름 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.15em; margin-bottom: 6px; }
+  .note { font-size: 0.75em; color: #888; margin-bottom: 14px; line-height: 1.5; }
+  section { background: #16213e; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+  section h2 { font-size: 0.95em; margin-bottom: 2px; }
+  section p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  canvas { display: block; width: 100%; border-radius: 8px; background: #0f1629; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button { flex: 1; background: #22305a; color: #ccc; border: none; border-radius: 8px; padding: 8px 0; font-weight: 600; }
+  .tabs button.on { background: #0066ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>스윙 필름 시안 (테스트용, 앱 아님)</h1>
+  <div class="note">
+    가짜 오른손 풀스윙 3개 (20Hz, 앱 시뮬레이션과 같은 동작): 임팩트에서 열림 +7° / 스퀘어 +0.5° / 닫힘 −6°.
+    단계 구분은 앱의 회전량 규칙을 그대로 씀. "보여줄 스윙"을 바꿔 보며 비교.
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-v="0">열림</button><button data-v="1" class="on">스퀘어</button><button data-v="2">닫힘</button>
+  </div>
+
+  <section id="s1">
+    <h2>① 흐름 곡선 + 위에서 본 페이스 아이콘</h2>
+    <p>가로 = 스윙 시간, 세로 = open. 스윙 전체를 한 줄로 잇고 8구간에 점과 페이스 아이콘. 초록 띠 = 스퀘어(±2°). 회색 = 직전 스윙.</p>
+    <canvas id="c1"></canvas>
+  </section>
+
+  <section id="s2">
+    <h2>② 스윙 원호 위 페이스 (P1~P8 연속 사진 느낌)</h2>
+    <p>반원 스윙 길 위에 8구간 헤드를 놓고, 길의 진행 방향 대비 페이스가 얼마나 돌았는지 선으로 표시. 원호 위치는 회전량으로 만든 그림(실제 위치 아님).</p>
+    <canvas id="c2"></canvas>
+  </section>
+
+  <section id="s3">
+    <h2>③ 페이스 다이얼 (위에서 본 페이스 선 부채)</h2>
+    <p>한 점에서 나온 8개 페이스 선을 타깃 기준으로 겹치고, 끝을 순서대로 화살표로 이음. 각도 비교가 가장 정확.</p>
+    <canvas id="c3"></canvas>
+  </section>
+
+  <section id="s4">
+    <h2>④ 색 띠 기록 (스윙마다 한 줄, 여러 스윙 비교)</h2>
+    <p>스윙 하나 = 가로 띠 한 줄, 색 = open (파랑 닫힘 · 흰색 스퀘어 · 빨강 열림). 8구간 눈금, 오른쪽 숫자 = 임팩트. 위가 최신.</p>
+    <canvas id="c4"></canvas>
+  </section>
+</div>
+
+<script>
+// ---------- 가짜 스윙 (앱 face_monitor.html의 simSwingPose와 같은 모양, 임팩트 값만 바꿈) ----------
+const D2R = Math.PI / 180;
+const VARIANTS = [
+  { name: '열림',   top: 34, imp: 7.0,  fin: -38 },
+  { name: '스퀘어', top: 30, imp: 0.5,  fin: -45 },
+  { name: '닫힘',   top: 26, imp: -6.0, fin: -55 },
+];
+const ZONE_NAMES = ['어드레스', '테이크어웨이', '하프웨이백', '톱', '다운스윙', '임팩트', '팔로스루', '피니시'];
+const ZONE_SHORT = ['어드', '테이크', '하프', '톱', '다운', '임팩트', '팔로', '피니시'];
+
+function pose(v, t) {
+  const ease = u => 0.5 - 0.5 * Math.cos(Math.PI * u);
+  const B = 0.85, D = 0.27, F = 0.43;
+  if (t < B) { const u = ease(t / B); return { open: v.top * u, loft: -200 * u, lie: 6 * Math.sin(Math.PI * t / B) }; }
+  if (t < B + D) { const u = (t - B) / D; return { open: v.top + (v.imp - v.top) * u * u, loft: -200 * (1 - u * u), lie: -4 * Math.sin(Math.PI * u) }; }
+  const u = Math.min(1, (t - B - D) / F), w = 1 - (1 - u) * (1 - u);
+  return { open: v.imp + (v.fin - v.imp) * w, loft: 210 * w, lie: 5 * Math.sin(Math.PI * u) };
+}
+function quat(p) {   // swing ⊗ twist (앱과 같음)
+  const tw = [Math.cos(p.open * D2R / 2), Math.sin(p.open * D2R / 2), 0, 0];
+  const a = Math.hypot(p.loft, p.lie) * D2R;
+  const sw = a < 1e-9 ? [1, 0, 0, 0] : [Math.cos(a / 2), 0, p.loft * D2R / a * Math.sin(a / 2), p.lie * D2R / a * Math.sin(a / 2)];
+  return [sw[0]*tw[0]-sw[1]*tw[1]-sw[2]*tw[2]-sw[3]*tw[3], sw[0]*tw[1]+sw[1]*tw[0]+sw[2]*tw[3]-sw[3]*tw[2],
+          sw[0]*tw[2]-sw[1]*tw[3]+sw[2]*tw[0]+sw[3]*tw[1], sw[0]*tw[3]+sw[1]*tw[2]-sw[2]*tw[1]+sw[3]*tw[0]];
+}
+function qang(a, b) {
+  const d = Math.abs(a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3]);
+  return 2 * Math.acos(Math.min(1, d)) / D2R;
+}
+function makeSwing(v) {
+  const sm = [];
+  for (let t = 0; t <= 1.6; t += 0.05) { const p = pose(v, t); sm.push({ t: t * 1000, ...p, q: quat(p) }); }
+  // 앱과 같은 단계 구분 (회전량)
+  const n = sm.length, step = [0], cum = [0];
+  for (let i = 1; i < n; i++) { const a = qang(sm[i-1].q, sm[i].q); step.push(a); cum.push(cum[i-1] + a); }
+  const speed = step.map((_, i) => { if (!i) return 0; const lo = Math.max(1, i-1), hi = Math.min(n-1, i+1); let s = 0; for (let k = lo; k <= hi; k++) s += step[k]; return s / (hi-lo+1) * 20; });
+  const peak = Math.max(...speed), iPeak = speed.indexOf(peak);
+  let iImp = iPeak;
+  for (let i = Math.max(1, iPeak-2); i <= Math.min(n-2, iPeak+2); i++) if (qang(sm[0].q, sm[i].q) < qang(sm[0].q, sm[iImp].q)) iImp = i;
+  let iTop = -1;
+  for (let i = 1; i < iImp; i++) { if (cum[i] < 0.15 * cum[iImp]) continue; if (iTop < 0 || speed[i] < speed[iTop]) iTop = i; }
+  const at = c => { let b = 0; for (let i = 0; i < n; i++) if (Math.abs(cum[i]-c) < Math.abs(cum[b]-c)) b = i; return b; };
+  const idx = [0, at(cum[iTop]/3), at(cum[iTop]*2/3), iTop, at((cum[iTop]+cum[iImp])/2), iImp, at((cum[iImp]+cum[n-1])/2), n-1];
+  for (let k = 1; k < 8; k++) idx[k] = Math.max(idx[k], idx[k-1]);
+  // 임팩트 보간 (앱과 같은 방법): 이웃 샘플 사이에서 어드레스 자세에 가장 가까운 순간
+  const slerp = (a, b, u) => { let d = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; let bb = b; if (d < 0) { d = -d; bb = b.map(x => -x); }
+    if (d > 0.9995) { const r = a.map((x, i) => x + (bb[i]-x)*u); const m = Math.hypot(...r); return r.map(x => x/m); }
+    const th = Math.acos(d), s0 = Math.sin(th); return a.map((x, i) => Math.sin((1-u)*th)/s0*x + Math.sin(u*th)/s0*bb[i]); };
+  let best = null;
+  [[iImp-1, iImp], [iImp, iImp+1]].forEach(([i0, i1]) => { if (i0 < 0 || i1 >= n) return;
+    for (let u = 0; u <= 1.0001; u += 0.02) { const qq = slerp(sm[i0].q, sm[i1].q, u), d = qang(sm[0].q, qq); if (!best || d < best.d) best = { d, i0, i1, u, qq }; } });
+  const Lp = (x, y) => x + (y - x) * best.u, A = sm[best.i0], Bq = sm[best.i1];
+  const imp = { t: Lp(A.t, Bq.t), open: Lp(A.open, Bq.open), loft: Lp(A.loft, Bq.loft), lie: Lp(A.lie, Bq.lie), q: best.qq };
+  const rawImp = sm[iImp];
+  return { v, sm, idx, cum, dur: sm[n-1].t, imp, rawImp };
+}
+const SWINGS = VARIANTS.map(makeSwing);
+let cur = 1;
+
+// ---------- 공통 그리기 ----------
+function setup(cv, h) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h);
+  return { g, W, H: h };
+}
+function cutPose(s, k) { return k === 5 ? s.imp : s.sm[s.idx[k]]; }
+function judgeColor(o) { return o > 2 ? '#ff6b6b' : o < -2 ? '#4dabf7' : '#51cf66'; }
+function divColor(o) {   // 파랑(−45) · 흰색(0) · 빨강(+45)
+  const u = Math.max(-1, Math.min(1, o / 45));
+  const a = Math.abs(u);
+  const base = u > 0 ? [255, 107, 107] : [77, 171, 247];
+  const c = base.map((b, i) => Math.round(235 + (b - 235) * Math.pow(a, 0.7)));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function fmt(o) { const r = Math.round(o * 10) / 10; return (r > 0 ? '+' : '') + r.toFixed(1) + '°'; }
+// 위에서 본 페이스 아이콘: 가로 막대(헤드) + 페이스 방향 짧은 화살표. 타깃 = 화면 왼쪽(오른손).
+// open +면 페이스가 타깃 오른쪽(화면 위쪽)을 봄 → 시계 방향 회전
+function faceGlyph(g, x, y, open, size, color, ring) {
+  g.save(); g.translate(x, y);
+  if (ring) { g.strokeStyle = 'rgba(255,255,255,0.15)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, size, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(81,207,102,0.5)'; g.beginPath(); g.moveTo(-size, 0); g.lineTo(-size * 0.55, 0); g.stroke(); }
+  g.rotate(open * D2R);
+  g.strokeStyle = color; g.lineWidth = Math.max(2, size * 0.22); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, -size * 0.7); g.lineTo(0, size * 0.7); g.stroke();        // 페이스(헤드) 선
+  g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(-size * 0.75, 0); g.stroke();   // 보는 방향
+  g.restore();
+}
+
+// ① 흐름 곡선 + 아이콘
+function draw1() {
+  const { g, W, H } = setup(document.getElementById('c1'), 360);
+  const s = SWINGS[cur], prev = SWINGS[(cur + 2) % 3];
+  const L = 38, R = W - 18, T = 86, B = H - 72;
+  const ymin = -60, ymax = 45;
+  const X = t => L + (R - L) * t / s.dur, Y = o => T + (B - T) * (ymax - o) / (ymax - ymin);
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.strokeStyle = '#24305a'; g.lineWidth = 1; g.font = '10px -apple-system'; g.fillStyle = '#667';
+  for (let o = -60; o <= 45; o += 15) { g.beginPath(); g.moveTo(L, Y(o)); g.lineTo(R, Y(o)); g.stroke(); g.fillText((o > 0 ? '+' : '') + o + '°', 4, Y(o) + 3); }
+  g.fillStyle = '#889'; g.fillText('열림 ↑', 4, T - 10); g.fillText('닫힘 ↓', 4, B + 14);
+  function path(sw, color, w) { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); sw.sm.forEach((p, i) => i ? g.lineTo(X(p.t), Y(p.open)) : g.moveTo(X(p.t), Y(p.open))); g.stroke(); }
+  path(prev, 'rgba(255,255,255,0.18)', 2);
+  path(s, '#e9ecef', 2.5);
+  s.idx.forEach((i, k) => {
+    const p = cutPose(s, k), x = X(p.t), y = Y(p.open), imp = k === 5;
+    g.fillStyle = judgeColor(p.open); g.beginPath(); g.arc(x, y, imp ? 6 : 4, 0, Math.PI * 2); g.fill();
+    const gy = k % 2 ? T - 30 : B + 32;
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, gy); g.stroke();
+    faceGlyph(g, x, gy, p.open, imp ? 13 : 10, judgeColor(p.open), true);
+    g.fillStyle = imp ? '#fcc419' : '#aab'; g.font = (imp ? 'bold ' : '') + '9px -apple-system'; g.textAlign = 'center';
+    g.fillText(ZONE_SHORT[k], x, k % 2 ? gy - 16 : gy + 25);
+  });
+  const io = s.imp.open;
+  g.textAlign = 'left'; g.fillStyle = judgeColor(io); g.font = 'bold 13px -apple-system';
+  g.fillText('임팩트 ' + fmt(io) + (io > 2 ? ' 오픈' : io < -2 ? ' 클로즈' : ' 스퀘어'), 8, 18);
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.font = '10px -apple-system'; g.textAlign = 'right';
+  g.fillText('회색 = 직전 스윙', R, 18); g.textAlign = 'left';
+}
+
+// ② 스윙 원호
+function draw2() {
+  const { g, W, H } = setup(document.getElementById('c2'), 330);
+  const s = SWINGS[cur];
+  const cx = W / 2, cy = 150, Rr = 115;
+  // 스윙면 회전(loft 값, 도)을 원호 각도로: 어드레스 = 아래, 백스윙 = 오른쪽 위로, 팔로 = 왼쪽 위로 (정면에서 본 오른손)
+  const ang = p => (90 - p.loft * 0.78) * D2R;
+  const P = p => [cx + Rr * Math.cos(ang(p)), cy + Rr * Math.sin(ang(p))];
+  g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 14; g.lineCap = 'round';
+  g.beginPath(); s.sm.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke();
+  // 길 색 = open
+  for (let i = 1; i < s.sm.length; i++) {
+    const a = P(s.sm[i - 1]), b = P(s.sm[i]);
+    g.strokeStyle = divColor(s.sm[i].open); g.lineWidth = 4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  g.fillStyle = '#667'; g.font = '10px -apple-system'; g.textAlign = 'center';
+  g.fillText('공', cx, cy + Rr + 26); g.beginPath(); g.arc(cx, cy + Rr + 10, 4, 0, Math.PI * 2); g.fill();
+  s.idx.forEach((i, k) => {
+    const p = cutPose(s, k), q = P(p), imp = k === 5;
+    const tangent = ang(p) + (p.loft < 0 ? -Math.PI / 2 : Math.PI / 2);   // 진행 방향
+    g.save(); g.translate(q[0], q[1]); g.rotate(tangent + p.open * D2R);
+    const len = imp ? 17 : 13;
+    g.strokeStyle = judgeColor(p.open); g.lineWidth = imp ? 6 : 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, -len); g.lineTo(0, len); g.stroke();      // 헤드(페이스 면)
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 1.1, 0); g.stroke();   // 페이스가 보는 쪽
+    g.restore();
+    const lr = Rr + (imp ? 44 : 36), lx = cx + lr * Math.cos(ang(p)), ly = cy + lr * Math.sin(ang(p));
+    g.fillStyle = imp ? '#fcc419' : '#ccd'; g.font = (imp ? 'bold ' : '') + '10px -apple-system';
+    g.fillText(ZONE_SHORT[k], lx, ly - 2); g.fillStyle = judgeColor(p.open); g.fillText(fmt(p.open), lx, ly + 10);
+  });
+  g.textAlign = 'left';
+}
+
+// ③ 페이스 다이얼
+function draw3() {
+  const { g, W, H } = setup(document.getElementById('c3'), 300);
+  const s = SWINGS[cur];
+  const cx = W * 0.62, cy = H / 2, Rr = 118;
+  // 타깃 = 왼쪽. open +면 위쪽(시계 방향)으로
+  g.fillStyle = 'rgba(81,207,102,0.15)';
+  g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, Rr, Math.PI - 2 * D2R, Math.PI + 2 * D2R); g.closePath(); g.fill();
+  g.strokeStyle = '#2c3a63'; g.lineWidth = 1;
+  for (let a = -60; a <= 60; a += 15) { const r = (180 + a) * D2R; g.beginPath(); g.moveTo(cx + 30 * Math.cos(r), cy + 30 * Math.sin(r)); g.lineTo(cx + (Rr + 6) * Math.cos(r), cy + (Rr + 6) * Math.sin(r)); g.stroke();
+    g.fillStyle = '#556'; g.font = '9px -apple-system'; g.textAlign = 'center'; g.fillText((a > 0 ? '+' : '') + a, cx + (Rr + 16) * Math.cos(r), cy + (Rr + 16) * Math.sin(r) + 3); }
+  g.strokeStyle = '#51cf66'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Rr - 20, cy); g.stroke();
+  g.fillStyle = '#51cf66'; g.textAlign = 'left'; g.font = '10px -apple-system'; g.fillText('타깃', 6, cy - 6);
+  g.fillStyle = '#889'; g.fillText('열림 ↑', 6, 16); g.fillText('닫힘 ↓', 6, H - 8);
+  const tips = [];
+  s.idx.forEach((i, k) => {
+    const p = cutPose(s, k), r = (180 + p.open) * D2R, len = 40 + k * 10.5, imp = k === 5;
+    const tx = cx + len * Math.cos(r), ty = cy + len * Math.sin(r);
+    tips.push([tx, ty]);
+    g.strokeStyle = imp ? '#fcc419' : judgeColor(p.open); g.globalAlpha = imp ? 1 : 0.85;
+    g.lineWidth = imp ? 4 : 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, ty); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = imp ? '#fcc419' : '#0f1629'; g.strokeStyle = imp ? '#fcc419' : '#aab'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(tx, ty, 8, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = imp ? '#1a1a2e' : '#dde'; g.font = 'bold 9px -apple-system'; g.textAlign = 'center'; g.fillText(k + 1, tx, ty + 3);
+  });
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+  g.beginPath(); tips.forEach((t, i) => i ? g.lineTo(t[0], t[1]) : g.moveTo(t[0], t[1])); g.stroke(); g.setLineDash([]);
+  g.textAlign = 'left'; g.font = '9.5px -apple-system';
+  s.idx.forEach((i, k) => { const p = cutPose(s, k); g.fillStyle = k === 5 ? '#fcc419' : '#aab'; g.fillText((k + 1) + ' ' + ZONE_SHORT[k] + ' ' + fmt(p.open), W - 92, 14 + k * 13); });
+}
+
+// ④ 색 띠 기록
+function draw4() {
+  const rows = [SWINGS[cur], SWINGS[(cur + 1) % 3], SWINGS[(cur + 2) % 3], SWINGS[cur], SWINGS[(cur + 2) % 3]];
+  const { g, W, H } = setup(document.getElementById('c4'), 52 + rows.length * 34);
+  const L = 30, R = W - 58, top = 30;
+  g.font = '9px -apple-system'; g.textAlign = 'center';
+  const ref = rows[0];
+  ref.idx.forEach((i, k) => { const x = L + (R - L) * cutPose(ref, k).t / ref.dur; g.fillStyle = k === 5 ? '#fcc419' : '#889'; g.fillText(ZONE_SHORT[k], x, top - 8); });
+  rows.forEach((s, r) => {
+    const y = top + r * 34;
+    for (let i = 1; i < s.sm.length; i++) {
+      const x0 = L + (R - L) * s.sm[i - 1].t / s.dur, x1 = L + (R - L) * s.sm[i].t / s.dur;
+      g.fillStyle = divColor((s.sm[i - 1].open + s.sm[i].open) / 2); g.fillRect(x0, y, x1 - x0 + 0.6, 22);
+    }
+    s.idx.forEach((i, k) => { const x = L + (R - L) * cutPose(s, k).t / s.dur; g.fillStyle = k === 5 ? '#1a1a2e' : 'rgba(15,22,41,0.55)'; g.fillRect(x - (k === 5 ? 1.5 : 0.5), y, k === 5 ? 3 : 1, 22); });
+    const imp = s.imp.open;
+    g.fillStyle = judgeColor(imp); g.font = 'bold 12px -apple-system'; g.textAlign = 'left'; g.fillText(fmt(imp), R + 6, y + 15);
+    g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right'; g.fillText('#' + (rows.length - r), L - 4, y + 14);
+  });
+  // 범례
+  const ly = top + rows.length * 34 + 6;
+  for (let o = -45; o <= 45; o++) { g.fillStyle = divColor(o); g.fillRect(L + (R - L) * (o + 45) / 90, ly, (R - L) / 90 + 0.5, 6); }
+  g.fillStyle = '#889'; g.font = '9px -apple-system'; g.textAlign = 'left'; g.fillText('닫힘 −45°', L, ly + 16); g.textAlign = 'right'; g.fillText('+45° 열림', R, ly + 16);
+  g.textAlign = 'center'; g.fillText('0', (L + R) / 2, ly + 16);
+}
+
+function drawAll() { draw1(); draw2(); draw3(); draw4(); }
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  cur = +b.dataset.v; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); drawAll();
+}));
+window.addEventListener('resize', drawAll);
+drawAll();
+window.__SWINGS = SWINGS;
+</script>
+</body>
+</html>

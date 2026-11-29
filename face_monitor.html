@@ -633,6 +633,7 @@
     <div class="section-header">
       <h2>스윙 필름</h2>
       <div>
+        <button class="small-btn" id="filmGhostBtn">잔상</button>
         <button class="small-btn" id="filmPlayBtn">▶ 슬로 재생</button>
         <button class="small-btn" id="filmLiveBtn" hidden>실시간</button>
       </div>
@@ -1940,6 +1941,49 @@ function presetOrbit(view, fs) {
   return { theta: Math.atan2(d[0], d[2]), phi: Math.atan2(d[1], h), r: r };
 }
 
+// 잔상: 8컷마다 헤드 모델을 복제해 스윙 원호 위에 놓는다 (원호 위치는 회전량으로 만든 그림, 실제 위치 아님)
+function updateGhost() {
+  const T = gl3.T;
+  const want = filmGhost && lastFilm ? (lastFilm.cuts.map(function(c) { return c.t; }).join(',') + '|' + gl3Key) : '';
+  if (gl3.ghostKey === want) { if (gl3.ghost) gl3.ghost.visible = !!want; return; }
+  if (gl3.ghost) { gl3.scene.remove(gl3.ghost); gl3.ghost = null; }
+  gl3.ghostKey = want;
+  if (!want) return;
+  const ghost = new T.Group();
+  const rootM = gl3.root.matrix, modelM = gl3.model.matrix;
+  const fs = gl3.faceSign, R = 2.6;
+  lastFilm.cuts.forEach(function(c, k) {
+    const imp = k === lastFilm.impactIdx;
+    const op = imp ? 1 : 0.28 + 0.07 * k;
+    const clone = gl3.built.group.clone(true);
+    clone.traverse(function(o) {
+      if (o.material) {
+        o.material = o.material.clone();
+        o.material.transparent = op < 1; o.material.opacity = op; o.material.depthWrite = op >= 1;
+      }
+    });
+    clone.children[clone.children.length - 1].visible = false;   // 보조 표시(buildIronModel에서 마지막에 추가)는 숨김
+    const holder = new T.Group();
+    holder.matrixAutoUpdate = false;
+    const qq = new T.Quaternion(c.q[1], c.q[2], c.q[3], c.q[0]);
+    const rot = new T.Matrix4().makeRotationFromQuaternion(qq);
+    const phi = (c.loft || 0) * 0.8 * Math.PI / 180;         // 스윙면 회전 → 원호 각
+    const pos = new T.Vector3(0, R * (1 - Math.cos(phi)), fs * R * Math.sin(phi));
+    holder.matrix.copy(new T.Matrix4().makeTranslation(pos.x, pos.y, pos.z).multiply(rootM).multiply(rot).multiply(modelM));
+    holder.add(clone);
+    ghost.add(holder);
+  });
+  // 원호 길
+  const pts = lastFilm.samples.map(function(sm) {
+    const phi = (sm.loft || 0) * 0.8 * Math.PI / 180;
+    return new T.Vector3(0, R * (1 - Math.cos(phi)) + 0.25, fs * R * Math.sin(phi));
+  });
+  const line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0x8899bb, transparent: true, opacity: 0.6 }));
+  ghost.add(line);
+  gl3.ghost = ghost;
+  gl3.scene.add(ghost);
+}
+
 function placeCamera(o) {
   const look = new gl3.T.Vector3(0, 0.3, 0);
   gl3.camera.position.set(
@@ -1967,6 +2011,18 @@ function render3d() {
   // headQ = (w, x, y, z) → three는 (x, y, z, w)
   const qs = shownPose().q;
   gl3.pivot.quaternion.set(qs[1], qs[2], qs[3], qs[0]);
+  updateGhost();
+  if (filmGhost && lastFilm) {
+    gl3.root.visible = false;
+    const o = { theta: Math.PI / 2 + 0.25, phi: 0.12, r: 13.5 };   // 정면(토우 쪽)에서 스윙면을 봄
+    const look = new T.Vector3(0, 2.3, 0);
+    gl3.camera.position.set(look.x + o.r * Math.cos(o.phi) * Math.sin(o.theta), look.y + o.r * Math.sin(o.phi), look.z + o.r * Math.cos(o.phi) * Math.cos(o.theta));
+    gl3.camera.up.set(0, 1, 0); gl3.camera.lookAt(look);
+    gl3.grid.visible = gl3Helpers; gl3.targetArrow.visible = gl3Helpers;
+    gl3.renderer.render(gl3.scene, gl3.camera);
+    return;
+  }
+  gl3.root.visible = true;
 
   placeCamera(gl3Orbit);
 
@@ -2030,6 +2086,7 @@ let swingRec = null;      // 스윙 중 기록 [{t, q, open, loft, lie}]
 let lastFilm = null;      // { cuts:[{name, i, t, q, open, loft, lie}], auto, dur, n, peak, samples }
 let filmSel = -1;         // 선택한 컷 (−1 = 실시간)
 let filmPlay = null;      // 슬로 재생 { start }
+let filmGhost = false;    // 잔상 보기 (시안 ⑤, 테스트): 8컷 헤드를 스윙 원호에 겹쳐 그림
 const FILM_SLOW = 4;      // 재생 배속 (1/4)
 
 function qconj4(q) { return [q[0], -q[1], -q[2], -q[3]]; }
@@ -2138,6 +2195,28 @@ function analyzeFilm(sm) {
     const p = sm[i];
     return { name: auto ? names[k] : (k + 1) + '/8', i: i, t: p.t - sm[0].t, q: p.q, open: p.open, loft: p.loft, lie: p.lie };
   });
+  // 임팩트 보간: 20Hz에서는 임팩트 앞뒤로 페이스가 한 샘플에 수 도씩 닫혀서(가짜 스윙 기준 최대 약 6°),
+  // 샘플 하나를 고르면 판정 기준(±2°)보다 크게 틀린다. 이웃 샘플 사이를 slerp로 훑어
+  // 어드레스 자세에 가장 가까워지는 순간을 찾고, 그때의 값을 선형 보간한다
+  if (auto) {
+    let best = null;
+    [[iImp - 1, iImp], [iImp, iImp + 1]].forEach(function(pr) {
+      if (pr[0] < 0 || pr[1] >= n) return;
+      const a = sm[pr[0]], b = sm[pr[1]];
+      for (let u = 0; u <= 1.0001; u += 0.02) {
+        const qq = qslerp4(a.q, b.q, u);
+        const d = qangleDeg(sm[0].q, qq);
+        if (!best || d < best.d) best = { d: d, a: a, b: b, u: u, q: qq };
+      }
+    });
+    if (best) {
+      const L = function(x, y) { return x + (y - x) * best.u; };
+      const c = cuts[5];
+      c.q = best.q; c.t = L(best.a.t, best.b.t) - sm[0].t;
+      c.open = L(best.a.open, best.b.open); c.loft = L(best.a.loft, best.b.loft); c.lie = L(best.a.lie, best.b.lie);
+      c.interp = true;
+    }
+  }
   return { cuts: cuts, auto: auto, dur: dur, n: n, peak: peak, samples: sm, impactIdx: auto ? 5 : -1 };
 }
 
@@ -2184,8 +2263,13 @@ function drawPoseThumb(cv, q, view) {
     const o = presetOrbit(view, gl3.faceSign);
     o.r *= 0.85;
     placeCamera(o);
+    const saveRootVis = gl3.root.visible, saveGhostVis = gl3.ghost ? gl3.ghost.visible : false;
+    gl3.root.visible = true;
+    if (gl3.ghost) gl3.ghost.visible = false;
     r.render(gl3.scene, gl3.camera);
     ctx.drawImage(r.domElement, 0, 0, cv.width, cv.height);   // 같은 작업 안에서 복사해야 지워지기 전에 읽힌다
+    gl3.root.visible = saveRootVis;
+    if (gl3.ghost) gl3.ghost.visible = saveGhostVis;
     r.setSize(saveSize.x, saveSize.y, false);
     gl3.camera.aspect = saveSize.x / Math.max(saveSize.y, 1); gl3.camera.updateProjectionMatrix();
     gl3Orbit = saveOrbit;
@@ -2223,7 +2307,7 @@ function renderFilm() {
     const cvs = strip.querySelectorAll('canvas');
     f.cuts.forEach(function(c, k) { drawPoseThumb(cvs[k], c.q, view3d); });
   }
-  $('filmLiveBtn').hidden = filmSel < 0 && !filmPlay;
+  $('filmLiveBtn').hidden = filmSel < 0 && !filmPlay && !filmGhost;
 }
 
 // three.js를 못 쓸 때(WebGL 없음·불러오기 실패)의 단순 2D 그림. 필름 썸네일에도 쓴다
@@ -2587,7 +2671,8 @@ $('filmPlayBtn').addEventListener('click', function() {
   filmPlay = { start: performance.now() };
   renderFilm();
 });
-$('filmLiveBtn').addEventListener('click', function() { filmSel = -1; filmPlay = null; renderFilm(); });
+$('filmLiveBtn').addEventListener('click', function() { filmSel = -1; filmPlay = null; filmGhost = false; renderFilm(); });
+$('filmGhostBtn').addEventListener('click', function() { filmGhost = !filmGhost; filmSel = -1; filmPlay = null; renderFilm(); });
 document.querySelectorAll('[data-view]').forEach(function(b) {
   b.addEventListener('click', function() {
     if (b.dataset.view === 'helpers') { gl3Helpers = !gl3Helpers; return; }
