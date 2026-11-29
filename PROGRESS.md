@@ -3,6 +3,17 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 00:17 — [범위 밖, 레오 승인] 그날 일지 J3 반영: 하루 것만 + 홈 카드로 이동
+- 레오: J3로.
+- 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/HomeView.swift`, `App/FaceClubApp.swift`, `FaceClubUITests/TapFlowTests.swift`):
+  - 일지 순서: 하루 숫자 → "이날 한 것" 한 줄 요약 → 임팩트 흐름(점 → 3D) → 다음에 해 볼 것 → 완료.
+  - 요약 줄을 누르면 홈으로 돌아가 그 카드(실험 또는 그날 자유 연습)를 펼치고 그 자리로 스크롤 (`AppModel.homeFocus`). 판단 필터는 "모두"로.
+  - 지움: 칩 격자, "모든 스윙" 접힘 목록, J2·J4 코드, 안 쓰게 된 `SwingChip`, `debug.journal`.
+  - UI 테스트 추가: 일지 요약 줄 → 홈에서 카드 펼침 + 아래 버튼 "다시 연습하기".
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 7개 통과. 부분 화면 `docs/ios_app/parts/journal.png`.
+- 남은 문제: 기간 필터가 "2주"인데 더 오래된 날 일지에서 누르면 그 카드가 목록에 없어 안 펼쳐짐 (일지는 보통 홈 카드에서 들어가므로 드묾).
+- 커밋: `d499b60` Reduce the day journal to the day's own summary. 이 기록은 아래 커밋.
+
 ## 2026-11-30 00:12 — [범위 밖, 레오 요청] 그날 일지 시안 J1~J4 그림
 - 레오: 선택지를 그려서 보여줘.
 - 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/HomeView.swift`): 개발 설정 `debug.journal`로 비교 (결정 후 지움). 기본값 J1 = 지금.
