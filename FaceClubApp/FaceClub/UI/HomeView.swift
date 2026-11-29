@@ -124,7 +124,7 @@ struct HomeView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if UserDefaults.standard.bool(forKey: "debug.open") {
                     UserDefaults.standard.removeObject(forKey: "debug.open")
-                    openItem = m.store.data.exps.first { $0.id == "e_demo1" }?.id ?? m.store.data.exps.last?.id
+                    openItem = m.store.data.exps.max { $0.start < $1.start }?.id   // 맨 위(가장 최근) 실험
                 }
             }
             #endif
