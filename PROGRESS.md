@@ -3,6 +3,18 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-29 23:06 — [범위 밖, 레오 승인] 펼친 실험 그래프: 제목 변경, "눌러서 3D"를 그래프 안으로
+- 레오: 임팩트 그래프 제목 변경 필요. "눌러서 3D"는 그래프 안 오른쪽 위로.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift` `SwingFlow`, `FaceClubUITests/TapFlowTests.swift`):
+  - 제목 "임팩트" → **"스윙별 페이스 각도"** (Claude가 정함: 점 하나 = 스윙 하나의 임팩트 페이스 각이라는 뜻이 바로 읽히게).
+  - "눌러서 3D"를 그래프 안 오른쪽 위에 반투명 알약으로 (눌러도 점 선택을 막지 않음).
+  - UI 테스트는 제목 글자 대신 접근성 이름 `swingFlowTitle`로 그래프를 찾게 바꿈 (제목을 또 바꿔도 테스트 유지).
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 4개 통과. 화면 `docs/ios_app/graph_title.png`.
+- 레오에게 필요한 것:
+  - 제목 확인 (대안: "스윙마다 페이스", "임팩트 페이스 각도").
+  - 스윙 리스트 머리 "스윙 8 … 눌러서 3D"도 같은 방식으로 정리할지.
+- 커밋: `3c7c75e` Rename the swing graph and move its 3D hint inside the chart. 이 기록은 아래 커밋.
+
 ## 2026-11-29 23:01 — [범위 밖, 레오 승인] 펼친 실험: 메모를 맨 위로, 숫자 칸 S3
 - 레오: S3 좋음. 메모를 평균·스퀘어·예측 적중 칸보다 위로.
 - 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`):
