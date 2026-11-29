@@ -222,7 +222,12 @@ function fakeBT(withHead) {
   clickText('pv-hit', '닫힘'); await sleep(30);
   check('[연습] 5번마다: 결과 숨김 🙈', pvTxt('pv-hit').includes('이번엔 숨김'));
   check('[연습] 숨긴 스윙은 확인 전까지 가림', w.eval('pvMasked(pvData.swings[pvData.swings.length-1])') === true);
+  check('[연습] 숨김: 이유 한 줄', pvTxt('pv-hit').includes('5번마다'));
+  clickText('pv-hit', '닫힘'); // (없는 버튼이면 무시)
+  d.querySelector('#pv-hit .pv-more').click(); await sleep(30);
+  check('[연습] 이번 기록 펼치기: 2줄, 숨긴 값은 🙈', d.querySelectorAll('#pv-hit .pv-line').length === 2 && pvTxt('pv-hit').includes('🙈'));
   clickText('pv-hit', '끝내고 확인'); await sleep(30);
+  check('[연습] 확인: 흩어짐·예측 한 줄', d.getElementById('pv-confirm').textContent.includes('흩어짐'));
   check('[연습] 확인 화면: 그래프 + 평균 한 줄 + 판단 3개', vis(d, 'pv-confirm') && !!d.getElementById('pvCmp') && pvTxt('pv-confirm').includes('평균') && d.querySelectorAll('#pvVerdict button').length === 3);
   clickText('pv-confirm', '좋았음'); d.getElementById('pvExpMemo').value = '손목보다 몸이 먼저';
   clickText('pv-confirm', '저장'); await sleep(30);
@@ -241,7 +246,7 @@ function fakeBT(withHead) {
   d.querySelector('#pv-exp .pv-past').click(); await sleep(30);
   check('[연습] 제안 누르면 문장 채움', d.getElementById('pvExpText').value === '템포를 빠르게 해도 되는지');
   w.setMode('settings'); await sleep(30);
-  check('[연습] 설정: 빈도 4개 + 예전 기능', d.querySelectorAll('#pv-settings .pv-seg button').length === 4 && pvTxt('pv-settings').includes('연습 (8구간)'));
+  check('[연습] 설정: 빈도 4개 + 예전 기능', d.querySelectorAll('#pv-settings .pv-seg')[0].querySelectorAll('button').length === 4 && d.querySelectorAll('#pv-settings .pv-seg')[1].querySelectorAll('button').length === 2 && pvTxt('pv-settings').includes('연습 (8구간)'));
   clickText('pv-settings', '모니터'); await sleep(30);
   check('[연습] 예전 기능 → 탭 줄 + ⌂ 홈', vis(d, 'panel-monitor') && vis(d, 'legacyTabs') && pvTxt('legacyTabs').includes('홈'));
   check('[연습] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 400));
@@ -255,6 +260,34 @@ function fakeBT(withHead) {
   check('[연습 시연] 실험 가지 들여쓰기', d.querySelectorAll('#pv-home .pv-node').length === 7 && pvTxt('pv-home').includes('↳'));
   w.pvOpenDay(w.pvDay(Date.now())); await sleep(30);
   check('[연습 시연] 오늘 일지: 점 흐름 + 실험 줄', !!d.getElementById('pvDay') && d.querySelectorAll('#pv-journal .pv-exps .r').length >= 1);
+  check('[연습 시연] 일지: 스윙 목록은 접혀 있음', d.querySelectorAll('#pv-journal .pv-line').length === 0);
+  d.querySelector('#pv-journal .pv-more').click(); await sleep(30);
+  const nLines = d.querySelectorAll('#pv-journal .pv-line').length;
+  check('[연습 시연] 스윙 N개 › 펼치기', nLines > 5, nLines);
+  d.querySelector('#pv-journal .pv-line').click(); await sleep(30);
+  const baseBtn = Array.from(d.querySelectorAll('#pv-journal button')).find(b => b.textContent.includes('기준'));
+  baseBtn.click(); await sleep(30);
+  const baseId = w.eval('pvData.set.base');
+  check('[연습 시연] 📌 기준 지정', !!baseId && w.eval('pvData.swings[pvData.swings.length-1].id') === baseId);
+  d.querySelectorAll('#pv-journal .pv-line input')[1].click(); d.querySelectorAll('#pv-journal .pv-line input')[2].click(); await sleep(30);
+  check('[연습 시연] 곡선 겹치기', !!d.getElementById('pvOverlay'));
+  // 새 실험: 지난 실험 이어 쓰기 → 치는 중: 확신도(설정), 📌 기준 대비
+  const film = open => 'pvOnFilm((function(){ const n=36, sm=[]; for(let i=0;i<n;i++) sm.push({open: simPoseOff(1.55*i/(n-1), ' + (open - 3) + ').open});' +
+    ' const cuts=[0,1,2,3,4,5,6,7].map(()=>({open:0,loft:0,lie:0,i:0,t:0})); cuts[5]={open:' + open + ',loft:0,lie:0,i:25,t:1100}; return {auto:true,impactIdx:5,cuts:cuts,samples:sm,peak:1300,dur:1550}; })())';
+  w.pvNewExp(''); await sleep(30);
+  d.querySelector('#pv-exp .pv-more').click(); await sleep(30);
+  const pasts = d.querySelectorAll('#pv-exp .pv-past');
+  pasts[pasts.length - 1].click(); await sleep(30);
+  check('[연습 시연] 지난 실험 이어 쓰기 → 부모 연결', !!w.eval('pvExpDraft.parent') && txt(d, 'pvExpParent').includes('이어 쓰는 실험'));
+  w.pvCreateExp(); await sleep(30);
+  check('[연습 시연] 이어 쓴 실험 저장', !!w.eval('pvActiveExp().parent'));
+  w.eval("pvData.set.fb = 'every'; pvData.set.conf = true"); w.eval(film(1.5)); await sleep(30);
+  clickText('pv-hit', '스퀘어'); await sleep(30);
+  check('[연습 시연] 설정에서 켜면 확신도 묻기', d.querySelectorAll('#pv-hit .pv-conf button').length === 2);
+  clickText('pv-hit', '애매'); await sleep(30);
+  const sl = w.eval('pvData.swings[pvData.swings.length-1]');
+  check('[연습 시연] 확신도 저장 + 공개', sl.conf === 'unsure' && sl.pred === 's' && !!d.querySelector('#pv-hit .pv-huge'));
+  check('[연습 시연] 📌 기준 대비 한 줄 + 곡선', pvTxt('pv-hit').includes('기준 대비') && !!d.getElementById('pvBaseCv'));
   check('[연습 시연] 오류 없음', errors.length === 0, errors.join(' | ').slice(0, 400));
   w.close();
 
