@@ -340,12 +340,12 @@ struct ExpNode: View {
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     var onResume: () -> Void = {}
 
-    /// 펼친 내용을 상자 전체 폭으로 (false면 날짜 블록 오른쪽 열 안에) — 비교용, 결정 후 하나로
-    private var wide: Bool {
+    /// 숫자 칸 시안 (s1~s4) — 비교용, 결정 후 하나로
+    private var statsKind: String {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.expand") != "column"
+        UserDefaults.standard.string(forKey: "debug.stats") ?? "s1"
         #else
-        true
+        "s1"
         #endif
     }
 
@@ -354,12 +354,9 @@ struct ExpNode: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: DateBlock.gap) {
                 if let day { DateBlock(day: day) } else { Color.clear.frame(width: DateBlock.size, height: 1) }
-                VStack(alignment: .leading, spacing: 14) {
-                    Button(action: tap) { header(n) }.buttonStyle(.plain)
-                    if open && !wide { detail(n) }
-                }
+                Button(action: tap) { header(n) }.buttonStyle(.plain)
             }
-            if open && wide { detail(n) }
+            if open { detail(n) }   // 펼친 내용은 상자 전체 폭 (레오 11/29 X1)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
@@ -386,13 +383,39 @@ struct ExpNode: View {
 
     @ViewBuilder private func detail(_ n: [PSwing]) -> some View {
         let mean = n.imps.mean
+        let imps = n.imps
+        let meanV = BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
+        let acc = n.contains { $0.pred != nil } ? Fmt.pct(n.predAccuracy) : "—"
+        let sq = imps.filter { abs($0) <= 2 }.count
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 0) {
-                BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
-                BigStat(label: "예측 적중", value: Fmt.pct(n.predAccuracy))
-                BigStat(label: "스윙", value: "\(n.count)")
+            switch statsKind {
+            case "s2":
+                HStack(spacing: 0) {
+                    meanV
+                    BigStat(label: "흩어짐", value: imps.count > 1 ? "±" + String(format: "%.1f°", imps.sd) : "—")
+                    BigStat(label: "예측 적중", value: acc)
+                }
+            case "s3":
+                HStack(spacing: 0) {
+                    meanV
+                    BigStat(label: "스퀘어", value: imps.isEmpty ? "—" : "\(sq)/\(imps.count)", color: C.green)
+                    BigStat(label: "예측 적중", value: acc)
+                }
+            case "s4": EmptyView()
+            default:
+                HStack(spacing: 0) {
+                    meanV
+                    BigStat(label: "예측 적중", value: acc)
+                    BigStat(label: "스윙", value: "\(n.count)")
+                }
             }
             ExpMemoField(exp: exp)
+            if statsKind == "s4" {
+                (Text("평균 ") + Text(mean.isFinite ? Fmt.deg(mean) : "—").foregroundColor(mean.isFinite ? FaceClass(mean).color : .white).fontWeight(.semibold)
+                 + Text("   흩어짐 ") + Text(imps.count > 1 ? "±" + String(format: "%.1f°", imps.sd) : "—").foregroundColor(.white).fontWeight(.semibold)
+                 + Text("   적중 ") + Text(acc).foregroundColor(.white).fontWeight(.semibold))
+                    .font(.footnote.monospacedDigit()).foregroundStyle(C.gray)
+            }
             SwingFlow(list: n, onSwing: onSwing)
             SwingRows(list: n, onSwing: onSwing)
             resumeButton
