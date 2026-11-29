@@ -3,6 +3,16 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 01:28 — [범위 밖, 레오 승인] 스윙 3D 한 화면 배치 반영
+- 레오: 좋음, 업데이트.
+- 한 일 (`FaceClubApp/FaceClub/UI/SwingViewer.swift`, `UI/Swing3DView.swift`):
+  - 시안 배치를 기본으로: 머리 📌 → 3D(잔상/헤드 고정 · 보기 메뉴 · 색 설명이 안에) → 구간·재생 → 8컷 또는 곡선 → 메모.
+  - 예전 배치와 `debug.sheet3d` 지움.
+  - 같은 패널을 쓰는 3D 화면(홈 오른쪽 위 큐브 → 잔상)도 같은 모양 (같은 틀은 같은 모양).
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 24개 + UI 9개 통과 (스윙 메모 테스트 포함).
+- 남은 문제: 3D 화면(큐브)에서는 위에 [실시간 | 잔상], 3D 안에 [잔상 | 헤드 고정]이 있어 "잔상"이 두 번 보임.
+- 커밋: `6e14567` Make the one-screen swing 3D layout the default. 이 기록은 아래 커밋.
+
 ## 2026-11-30 01:20 — [범위 밖, 레오 요청] 스윙 3D 화면 한 화면 시안 (지금과 나란히)
 - 레오: 제안대로 나란히 그려서 보여줘.
 - 한 일 (`FaceClubApp/FaceClub/UI/SwingViewer.swift`, `UI/Swing3DView.swift` `GhostPanel`): 개발 설정 `debug.sheet3d = compact`로 비교 (결정 후 하나로).
