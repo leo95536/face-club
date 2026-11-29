@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>실험 만들기 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .title { font-size: 1.05em; font-weight: 800; margin-bottom: 8px; }
+  .label { font-size: 0.75em; color: #8a94a8; margin: 8px 0 5px; }
+  .input { background: #16213e; border: 1px solid #2c3a63; border-radius: 10px; padding: 11px 12px; font-size: 0.95em; line-height: 1.4; min-height: 44px; }
+  .input.ph { color: #5d6884; }
+  .input.typed { color: #fff; border-color: #0066ff; }
+  .caret { display: inline-block; width: 2px; height: 1em; background: #4dabf7; vertical-align: -2px; margin-left: 1px; }
+  .hint { font-size: 0.72em; color: #6e7a96; margin-top: 6px; line-height: 1.45; }
+  .btn { background: #0066ff; color: #fff; border: none; border-radius: 10px; padding: 11px; width: 100%; font-weight: 700; font-size: 0.95em; margin-top: 12px; }
+  .btn.ghost { background: #22305a; color: #ccd3e0; }
+  .qrow { display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .qrow .q { font-size: 0.85em; font-weight: 700; color: #ccd3e0; }
+  .qrow .input { min-height: 38px; padding: 8px 10px; font-size: 0.9em; }
+  .preview { margin-top: 10px; background: #16213e; border-radius: 10px; padding: 10px 12px; font-size: 0.95em; line-height: 1.5; }
+  .preview .w { color: #4dabf7; font-weight: 700; }
+  .past { background: #16213e; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+  .past .s { font-size: 0.9em; line-height: 1.4; }
+  .past .m { font-size: 0.72em; color: #889; margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+  .past .act { margin-left: auto; color: #4dabf7; font-weight: 700; }
+  .ask { background: #16213e; border-left: 3px solid #fcc419; border-radius: 8px; padding: 10px 12px; font-size: 0.9em; line-height: 1.55; margin-bottom: 8px; }
+  .ask b { color: #fcc419; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .card { background: #16213e; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+  .card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .badge { font-size: 0.68em; font-weight: 800; padding: 3px 8px; border-radius: 10px; }
+  .badge.run { background: rgba(77,171,247,0.18); color: #4dabf7; }
+  .badge.done { background: rgba(81,207,102,0.18); color: #51cf66; }
+  .badge.no { background: rgba(255,107,107,0.18); color: #ff6b6b; }
+  .badge.unk { background: rgba(252,196,25,0.18); color: #fcc419; }
+  .card .when { font-size: 0.72em; color: #778; margin-left: auto; }
+  .card .sent { font-size: 0.98em; font-weight: 700; line-height: 1.4; }
+  .card .stats { display: flex; gap: 14px; margin-top: 8px; font-size: 0.8em; color: #aab; }
+  .card .stats b { font-size: 1.05em; }
+  .verdict { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .verdict span { text-align: center; padding: 9px 0; border-radius: 10px; background: #22305a; font-size: 0.85em; font-weight: 700; color: #ccd3e0; }
+  .verdict span.on { background: #2b8a3e; color: #fff; }
+  .memo { margin-top: 8px; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .ba div { background: #0f1629; border-radius: 10px; padding: 8px; text-align: center; }
+  .ba .t { font-size: 0.72em; color: #889; }
+  .ba .v { font-size: 1.25em; font-weight: 800; }
+  .ba .s { font-size: 0.7em; color: #889; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>실험 만들기 — 컨셉 4개 + 실험 카드 일생 (테스트용, 앱 아님)</h1>
+  <div class="note">레오 피드백 반영: 방법 칩을 주지 않음 (우리가 답을 주는 셈이므로). 실험 문장은 사용자가 직접 쓰고, 우리는 제안만. 컨셉의 차이 = 우리가 어디까지 제안하는가.</div>
+
+  <section id="E1">
+    <h2>1. 빈 문장 + 회색 예시</h2>
+    <p>입력칸에 연한 예시만. 누르면 사라짐. 제안이 가장 적음. 예시는 "방법"이 아니라 "문장 모양"만 보여주도록 일부러 평범하게.</p>
+    <div class="scene">
+      <div class="scene-tag">새 실험</div>
+      <div class="title">이번에 무엇을 바꿔 볼까요?</div>
+      <div class="input ph">예: 백스윙 톱에서 ○○을 ○○하게 해 본다</div>
+      <div class="hint">내 말로 자유롭게. 나중에 이 문장으로 결과를 묶어서 보여드려요.</div>
+      <div class="label">입력 중</div>
+      <div class="input typed">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다<span class="caret"></span></div>
+      <button class="btn">이 실험으로 연습 시작</button>
+    </div>
+  </section>
+
+  <section id="E2">
+    <h2>2. 질문 틀만 주기</h2>
+    <p>"무엇을 / 언제 / 얼마나" 세 칸에 각자 씀. 내용은 안 주고 생각하는 틀만. 같은 칸끼리 비교 가능(예: "언제"만 바꾼 실험들).</p>
+    <div class="scene">
+      <div class="scene-tag">새 실험</div>
+      <div class="title">실험을 세 칸으로 나눠 써 보세요</div>
+      <div class="qrow"><span class="q">무엇을</span><div class="input typed">왼손 등</div></div>
+      <div class="qrow"><span class="q">언제</span><div class="input typed">다운스윙 중간부터</div></div>
+      <div class="qrow"><span class="q">얼마나</span><div class="input ph">예: 조금 / 평소보다 늦게<span class="caret"></span></div></div>
+      <div class="preview"><span class="w">다운스윙 중간부터</span> <span class="w">왼손 등</span>을 … (얼마나?)</div>
+      <button class="btn">이 실험으로 연습 시작</button>
+    </div>
+  </section>
+
+  <section id="E3">
+    <h2>3. 내 지난 실험에서 이어 쓰기</h2>
+    <p>제안은 내가 예전에 쓴 실험에서만. 결과 요약을 같이 보여주고, 눌러서 고쳐 쓰면 새 실험이 됨.</p>
+    <div class="scene">
+      <div class="scene-tag">새 실험</div>
+      <div class="title">이번에 무엇을 바꿔 볼까요?</div>
+      <div class="input ph">직접 쓰기…</div>
+      <div class="label">내 지난 실험에서 이어 쓰기</div>
+      <div class="past"><div class="s">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</div>
+        <div class="m">11/29 · 12번 · 평균 <b class="sq">−0.8°</b> · ±1.2 · 내 판단: 좋았음 <span class="act">고쳐 쓰기 ›</span></div></div>
+      <div class="past"><div class="s">그립을 평소보다 약하게 잡는다</div>
+        <div class="m">11/28 · 8번 · 평균 <b class="open">+2.9°</b> · ±2.4 · 내 판단: 아님 <span class="act">고쳐 쓰기 ›</span></div></div>
+    </div>
+  </section>
+
+  <section id="E4">
+    <h2>4. 내 데이터로 질문하기</h2>
+    <p>방법은 말하지 않고, 내 기록에서 보이는 사실 하나만 짚고 질문. 질문은 "무엇을 바꿔 볼까요?"로 끝남. 답은 사용자가 씀.</p>
+    <div class="scene">
+      <div class="scene-tag">새 실험</div>
+      <div class="ask">최근 스윙 10번의 임팩트가 평균 <b class="open">+2.4°</b>(열림)이고, 다운스윙 중간까지는 <b>+18°</b> 정도 열려 있다가 임팩트 직전에 빠르게 닫히고 있어요.<br>무엇을 바꿔 볼까요?</div>
+      <canvas id="c4"></canvas>
+      <div class="input ph" style="margin-top:8px">직접 쓰기…</div>
+    </div>
+  </section>
+
+  <section id="L">
+    <h2>공통 — 실험 카드의 일생 (히스토리 안)</h2>
+    <p>만들기 → 연습 중(스윙이 쌓임) → 확인(전후 비교 + 내 판단 + 메모). 판단은 숫자가 아니라 본인이 내림.</p>
+    <div class="scene">
+      <div class="scene-tag">연습 중</div>
+      <div class="card">
+        <div class="head"><span class="badge run">연습 중</span><span class="when">오늘 14:02 · 7번째 스윙</span></div>
+        <div class="sent">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</div>
+        <canvas id="cRun" style="margin-top:8px"></canvas>
+        <button class="btn ghost">연습 끝내고 확인하기</button>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">확인</div>
+      <div class="card">
+        <div class="sent">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</div>
+        <div class="label">실험 전 (직전 10번) vs 실험 중 (12번)</div>
+        <div class="ba">
+          <div><div class="t">실험 전</div><div class="v open">+2.4°</div><div class="s">흩어짐 ±2.6</div></div>
+          <div><div class="t">실험 중</div><div class="v sq">−0.8°</div><div class="s">흩어짐 ±1.2</div></div>
+        </div>
+        <div class="label">내 판단</div>
+        <div class="verdict"><span class="on">좋았음</span><span>모르겠음</span><span>아님</span></div>
+        <div class="label">메모 (느낀 점)</div>
+        <div class="input typed memo" style="font-size:0.88em">왼손 등을 덜 돌리니 손이 먼저 나가는 느낌. 몇 번은 오히려 닫힘<span class="caret"></span></div>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="scene-tag">히스토리 목록</div>
+      <div class="card"><div class="head"><span class="badge done">좋았음</span><span class="when">오늘 · 12번</span></div>
+        <div class="sent">임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다</div>
+        <div class="stats"><span>평균 <b class="sq">−0.8°</b></span><span>흩어짐 <b>±1.2</b></span><span>전 대비 <b class="sq">−3.2°</b></span></div></div>
+      <div class="card"><div class="head"><span class="badge unk">모르겠음</span><span class="when">어제 · 10번</span></div>
+        <div class="sent">백스윙을 천천히, 톱에서 한 박자 쉬고 내려온다</div>
+        <div class="stats"><span>평균 <b class="open">+2.1°</b></span><span>흩어짐 <b>±1.9</b></span><span>전 대비 <b>−0.3°</b></span></div></div>
+      <div class="card"><div class="head"><span class="badge no">아님</span><span class="when">11/28 · 8번</span></div>
+        <div class="sent">그립을 평소보다 약하게 잡는다</div>
+        <div class="stats"><span>평균 <b class="open">+2.9°</b></span><span>흩어짐 <b>±2.4</b></span><span>전 대비 <b class="open">+0.5°</b></span></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+function setup(id, h) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  cv.style.height = h + 'px'; cv.width = W * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, h); return { g, W, H: h };
+}
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+// 4: 최근 10번 평균 open 곡선 (근거 그림)
+(function () {
+  const { g, W, H } = setup('c4', 120);
+  const L = 24, R = W - 8, T = 10, B = H - 18;
+  const Y = v => T + (B - T) * (35 - v) / 85;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.strokeStyle = '#24305a'; g.font = '9px -apple-system'; g.fillStyle = '#667';
+  [-45, 0, 30].forEach(v => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.fillText((v > 0 ? '+' : '') + v, 2, Y(v) + 3); });
+  g.strokeStyle = '#e9ecef'; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60; let o;
+    if (t < 0.5) o = 30 * (0.5 - 0.5 * Math.cos(Math.PI * t / 0.5));
+    else if (t < 0.68) { const u = (t - 0.5) / 0.18; o = 30 - 12 * u; }
+    else if (t < 0.75) { const u = (t - 0.68) / 0.07; o = 18 - 15.6 * u; }
+    else { const u = (t - 0.75) / 0.25; o = 2.4 - 47 * u; }
+    const x = L + (R - L) * t; i ? g.lineTo(x, Y(o)) : g.moveTo(x, Y(o));
+  }
+  g.stroke();
+  g.fillStyle = '#fcc419'; g.beginPath(); g.arc(L + (R - L) * 0.75, Y(2.4), 4, 0, Math.PI * 2); g.fill();
+  g.font = 'bold 10px -apple-system'; g.fillText('임팩트 +2.4°', L + (R - L) * 0.75 + 6, Y(2.4) - 4);
+  g.fillStyle = '#889'; g.font = '9px -apple-system'; g.fillText('최근 10번 평균 open (시간 →)', L, H - 4);
+})();
+// 연습 중: 실험 전(회색) vs 실험 중 스윙 점
+(function () {
+  const before = [3.1, 1.2, 4.5, 2.0, 0.4, 3.9, 2.6, -0.3, 4.2, 2.8], during = [0.8, -1.5, -0.2, -2.6, 0.3, -1.1, -0.9];
+  const { g, W, H } = setup('cRun', 100);
+  const L = 26, R = W - 8, T = 8, B = H - 16;
+  const Y = v => T + (B - T) * (6 - v) / 11;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = '#667'; g.font = '9px -apple-system'; [-4, 0, 4].forEach(v => g.fillText((v > 0 ? '+' : '') + v, 4, Y(v) + 3));
+  const n = before.length + 12;
+  before.forEach((v, i) => { g.fillStyle = 'rgba(170,180,200,0.45)'; g.beginPath(); g.arc(L + (R - L) * (i + 0.5) / n, Y(v), 3.2, 0, Math.PI * 2); g.fill(); });
+  g.strokeStyle = '#4dabf7'; g.setLineDash([3, 3]); g.beginPath(); const xs = L + (R - L) * before.length / n; g.moveTo(xs, T); g.lineTo(xs, B); g.stroke(); g.setLineDash([]);
+  during.forEach((v, i) => { g.fillStyle = col(v); g.beginPath(); g.arc(L + (R - L) * (before.length + i + 0.5) / n, Y(v), 3.6, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = '#889'; g.fillText('실험 전 10번', L + 2, H - 3); g.fillText('실험 중 →', xs + 4, H - 3);
+})();
+</script>
+</body>
+</html>
