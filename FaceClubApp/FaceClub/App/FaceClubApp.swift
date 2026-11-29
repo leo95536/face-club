@@ -73,7 +73,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, journal(String), settings, calibration, view3d, reference, practice8
+    case newExp, hit, confirm, journal(String), settings, calibration, view3d, reference, practice8, concepts(String)
 }
 
 struct RootView: View {
@@ -96,6 +96,12 @@ struct RootView: View {
                         case .view3d: Swing3DView()
                         case .reference: ReferenceView()
                         case .practice8: Practice8View()
+                        case .concepts(let c):
+                            #if DEBUG
+                            CardConceptsView(only: c)
+                            #else
+                            EmptyView()
+                            #endif
                         }
                     }
                     .screenBackground()
