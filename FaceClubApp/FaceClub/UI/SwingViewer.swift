@@ -15,39 +15,37 @@ struct SwingViewer: View {
         let masked = store.masked(s)
         VStack(spacing: 8) {
             HStack(spacing: 10) {
-                Button { index = i - 1 } label: { Image(systemName: "chevron.left").font(.title3.bold()).frame(width: 44, height: 44) }
-                    .buttonStyle(.bordered).disabled(i == 0)
+                Button { index = i - 1 } label: { Image(systemName: "chevron.left").roundIcon() }.disabled(i == 0).opacity(i == 0 ? 0.3 : 1)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text("스윙 #\(i + 1) / \(list.count) · \(Fmt.hm(s.t))").font(.caption).foregroundStyle(C.gray)
+                    Text("\(i + 1) / \(list.count) · \(Fmt.hm(s.t))").font(.caption).foregroundStyle(C.gray).monospacedDigit()
                     if masked {
-                        Text("🙈 숨긴 결과").font(.headline).foregroundStyle(C.gray)
+                        Label("숨긴 결과", systemImage: "eye.slash").font(.headline).foregroundStyle(C.gray)
                     } else {
                         HStack(spacing: 6) {
-                            Text(Fmt.deg(s.imp)).font(.title3.weight(.black)).foregroundStyle(k.color).fixedSize()
+                            Text(Fmt.deg(s.imp)).font(.num(22, .bold)).foregroundStyle(k.color).fixedSize()
                             Text(k.name).font(.headline).foregroundStyle(k.color).fixedSize()
                             if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
-                                Text(p == k ? "예측 ✓" : "예측 \(p.name)").font(.caption.bold()).foregroundStyle(p == k ? C.green : C.gray).fixedSize()
+                                Image(systemName: p == k ? "checkmark.circle.fill" : "xmark.circle").font(.caption).foregroundStyle(p == k ? C.green : C.gray)
                             }
-                            if s.star { Text("★").foregroundStyle(C.gold).fixedSize() }
+                            if s.star { Image(systemName: "star.fill").font(.caption).foregroundStyle(C.gold) }
                         }
                     }
                 }
                 Spacer()
-                Button { index = i + 1 } label: { Image(systemName: "chevron.right").font(.title3.bold()).frame(width: 44, height: 44) }
-                    .buttonStyle(.bordered).disabled(i >= list.count - 1)
+                Button { index = i + 1 } label: { Image(systemName: "chevron.right").roundIcon() }.disabled(i >= list.count - 1).opacity(i >= list.count - 1 ? 0.3 : 1)
             }
             if masked {
-                Text("이 스윙은 결과를 숨겼어요. 실험을 확인하면 볼 수 있어요.").font(.subheadline).foregroundStyle(C.gray)
+                Text("실험을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
             } else if let f = store.film(of: s) {
                 GhostPanel(film: f, id: s.id, height: height)
             } else {
-                Text("이 스윙은 3D 기록이 없어요 (웹에서 가져왔거나 예전 기록)").font(.subheadline).foregroundStyle(C.gray)
+                Text("3D 기록이 없는 스윙이에요").font(.subheadline).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
             }
             if !s.memo.isEmpty {
-                Text("“\(s.memo)”").font(.footnote).foregroundStyle(Color(hex: 0xAAAABB)).frame(maxWidth: .infinity, alignment: .leading)
+                Text(s.memo).font(.footnote).foregroundStyle(C.text2).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

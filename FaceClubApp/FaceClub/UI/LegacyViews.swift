@@ -3,7 +3,7 @@ import SwiftUI
 /// 편차 색: 1° 이내 초록, 3° 이내 노랑, 그 이상 빨강 (웹과 같음)
 private func devStyle(_ d: Double) -> (Color, String) {
     let a = abs(d)
-    return a <= 1 ? (C.green, "✓") : a <= 3 ? (C.gold, "⚠") : (C.red, "✗")
+    return a <= 1 ? (C.green, "") : a <= 3 ? (C.gold, "") : (C.red, "")
 }
 
 struct ReferenceView: View {
@@ -31,7 +31,7 @@ struct ReferenceView: View {
                         if L.refPhase == .holding { ProgressView(timerInterval: Date()...Date().addingTimeInterval(LegacyModel.holdSec), countsDown: false) { EmptyView() }.tint(C.gold) }
                     } else {
                         Text(L.refPhase == .done ? "설정 완료" : "8구간 목표 각도").font(.title2.bold())
-                        Text(L.refPhase == .done ? "✓ 레퍼런스 저장 완료" : "각 포지션에서 1초 정지하면 자동으로 캡처됩니다").font(.subheadline).foregroundStyle(L.refPhase == .done ? C.green : C.gray)
+                        Text(L.refPhase == .done ? "저장했어요" : "자세마다 1초 멈추면 저장돼요").font(.subheadline).foregroundStyle(L.refPhase == .done ? C.green : C.gray)
                     }
                     Text("현재 Z: " + (link.connected ? Fmt.deg(link.currentZ) : "--°")).font(.title3.monospacedDigit())
                     if L.refActive {
@@ -76,7 +76,7 @@ struct ReferenceView: View {
         case .waitMove: return "다음 위치로 이동하세요"
         case .waitStill: return "위치를 잡고 정지하세요"
         case .holding: return "정지 유지 중…"
-        case .captured: return "✓ 저장됨  " + Fmt.deg(L.reference[L.refStep] ?? 0)
+        case .captured: return "저장 " + Fmt.deg(L.reference[L.refStep] ?? 0)
         default: return ""
         }
     }

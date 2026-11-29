@@ -134,12 +134,12 @@ final class PracticeStore {
 
     var fbLabel: String {
         switch data.set.fb {
-        case "every": return "매번"
-        case "five": return "5번마다 한꺼번에"
-        case "out": return "범위(±\(Fmt.int(data.set.range))°) 밖일 때만"
+        case "every": return "매번 공개"
+        case "five": return "5번마다 모아서 공개"
+        case "out": return "±\(Fmt.int(data.set.range))° 밖일 때만 공개"
         default:
             let a = autoLevel()
-            return "자동 · " + (a.lv == 1 ? "매번" : "\(a.lv)번에 한 번") + (a.n >= 10 ? " (최근 예측 \(Fmt.pct(a.acc)) 맞음)" : " (예측이 \(a.n)/10번 쌓이면 조절)")
+            return (a.lv == 1 ? "매번 공개" : "\(a.lv)번에 한 번 공개") + (a.n >= 10 ? " · 적중률 \(Fmt.pct(a.acc))" : " · 예측 \(a.n)/10 뒤 자동 조절")
         }
     }
 

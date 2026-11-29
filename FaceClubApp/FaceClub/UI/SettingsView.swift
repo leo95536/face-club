@@ -1,6 +1,32 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// 설정 한 행 (아이콘 · 제목 · 오른쪽 값 · ›) — iOS 설정
+struct SettingsRow<Trailing: View>: View {
+    let icon: String
+    let title: String
+    var tint: Color = .white
+    var chevron = true
+    @ViewBuilder var trailing: () -> Trailing
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 28)
+            Text(title).foregroundStyle(tint == C.red ? C.red : .white)
+            Spacer()
+            trailing()
+            if chevron { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(C.gray) }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 13)
+        .contentShape(Rectangle())
+    }
+}
+
+extension SettingsRow where Trailing == EmptyView {
+    init(icon: String, title: String, tint: Color = .white, chevron: Bool = true) {
+        self.init(icon: icon, title: title, tint: tint, chevron: chevron) { EmptyView() }
+    }
+}
+
 struct SettingsView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
@@ -10,68 +36,96 @@ struct SettingsView: View {
     @State private var exportURL: URL?
 
     private static let fbText = [
-        "auto": "처음엔 매번 → 최근 20번 예측이 75% 맞으면 2번에 한 번, 85%면 5번에 한 번. 감이 생길수록 화면이 물러나요.",
-        "every": "스윙마다 결과를 보여줘요. 처음 쓸 때·데모에 좋아요.",
-        "five": "5번 치는 동안은 예측만 하고, 5번째에 다섯 개를 한꺼번에 봐요.",
-        "out": "범위 안이면 조용히 넘어가고, 벗어나면 화면과 소리로 알려요.",
+        "auto": "예측이 잘 맞을수록 결과를 덜 보여줘요. 적중률 75%면 2번에 한 번, 85%면 5번에 한 번.",
+        "every": "스윙마다 결과를 보여줘요.",
+        "five": "다섯 번 예측만 하고, 다섯 번째에 모아서 보여줘요.",
+        "out": "범위 안이면 조용히, 벗어나면 소리와 함께 보여줘요.",
     ]
 
     var body: some View {
         @Bindable var store = m.store
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                section("결과 보여주는 빈도") {
-                    Toggles(items: [("every", "매번"), ("five", "5번마다"), ("out", "범위 밖만"), ("auto", "자동")], sel: $store.data.set.fb)
-                    Text(Self.fbText[store.data.set.fb] ?? "").font(.subheadline)
-                    if store.data.set.fb == "out" {
-                        Stepper("범위 ±\(Fmt.int(store.data.set.range))°", value: $store.data.set.range, in: 1...4, step: 1)
-                    }
-                    if store.data.set.fb == "auto" { Text("지금: " + store.fbLabel.replacingOccurrences(of: "자동 · ", with: "")).font(.caption).foregroundStyle(C.gray) }
-                }
-                section("예측할 때") {
-                    Toggles(items: [(false, "방향만"), (true, "방향 + 확실/애매")], sel: $store.data.set.conf)
-                }
-                section("📌 기준 스윙") {
-                    if let b = store.baseSwing {
-                        (Text(Fmt.dayLabel(PracticeStore.day(b.t)) + " " + Fmt.hm(b.t) + " · ") + Text(Fmt.deg(b.imp)).bold().foregroundColor(FaceClass(b.imp).color))
-                        if !b.memo.isEmpty { Text("“\(b.memo)”").font(.footnote).foregroundStyle(C.gray) }
-                        Button("기준 해제") { store.setBase(b.id) }.buttonStyle(.bordered)
-                    } else {
-                        Text("없음 — 일지의 스윙 목록에서 스윙을 눌러 \"📌 기준 스윙으로\"").font(.subheadline).foregroundStyle(C.gray)
-                    }
-                }
-                section("기록") {
-                    Text("이 폰에 저장 중 · 스윙 \(store.data.swings.count)개, 실험 \(store.data.exps.count)개" + (m.simOn ? " (시뮬레이션 전용 기록)" : ""))
-                        .font(.subheadline)
-                    Text("웹(face_monitor.html)에서 내보낸 백업도 불러올 수 있어요.").font(.caption).foregroundStyle(C.gray)
-                    HStack(spacing: 8) {
-                        if let u = exportURL {
-                            ShareLink(item: u) { Label("내보내기", systemImage: "square.and.arrow.up").lineLimit(1).fixedSize() }.buttonStyle(.bordered)
+            VStack(alignment: .leading, spacing: 28) {
+                group("결과 공개") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggles(items: [("auto", "자동"), ("every", "매번"), ("five", "5번마다"), ("out", "범위 밖만")], sel: $store.data.set.fb)
+                        Text(Self.fbText[store.data.set.fb] ?? "").font(.footnote).foregroundStyle(C.gray)
+                        if store.data.set.fb == "out" {
+                            Stepper("범위 ±\(Fmt.int(store.data.set.range))°", value: $store.data.set.range, in: 1...4, step: 1)
                         }
-                        Button { importing = true } label: { Label("불러오기", systemImage: "square.and.arrow.down").lineLimit(1).fixedSize() }.buttonStyle(.bordered)
+                        if store.data.set.fb == "auto" {
+                            HStack { Text("지금").foregroundStyle(C.gray); Text(store.fbLabel) }.font(.footnote)
+                        }
+                    }
+                    .padding(16)
+                }
+                group("예측") {
+                    HStack {
+                        Text("확신도도 묻기")
                         Spacer()
-                        Button(role: .destructive) { confirmWipe = true } label: { Text("모두 지우기").lineLimit(1).fixedSize() }.buttonStyle(.bordered)
+                        Toggle("", isOn: $store.data.set.conf).labelsHidden().tint(C.green)
                     }
-                    if let note { Text(note).font(.caption).foregroundStyle(C.gold) }
+                    .padding(.horizontal, 16).padding(.vertical, 11)
                 }
-                section("센서") {
-                    HStack {
-                        Button("모니터 · 보정 ›") { path.append(.calibration) }.buttonStyle(.bordered)
-                        Button("3D · 잔상 ›") { path.append(.view3d) }.buttonStyle(.bordered)
+                group("기준 스윙") {
+                    if let b = store.baseSwing {
+                        HStack(spacing: 12) {
+                            Image(systemName: "pin.fill").font(.system(size: 15, weight: .semibold)).frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Fmt.dayLabel(PracticeStore.day(b.t)) + " " + Fmt.hm(b.t))
+                                if !b.memo.isEmpty { Text(b.memo).font(.caption).foregroundStyle(C.gray) }
+                            }
+                            Spacer()
+                            Text(Fmt.deg(b.imp)).font(.num(17, .semibold)).foregroundStyle(FaceClass(b.imp).color)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        divider
+                        Button { store.setBase(b.id) } label: { SettingsRow(icon: "pin.slash", title: "기준 해제", chevron: false) }.buttonStyle(.plain)
+                    } else {
+                        Text("일지의 모든 스윙에서 고를 수 있어요").font(.subheadline).foregroundStyle(C.gray).padding(16)
                     }
-                    Toggle("시뮬레이션 (보드 없이 써 보기)", isOn: Binding(get: { m.simOn }, set: { m.setSim($0); refreshExport() }))
+                }
+                group("기록", footer: m.simOn ? "데모 기록은 실제 기록과 따로 저장돼요" : "앱을 지우면 기록도 지워져요. 가끔 내보내 두세요.") {
+                    SettingsRow(icon: "internaldrive", title: "이 폰", chevron: false) {
+                        Text("스윙 \(store.data.swings.count) · 실험 \(store.data.exps.count)").foregroundStyle(C.gray).monospacedDigit()
+                    }
+                    divider
+                    if let u = exportURL {
+                        ShareLink(item: u) { SettingsRow(icon: "square.and.arrow.up", title: "내보내기") }.buttonStyle(.plain)
+                        divider
+                    }
+                    Button { importing = true } label: { SettingsRow(icon: "square.and.arrow.down", title: "불러오기 (웹 백업도 가능)") }.buttonStyle(.plain)
+                    divider
+                    Button { confirmWipe = true } label: { SettingsRow(icon: "trash", title: "모두 지우기", tint: C.red, chevron: false) }.buttonStyle(.plain)
+                }
+                if let note { Text(note).font(.footnote).foregroundStyle(C.gold).padding(.horizontal, 4) }
+                group("센서") {
+                    Button { path.append(.calibration) } label: { SettingsRow(icon: "scope", title: "모니터 · 보정") }.buttonStyle(.plain)
+                    divider
+                    Button { path.append(.view3d) } label: { SettingsRow(icon: "cube", title: "3D") }.buttonStyle(.plain)
+                    divider
+                    HStack(spacing: 12) {
+                        Image(systemName: "play.circle").font(.system(size: 15, weight: .semibold)).frame(width: 28)
+                        Text("데모 모드")
+                        Spacer()
+                        Toggle("", isOn: Binding(get: { m.simOn }, set: { m.setSim($0); refreshExport() })).labelsHidden().tint(C.green)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 11)
                     if m.simOn {
-                        Button("가짜 기록 11일치 채우기") { store.data = DemoData.make(); store.saveNow(); refreshExport() }.buttonStyle(.bordered)
+                        divider
+                        Button { store.data = DemoData.make(); store.saveNow(); refreshExport() } label: {
+                            SettingsRow(icon: "tray.full", title: "데모 기록 채우기", chevron: false)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                section("예전 기능 (센서 Z축 각도)") {
-                    HStack {
-                        Button("레퍼런스 ›") { path.append(.reference) }.buttonStyle(.bordered)
-                        Button("연습 8구간 ›") { path.append(.practice8) }.buttonStyle(.bordered)
-                    }
-                    Text("예전 펌웨어(FaceBLE01)에서도 동작해요.").font(.caption).foregroundStyle(C.gray)
+                group("예전 기능", footer: "센서 Z축 각도를 써요. 예전 펌웨어(FaceBLE01)에서도 동작해요.") {
+                    Button { path.append(.reference) } label: { SettingsRow(icon: "list.number", title: "레퍼런스") }.buttonStyle(.plain)
+                    divider
+                    Button { path.append(.practice8) } label: { SettingsRow(icon: "square.grid.3x3", title: "연습 8구간") }.buttonStyle(.plain)
                 }
-                Text("FaceClub \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")").font(.caption).foregroundStyle(C.gray)
+                Text("FaceClub \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    .font(.footnote).foregroundStyle(C.gray).frame(maxWidth: .infinity)
             }
             .padding(16)
         }
@@ -85,14 +139,16 @@ struct SettingsView: View {
             defer { if ok { url.stopAccessingSecurityScopedResource() } }
             do {
                 let n = try store.importJSON(Data(contentsOf: url))
-                note = "불러왔어요: 스윙 \(n.swings)개, 실험 \(n.exps)개 추가"
+                note = "불러왔어요 · 스윙 \(n.swings), 실험 \(n.exps)"
                 refreshExport()
             } catch { note = "백업 파일을 읽지 못했어요" }
         }
-        .confirmationDialog("모든 연습 기록을 지울까요? 되돌릴 수 없어요. 먼저 내보내기를 권해요.", isPresented: $confirmWipe, titleVisibility: .visible) {
+        .confirmationDialog("모든 연습 기록을 지울까요? 되돌릴 수 없어요.", isPresented: $confirmWipe, titleVisibility: .visible) {
             Button("모두 지우기", role: .destructive) { store.wipe(); refreshExport() }
         }
     }
+
+    private var divider: some View { Divider().overlay(C.line).padding(.leading, 56) }
 
     private func refreshExport() {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("faceclub-practice-\(PracticeStore.today).json")
@@ -100,16 +156,17 @@ struct SettingsView: View {
         exportURL = u
     }
 
-    @ViewBuilder private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.caption).foregroundStyle(C.gray)
-            content()
+    /// 섹션 = 머리말 + 그룹 상자 (+ 아래 설명)
+    @ViewBuilder private func group(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title)
+            VStack(alignment: .leading, spacing: 0) { content() }
+                .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+            if let footer { Text(footer).font(.footnote).foregroundStyle(C.gray).padding(.horizontal, 4) }
         }
-        .cardStyle()
     }
 }
 
-/// 보정 + 실시간 각도 + 마지막 스윙 8컷 (웹 모니터 화면의 핵심만)
 struct CalibrationView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
@@ -123,9 +180,9 @@ struct CalibrationView: View {
                 // 실시간 큰 숫자 (예전 펌웨어면 센서 Z)
                 let legacyZ = link.connected && !link.hasHead
                 VStack(spacing: 4) {
-                    Text(legacyZ ? "FACE ANGLE (센서 Z)" : "FACE OPEN (헤드 기준)").font(.caption).foregroundStyle(C.gray)
+                    Text(legacyZ ? "페이스 각도 · 센서 Z" : "열림 · 헤드 기준").font(.caption).foregroundStyle(C.gray)
                     Text(legacyZ ? Fmt.deg(link.currentZ) : link.headReady ? Fmt.deg(link.open) : "--")
-                        .font(.system(size: 64, weight: .black, design: .rounded))
+                        .font(.num(72, .heavy))
                         .foregroundStyle(legacyZ ? FaceClass(link.currentZ).color : link.headReady ? FaceClass(link.open).color : C.gray)
                     if legacyZ {
                         Text("X \(Fmt.deg(link.axisX)) · Y \(Fmt.deg(link.axisY))").font(.subheadline).foregroundStyle(C.gray)
@@ -144,7 +201,7 @@ struct CalibrationView: View {
 
                 if !link.monitorSwings.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("스윙 기록 (최근 20개, 직전 정지 자세 대비)").font(.caption).foregroundStyle(C.gray)
+                        SectionHeader("최근 스윙", trailing: "직전 멈춤 대비")
                         ForEach(Array(link.monitorSwings.enumerated()), id: \.offset) { i, s in
                             HStack {
                                 Text("#\(link.monitorSwings.count - i)").foregroundStyle(C.gray)
@@ -159,9 +216,9 @@ struct CalibrationView: View {
                     .cardStyle()
                 }
                 if let f = link.lastFilm {
-                    Button("3D · 잔상으로 보기 ›") { path.append(.view3d) }.buttonStyle(.bigGhost)
+                    Button("3D로 보기") { path.append(.view3d) }.buttonStyle(.bigGhost)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("마지막 스윙 · 최대 회전 \(Fmt.int(f.peak))°/s" + (f.auto ? "" : " (단계 자동 구분 실패)"))
+                        Text("마지막 스윙 · 최대 \(Fmt.int(f.peak))°/s" + (f.auto ? "" : " · 단계 구분 실패"))
                             .font(.caption).foregroundStyle(f.peak >= 1900 ? C.red : C.gray)
                         ForEach(Array(f.cuts.enumerated()), id: \.offset) { i, cut in
                             HStack {

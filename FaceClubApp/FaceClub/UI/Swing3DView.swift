@@ -46,7 +46,7 @@ final class Scene3D {
     private var centerAt: ((Double) -> SIMD3<Double>)?
 
     init() {
-        scene.background.contents = UIColor(red: 0.06, green: 0.09, blue: 0.16, alpha: 1)
+        scene.background.contents = UIColor(red: 0.055, green: 0.055, blue: 0.063, alpha: 1)   // 거의 검정 (디자인 규칙)
         scene.lightingEnvironment.contents = IronModel.environment()
         scene.lightingEnvironment.intensity = 1.2
         let cam = SCNCamera(); cam.fieldOfView = 32; cam.zNear = 0.05; cam.zFar = 200
@@ -72,8 +72,8 @@ final class Scene3D {
         scene.rootNode.addChildNode(floor)
         for i in -6...6 {
             let a = Double(i) * 0.5
-            grid.addChildNode(IronModel.line(SIMD3(a, -0.002, -3), SIMD3(a, -0.002, 3), color: UIColor(red: 0.14, green: 0.19, blue: 0.35, alpha: 1)))
-            grid.addChildNode(IronModel.line(SIMD3(-3, -0.002, a), SIMD3(3, -0.002, a), color: UIColor(red: 0.14, green: 0.19, blue: 0.35, alpha: 1)))
+            grid.addChildNode(IronModel.line(SIMD3(a, -0.002, -3), SIMD3(a, -0.002, 3), color: UIColor(white: 0.2, alpha: 1)))
+            grid.addChildNode(IronModel.line(SIMD3(-3, -0.002, a), SIMD3(3, -0.002, a), color: UIColor(white: 0.2, alpha: 1)))
         }
         scene.rootNode.addChildNode(grid)
         root.addChildNode(pivot); pivot.addChildNode(modelNode)
@@ -351,7 +351,7 @@ struct GhostPanel: View {
                 Spacer()
                 Button { playStart = nil; step = max(Scene3D.range(mode).lowerBound, step - 1) } label: { Image(systemName: "backward.frame.fill") }
                     .buttonStyle(.bordered)
-                Button { startPlay() } label: { Image(systemName: "play.fill") }.buttonStyle(.borderedProminent)
+                Button { startPlay() } label: { Image(systemName: "play.fill") }.buttonStyle(PillButtonStyle(primary: true))
                 Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
                     .buttonStyle(.bordered)
             }
