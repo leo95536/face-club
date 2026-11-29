@@ -13,7 +13,7 @@ struct CardConceptsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.bold))
                 Text(note).font(.footnote).foregroundStyle(C.gray)
-                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") || only.hasPrefix("b") || only.hasPrefix("l") { groupedList } else {
+                if only.hasPrefix("g") || only.hasPrefix("v") || only.hasPrefix("r") || only.hasPrefix("b") || only.hasPrefix("l") || only.hasPrefix("t") { groupedList } else {
                 VStack(spacing: 0) {
                     ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
                         if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
@@ -36,7 +36,8 @@ struct CardConceptsView: View {
          "v1": "V1. 점 + 글자", "v2": "V2. 알약", "v3": "V3. 카드 왼쪽 색 띠", "v4": "V4. 아이콘만",
          "r1": "R1. ▾만", "r2": "R2. 미니 점 + ▾", "r3": "R3. 평균 + ▾", "r4": "R4. 평균 + 미니 점, ▾ 없음",
          "b1": "B1. 회차 · 판단 (지금)", "b2": "B2. + 스윙 수", "b3": "B3. + 스윙 수 · 예측 적중", "b4": "B4. + 메모 첫 줄",
-         "l1": "L1. 판단은 맨 아래 줄", "l2": "L2. 제목 앞 색 점", "l3": "L3. 메모 왼쪽 판단 색 띠", "l4": "L4. 제목 위 작은 머리말"][only] ?? only
+         "l1": "L1. 판단은 맨 아래 줄", "l2": "L2. 제목 앞 색 점", "l3": "L3. 메모 왼쪽 판단 색 띠", "l4": "L4. 제목 위 작은 머리말",
+         "t1": "T1. 지금 (제목 17 · 메모 15)", "t2": "T2. 고정 크기 한 단계 작게, 줄 수 제한", "t3": "T3. 길이에 따라 줄이기", "t4": "T4. T2 + 날짜 블록 작게"][only] ?? only
     }
     private var note: String {
         [
@@ -58,6 +59,10 @@ struct CardConceptsView: View {
             "r1": "부품 3 비교 (G1 + V1) — 오른쪽은 펼침 표시만",
             "b1": "부품 4 비교 (G1 + V1 + R1) — 아래 줄은 회차와 판단만",
             "l1": "제목 → 메모 → 맨 아래 '● 좋았음 · 스윙 8 · 2회'",
+            "t1": "L4 그대로. 제목 17pt 줄 제한 없음, 메모 15pt 한 줄",
+            "t2": "제목 15pt 굵게 최대 2줄(넘으면 …), 메모 13pt 한 줄. 크기는 모든 카드가 같음 (메일·메모 앱)",
+            "t3": "제목이 길수록 글자를 줄임 (17→14pt). 비교용 — 카드마다 크기가 달라짐",
+            "t4": "T2에 날짜 블록을 42pt로 줄이고 간격을 좁혀 문장 폭을 넓힘",
             "l2": "제목 앞에 판단 색 점(메일 안 읽음 점처럼), 글자 없음 → 메모 → '스윙 8 · 2회'",
             "l3": "제목 → 메모 왼쪽에 판단 색 띠(인용처럼) → '스윙 8 · 2회'. 메모 없으면 띠 옆에 판단 글자",
             "l4": "제목 위에 '좋았음 · 스윙 8 · 2회' 작은 머리말(판단만 색) → 제목 → 메모",
@@ -218,14 +223,15 @@ extension CardConceptsView {
         }
     }
 
+    private var bw: CGFloat { only == "t4" ? 42 : 50 }
     private func block(_ day: String, dim: Bool = false) -> some View {
         let d = Fmt.md(day).split(separator: "/")
         let w = Fmt.dayLabel(day).suffix(3).dropFirst().dropLast()
         return VStack(spacing: 0) {
-            Text(String(d.last ?? "")).font(.num(22, .bold))
-            Text("\(d.first ?? "")월 \(w)").font(.caption2).foregroundStyle(C.gray)
+            Text(String(d.last ?? "")).font(.num(only == "t4" ? 19 : 22, .bold))
+            Text("\(d.first ?? "")월 \(w)").font(.system(size: only == "t4" ? 10 : 11)).foregroundStyle(C.gray)
         }
-        .frame(width: 50, height: 50)
+        .frame(width: bw, height: bw)
         .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
         .opacity(dim ? 0.35 : 1)
     }
@@ -243,7 +249,7 @@ extension CardConceptsView {
     /// 판단 표시 시안(v1~v4)에 따라 카드 한 장. g1~g3는 v1 모양
     private func card(_ e: PExp) -> some View {
         Group {
-            if only.hasPrefix("l") { layoutCard(e) } else { oldCard(e) }
+            if only.hasPrefix("l") || only.hasPrefix("t") { layoutCard(e) } else { oldCard(e) }
         }
     }
 
@@ -253,17 +259,22 @@ extension CardConceptsView {
         let n = m.store.swings(ofExp: e.id).count
         let meta = ["스윙 \(n)"] + (e.roundCount > 1 ? ["\(e.roundCount)회"] : [])
         let memo = e.memo.isEmpty ? nil : e.memo
+        let lay = only.hasPrefix("t") ? "l4" : only
+        let small = only == "t2" || only == "t4"
+        let titleFont: Font = small ? .subheadline.weight(.semibold)
+            : only == "t3" ? .system(size: e.text.count > 24 ? 14 : e.text.count > 16 ? 15.5 : 17, weight: .semibold)
+            : .body.weight(.semibold)
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                if only == "l4" {
+                if lay == "l4" {
                     (Text(verdictName(e)).foregroundColor(vc).fontWeight(.semibold) + Text(" · " + meta.joined(separator: " · ")))
                         .font(.caption).foregroundStyle(C.gray)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    if only == "l2" { Circle().fill(vc).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 } }
-                    Text(e.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                    if lay == "l2" { Circle().fill(vc).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 } }
+                    Text(e.text).font(titleFont).multilineTextAlignment(.leading).lineLimit(small ? 2 : nil)
                 }
-                if only == "l3" {
+                if lay == "l3" {
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 1.5).fill(vc).frame(width: 3)
                         Text(memo ?? verdictName(e)).font(.subheadline).foregroundStyle(memo == nil ? vc : C.text2).lineLimit(1)
@@ -271,10 +282,10 @@ extension CardConceptsView {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
                 } else if let memo {
-                    Text(memo).font(.subheadline).foregroundStyle(C.text2).lineLimit(1)
-                        .padding(.leading, only == "l2" ? 15 : 0)
+                    Text(memo).font(small ? .footnote : .subheadline).foregroundStyle(C.text2).lineLimit(1)
+                        .padding(.leading, lay == "l2" ? 15 : 0)
                 }
-                switch only {
+                switch lay {
                 case "l1":
                     HStack(spacing: 5) {
                         Circle().fill(vc).frame(width: 6, height: 6)
@@ -283,7 +294,7 @@ extension CardConceptsView {
                     .font(.caption).foregroundStyle(C.gray).padding(.top, 2)
                 case "l2", "l3":
                     Text(meta.joined(separator: " · ")).font(.caption).foregroundStyle(C.gray)
-                        .padding(.leading, only == "l2" ? 15 : 0).padding(.top, 2)
+                        .padding(.leading, lay == "l2" ? 15 : 0).padding(.top, 2)
                 default: EmptyView()
                 }
             }
@@ -381,9 +392,9 @@ extension CardConceptsView {
         default:   // g1
             VStack(spacing: 0) {
                 ForEach(Array(exps.enumerated()), id: \.element.id) { k, e in
-                    if k > 0 { Divider().overlay(C.line).padding(.leading, 64) }
-                    HStack(alignment: .top, spacing: 14) {
-                        if k == 0 { block(day).padding(.top, 12) } else { Color.clear.frame(width: 50, height: 1) }
+                    if k > 0 { Divider().overlay(C.line).padding(.leading, bw + (only == "t4" ? 12 : 14)) }
+                    HStack(alignment: .top, spacing: only == "t4" ? 12 : 14) {
+                        if k == 0 { block(day).padding(.top, 12) } else { Color.clear.frame(width: bw, height: 1) }
                         card(e)
                     }
                 }
