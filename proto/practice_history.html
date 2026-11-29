@@ -79,6 +79,16 @@
       <canvas id="h4"></canvas>
     </div>
   </section>
+  <section id="H14">
+    <h2>결정 (레오 11/29): H4 크게 + H1 목록, 탭으로 H2</h2>
+    <p>맨 위 H4 성장 그래프(원래 크기), 그 아래 H1 날짜별 일지 목록. 탭 [날짜 | 실험]에서 실험을 고르면 H2 실험 가지.</p>
+    <div class="scene">
+      <div class="tabs"><span class="on">날짜</span><span>실험</span></div>
+      <div class="tabs" style="margin-bottom:4px"><span>2주</span><span class="on">1달</span><span>전체</span></div>
+      <canvas id="h14g"></canvas>
+      <div id="h14l" style="margin-top:10px"></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -142,8 +152,8 @@ document.getElementById('h2').innerHTML = TREE.map(t =>
   document.getElementById('h3d').innerHTML = '<b>' + d.d + '</b> · 스윙 ' + d.n + '번 · 스퀘어 ' + Math.round(d.sqr * 100) + '%<br>' + d.exps[0][0] + ' <span class="badge b-ok">좋았음</span><br><span style="color:#4dabf7">일지 보기 ›</span>';
 })();
 // H4
-(function () {
-  const cv = document.getElementById('h4'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 220;
+function growth(id) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 220;
   cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, H);
   const D = DAYS.slice().reverse();
@@ -162,7 +172,11 @@ document.getElementById('h2').innerHTML = TREE.map(t =>
   });
   g.textAlign = 'left'; g.font = 'bold 10px -apple-system';
   g.fillStyle = '#e9ecef'; g.fillText('● 임팩트 평균 (띠 = 흩어짐)', L, 12); g.fillStyle = '#fcc419'; g.fillText('┅ 예측이 맞은 비율', L + 160, 12);
-})();
+}
+growth('h4');
+growth('h14g');
+document.getElementById('h14l').innerHTML = document.getElementById('h1').innerHTML.replace(/data-day="/g, 'data-day2="');
+document.querySelectorAll('canvas[data-day2]').forEach(cv => dots(cv, DAYS[+cv.dataset.day2], 34));
 </script>
 </body>
 </html>

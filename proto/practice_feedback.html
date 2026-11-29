@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>피드백 빈도 시안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #eee; padding: 16px; }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.1em; margin-bottom: 6px; }
+  .note { font-size: 0.74em; color: #8a94a8; margin-bottom: 14px; line-height: 1.5; }
+  section { margin-bottom: 22px; }
+  section > h2 { font-size: 1em; margin-bottom: 2px; }
+  section > p { font-size: 0.72em; color: #8a94a8; margin-bottom: 8px; line-height: 1.45; }
+  .scene { background: #0f1629; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .scene-tag { font-size: 0.68em; color: #fcc419; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .open { color: #ff6b6b; } .sq { color: #51cf66; } .close { color: #4dabf7; }
+  .strip { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .cell { border-radius: 8px; background: #16213e; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.68em; color: #667; }
+  .cell b { font-size: 1.15em; }
+  .cell.shown { background: #1d2a52; }
+  .cell.quiet { background: #121a33; }
+  .cell .ic { font-size: 1.1em; }
+  .lbl { display: flex; justify-content: space-between; font-size: 0.68em; color: #667; margin-top: 4px; }
+  .big { text-align: center; padding: 10px 0 4px; }
+  .big .t { font-size: 0.8em; color: #889; }
+  .big .v { font-size: 2.2em; font-weight: 900; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .alert { display: flex; align-items: center; gap: 10px; background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.4); border-radius: 12px; padding: 10px 12px; font-size: 0.9em; margin-top: 8px; }
+  .alert .snd { font-size: 1.3em; }
+  .quietbox { text-align: center; color: #667; font-size: 0.85em; padding: 14px 0; border: 1px dashed #2c3a63; border-radius: 12px; margin-top: 8px; }
+  .lvl { display: flex; gap: 4px; margin-top: 8px; }
+  .lvl span { flex: 1; text-align: center; font-size: 0.72em; padding: 6px 0; border-radius: 8px; background: #16213e; color: #889; }
+  .lvl span.on { background: #2b8a3e; color: #fff; font-weight: 800; }
+  .msg { font-size: 0.82em; background: #16213e; border-radius: 10px; padding: 8px 10px; margin-top: 8px; line-height: 1.5; }
+  .setting { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .setting span { text-align: center; font-size: 0.78em; padding: 9px 0; border-radius: 10px; background: #16213e; color: #aab; font-weight: 700; }
+  .setting span.on { background: #0066ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⑧ 피드백 빈도 — 컨셉 4개 (테스트용, 앱 아님)</h1>
+  <div class="note">같은 가짜 스윙 10번(임팩트)으로 그림. 위 줄 = 스윙마다 화면에 무엇이 보였나. 결과를 매번 보면 화면에 기대고, 줄이면 몸의 감에 기대게 됨.</div>
+
+  <section id="F1">
+    <h2>F1. 매번</h2>
+    <p>스윙마다 예측 → 공개. 배우기 시작할 때 좋음. 계속 이러면 화면 없이는 감을 못 믿게 될 수 있음.</p>
+    <div class="scene"><div class="strip" id="f1"></div><div class="lbl"><span>#1</span><span>#10</span></div></div>
+  </section>
+
+  <section id="F2">
+    <h2>F2. 묶어서 (5번마다)</h2>
+    <p>5번 치는 동안은 결과를 안 보여줌(예측만). 5번째에 다섯 점을 한꺼번에. 한 번 한 번에 휘둘리지 않고 "경향"을 봄.</p>
+    <div class="scene"><div class="strip" id="f2"></div><div class="lbl"><span>#1</span><span>#10</span></div>
+      <div class="scene-tag" style="margin-top:10px">#5에서 보이는 화면</div><canvas id="c2"></canvas></div>
+  </section>
+
+  <section id="F3">
+    <h2>F3. 범위 밖일 때만</h2>
+    <p>스퀘어(±2°) 안이면 조용히 넘어감. 벗어나면 화면 + 소리로 알림. 연습 흐름을 가장 덜 끊음. 범위는 직접 조절(±1°~±4°).</p>
+    <div class="scene"><div class="strip" id="f3"></div><div class="lbl"><span>#1</span><span>#10</span></div>
+      <div class="alert"><span class="snd">🔔</span><span><b class="open">#4 +3.9°</b> 열림 — 범위(±2°) 밖</span></div>
+      <div class="quietbox">범위 안 — 조용히 넘어감 (작은 ✓만)</div></div>
+  </section>
+
+  <section id="F4">
+    <h2>F4. 점점 줄이기</h2>
+    <p>처음엔 매번 → 예측이 맞는 비율이 오르면 자동으로 2번에 한 번 → 5번에 한 번. 감이 생길수록 화면이 물러남. 언제든 "매번"으로 돌아갈 수 있음.</p>
+    <div class="scene">
+      <div class="lvl"><span>매번</span><span class="on">2번에 1번</span><span>5번에 1번</span></div>
+      <div class="msg">최근 20번 예측이 <b class="sq">75%</b> 맞아서 결과를 <b>2번에 한 번</b>만 보여드려요. 85%를 넘으면 5번에 한 번으로. <span style="color:#4dabf7">매번 보기 ›</span></div>
+      <div class="strip" id="f4" style="margin-top:10px"></div><div class="lbl"><span>#1</span><span>#10</span></div>
+    </div>
+  </section>
+
+  <section id="FS">
+    <h2>공통 — 설정 한 줄</h2>
+    <p>연습 화면 위쪽에 한 줄로. 기본값을 무엇으로 할지가 결정할 것.</p>
+    <div class="scene"><div class="setting"><span>매번</span><span>5번마다</span><span>범위 밖만</span><span class="on">자동</span></div></div>
+  </section>
+</div>
+
+<script>
+const col = v => v > 2 ? '#ff6b6b' : v < -2 ? '#4dabf7' : '#51cf66';
+const cls = v => v > 2 ? 'open' : v < -2 ? 'close' : 'sq';
+const fmt = v => (v > 0 ? '+' : '') + v.toFixed(1) + '°';
+const IMP = [1.2, -0.8, 0.4, 3.9, 0.9, -1.5, -2.7, 0.3, 1.6, -0.4];
+const shown = v => '<div class="cell shown"><b class="' + cls(v) + '">' + fmt(v).replace('°', '') + '</b><span>보임</span></div>';
+const hidden = '<div class="cell"><span class="ic">🙈</span><span>예측만</span></div>';
+document.getElementById('f1').innerHTML = IMP.map(shown).join('');
+document.getElementById('f2').innerHTML = IMP.map((v, i) => (i % 5 === 4) ? '<div class="cell shown"><b style="color:#fcc419">5개</b><span>한꺼번에</span></div>' : hidden).join('');
+document.getElementById('f3').innerHTML = IMP.map(v => Math.abs(v) > 2 ? '<div class="cell shown" style="outline:1px solid rgba(255,107,107,0.5)"><b class="' + cls(v) + '">' + fmt(v).replace('°', '') + '</b><span>🔔</span></div>' : '<div class="cell quiet"><span class="ic sq">✓</span><span>조용</span></div>').join('');
+document.getElementById('f4').innerHTML = IMP.map((v, i) => (i % 2 === 1) ? shown(v) : hidden).join('');
+(function () {
+  const cv = document.getElementById('c2'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 110;
+  cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0f1629'; g.fillRect(0, 0, W, H);
+  const L = 26, R = W - 70, T = 10, B = H - 10;
+  const Y = v => T + (B - T) * (5 - v) / 10;
+  g.fillStyle = 'rgba(81,207,102,0.12)'; g.fillRect(L, Y(2), R - L, Y(-2) - Y(2));
+  g.fillStyle = '#667'; g.font = '9px -apple-system'; g.textAlign = 'right'; [-4, 0, 4].forEach(v => g.fillText((v > 0 ? '+' : '') + v, L - 3, Y(v) + 3));
+  const five = IMP.slice(0, 5), m = five.reduce((a, b) => a + b, 0) / 5;
+  five.forEach((v, i) => { g.fillStyle = col(v); g.beginPath(); g.arc(L + (R - L) * (i + 0.5) / 5, Y(v), 5, 0, Math.PI * 2); g.fill(); });
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(L, Y(m)); g.lineTo(R, Y(m)); g.stroke();
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = 'bold 11px -apple-system'; g.fillText('평균 ' + fmt(m), R + 6, Y(m) + 4);
+  g.fillStyle = '#889'; g.font = '10px -apple-system'; g.fillText('예측 4/5', R + 6, Y(m) + 20);
+})();
+</script>
+</body>
+</html>
