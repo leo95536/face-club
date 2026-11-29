@@ -323,10 +323,15 @@ struct GhostPanel: View {
     @State private var resetKey = 0
     @AppStorage("ghost.show") private var showRaw = Scene3D.Show.both.rawValue
     @AppStorage("ghost.deg") private var viewDeg = 45.0
+    /// ③ 헤드 고정: 스윙 움직임은 빼고 페이스 회전(열림)만 제자리에서 재생
+    @AppStorage("ghost.lens") private var lens = "swing"
+    @State private var pos = 0.0
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(spacing: 10) {
+            Toggles(items: [("swing", "스윙 잔상"), ("head", "헤드 고정")], sel: $lens)
+                .frame(maxWidth: .infinity, alignment: .leading)
             SceneKitView(s: s)
                 .id(resetKey)
                 .frame(maxWidth: .infinity)
@@ -336,7 +341,7 @@ struct GhostPanel: View {
                 .overlay(alignment: .topLeading) {
                     let c = film.cuts[min(shown, 7)]
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("잔상 · \(min(shown, 7) + 1)/8").bold()
+                        Text((lens == "head" ? "헤드 고정 · " : "잔상 · ") + "\(min(shown, 7) + 1)/8").bold()
                         (Text(c.name + " ") + Text(Fmt.deg(c.open)).foregroundColor(FaceClass(c.open).color))
                     }
                     .font(.caption).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
@@ -350,10 +355,12 @@ struct GhostPanel: View {
                 Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
                     .buttonStyle(.bordered)
             }
-            HStack(spacing: 6) {
-                Toggles(items: [(0.0, "정면"), (45.0, "사선"), (90.0, "옆")], sel: $viewDeg)
-                Spacer()
-                Toggles(items: Scene3D.Show.allCases.map { ($0.rawValue, $0.rawValue) }, sel: $showRaw)
+            if lens == "swing" {
+                HStack(spacing: 6) {
+                    Toggles(items: [(0.0, "정면"), (45.0, "사선"), (90.0, "옆")], sel: $viewDeg)
+                    Spacer()
+                    Toggles(items: Scene3D.Show.allCases.map { ($0.rawValue, $0.rawValue) }, sel: $showRaw)
+                }
             }
             HStack(spacing: 10) {
                 Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
@@ -363,20 +370,29 @@ struct GhostPanel: View {
                 Text("임팩트 " + (film.impact.map { Fmt.deg($0.open) } ?? "—")).bold()
             }
             .font(.caption)
+            FaceStrip(film: film, current: min(shown, 7)) { k in playStart = nil; step = k }
+            OpenCurve(film: film, pos: pos)
         }
         .onAppear { s.show = Scene3D.Show(rawValue: showRaw) ?? .both; s.ghostDeg = viewDeg; rebuild(); startPlay() }
         .onChange(of: showRaw) { _, v in s.show = Scene3D.Show(rawValue: v) ?? .both }
         .onChange(of: viewDeg) { _, d in s.ghostDeg = d; rebuild(); resetKey += 1 }
         .onChange(of: id) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onChange(of: mode) { _, _ in rebuild(); startPlay(); resetKey += 1 }
+        .onChange(of: lens) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onReceive(tick) { _ in frameTick() }
     }
 
     private func rebuild() {
         s.setGravity(m.link.cal.gravity)
         s.buildGhost(film: film, mode: mode, id: id)
-        s.showGhost(true)
-        s.ghostCamera(mode: mode)
+        if lens == "head" {
+            s.showGhost(false)            // 실시간 헤드 노드를 쓰고, 페이스를 마주 보는 시점
+            s.setHelpers(true)
+            s.preset(.oblique)
+        } else {
+            s.showGhost(true)
+            s.ghostCamera(mode: mode)
+        }
     }
 
     private func startPlay() { playStart = Date(); step = Scene3D.range(mode).lowerBound }
@@ -402,7 +418,15 @@ struct GhostPanel: View {
             }
         } else if sh == 7 { pos = Double(sm.count - 1) }
         if shown != sh { shown = sh }
-        s.applyGhost(film: film, mode: mode, shown: sh, pos: pos, moverQ: mq, moverS: ms)
+        if abs(self.pos - pos) > 0.02 { self.pos = pos }
+        if lens == "head" {
+            // 열림만 (로프트·라이 = 스윙 동작이 섞여 있어 뺌)
+            let i0 = min(Int(pos), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
+            let o = sm[i0].open + (sm[i1].open - sm[i0].open) * (pos - Double(i0))
+            s.setLive(Quat.fromPose(open: o, loft: 0, lie: 0))
+        } else {
+            s.applyGhost(film: film, mode: mode, shown: sh, pos: pos, moverQ: mq, moverS: ms)
+        }
     }
 }
 
@@ -419,6 +443,7 @@ struct Swing3DView: View {
     var body: some View {
         let link = m.link
         let film = link.lastFilm
+        ScrollView {
         VStack(spacing: 10) {
             HStack {
                 Toggles(items: [(false, "실시간"), (true, "잔상")], sel: $ghostOn)
@@ -449,6 +474,8 @@ struct Swing3DView: View {
             Spacer(minLength: 0)
         }
         .padding(16)
+        }
+        .scrollDisabled(!ghostOn)        // 실시간 3D는 손가락으로 돌려야 하니 스크롤 끔
         .navigationTitle("3D")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

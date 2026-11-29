@@ -11,6 +11,7 @@
 		1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F90C2C85BB63C9FCE207273 /* Charts.swift */; };
 		28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9994217FEAEA87A8E0935 /* Iron3D.swift */; };
 		28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */; };
+		3CB3F33A1EAACD2071CA15BF /* FaceFilm.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF35581F7B74E0D451550DD4 /* FaceFilm.swift */; };
 		4A5AF63A811D83B13CADDF0F /* Quat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F23DECDAEFB78C3BE01AA59 /* Quat.swift */; };
 		51A647F71E1EB78C57EF41AC /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0310ECC8E45E4C8714BBC85 /* Protocol.swift */; };
 		532E844B671D9AED1ACEFA34 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872B56AEC0BC4AF9EA4600DC /* PracticeViews.swift */; };
@@ -65,6 +66,7 @@
 		A0310ECC8E45E4C8714BBC85 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
 		BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulator.swift; sourceTree = "<group>"; };
 		BFA049B6753E7FDF9C84105F /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
+		CF35581F7B74E0D451550DD4 /* FaceFilm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceFilm.swift; sourceTree = "<group>"; };
 		D1D820748E8F2F48F938D740 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		D7AD087B903948DEF939CF0D /* LegacyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyViews.swift; sourceTree = "<group>"; };
 		EC72F037F40A7934F17031F6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -75,6 +77,7 @@
 			isa = PBXGroup;
 			children = (
 				0F90C2C85BB63C9FCE207273 /* Charts.swift */,
+				CF35581F7B74E0D451550DD4 /* FaceFilm.swift */,
 				D1D820748E8F2F48F938D740 /* HomeView.swift */,
 				01F9994217FEAEA87A8E0935 /* Iron3D.swift */,
 				D7AD087B903948DEF939CF0D /* LegacyViews.swift */,
@@ -264,6 +267,7 @@
 				B489BA8DF840282E63953687 /* DebugShots.swift in Sources */,
 				C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */,
 				6D7C56331D7068733CFC2756 /* FaceClubApp.swift in Sources */,
+				3CB3F33A1EAACD2071CA15BF /* FaceFilm.swift in Sources */,
 				E74DB9D3660BDDD7D13FE4C5 /* HomeView.swift in Sources */,
 				28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */,
 				C2737EA16ADB4F94AAEE8B79 /* LegacyModel.swift in Sources */,
