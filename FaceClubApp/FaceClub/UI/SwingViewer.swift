@@ -24,12 +24,12 @@ struct SwingViewer: View {
                         Text("🙈 숨긴 결과").font(.headline).foregroundStyle(C.gray)
                     } else {
                         HStack(spacing: 6) {
-                            Text(Fmt.deg(s.imp)).font(.title2.weight(.black)).foregroundStyle(k.color).fixedSize()
+                            Text(Fmt.deg(s.imp)).font(.title3.weight(.black)).foregroundStyle(k.color).fixedSize()
                             Text(k.name).font(.headline).foregroundStyle(k.color).fixedSize()
                             if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
                                 Text(p == k ? "예측 ✓" : "예측 \(p.name)").font(.caption.bold()).foregroundStyle(p == k ? C.green : C.gray).fixedSize()
                             }
-                            if s.star { Text("★").foregroundStyle(C.gold) }
+                            if s.star { Text("★").foregroundStyle(C.gold).fixedSize() }
                         }
                     }
                 }

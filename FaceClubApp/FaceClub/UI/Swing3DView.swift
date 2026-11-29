@@ -24,7 +24,9 @@ final class Scene3D {
     // 잔상
     private var ghost: SCNNode?
     private var ghostKey = ""
-    private var clubs: [SCNNode] = [], labels: [SCNNode] = []
+    private var clubs: [SCNNode] = [], labels: [SCNNode] = [], arrows: [SCNNode] = []
+    private var moverArrow = SCNNode()
+    var arrowsOn = true
     private var minors: [(node: SCNNode, s: Double)] = []
     private var tubes: [(node: SCNNode, i: Int, phase: Int)] = []   // 샘플 구간 i, phase 0 백 1 다운
     private var mover = SCNNode()
@@ -137,13 +139,16 @@ final class Scene3D {
         clubMatrix = cm
         func headWorld(_ q: Quat, _ c: SIMD3<Double>) -> SIMD3<Double> { (rootRot * q.matrix).point(Hc - G) + c }
 
-        clubs = []; labels = []; minors = []; tubes = []
+        clubs = []; labels = []; minors = []; tubes = []; arrows = []
         for (k, c) in film.cuts.enumerated() {
             let imp = k == film.impactIndex
             let holder = SCNNode()
             let ctr = k >= 4 ? C2 : C
             holder.simdTransform = (cm(c.q, ctr)).f4
             holder.addChildNode(b.club.clone())
+            let fa = b.faceArrow.clone()      // 페이스가 가리키는 쪽
+            holder.addChildNode(fa)
+            arrows.append(fa)
             holder.opacity = imp ? 1 : 0.35 + 0.06 * CGFloat(k)
             g.addChildNode(holder)
             clubs.append(holder)
@@ -198,6 +203,7 @@ final class Scene3D {
             }
         }
         mover = SCNNode(); mover.addChildNode(b.club.clone()); mover.isHidden = true
+        moverArrow = b.faceArrow.clone(); mover.addChildNode(moverArrow)
         g.addChildNode(mover)
         let handMat = IronModel.material(UIColor(white: 0.18, alpha: 1), metal: 0, rough: 0.6)
         hand1 = SCNNode(geometry: SCNSphere(radius: 0.16)); hand1.geometry?.firstMaterial = handMat; hand1.simdPosition = SIMD3<Float>(C)
@@ -217,6 +223,8 @@ final class Scene3D {
         let r = Self.range(mode)
         for (k, c) in clubs.enumerated() { c.isHidden = !(k <= shown && r.contains(k)) }
         for (k, l) in labels.enumerated() { l.isHidden = !(k <= shown && r.contains(k)) }
+        for a in arrows { a.isHidden = !arrowsOn }
+        moverArrow.isHidden = !arrowsOn
         let sLo = Double(film.cuts[r.lowerBound].i), sHi = Double(film.cuts[r.upperBound].i)
         for m in minors { m.node.isHidden = !(m.s <= pos + 1e-6 && m.s >= sLo && m.s <= sHi) }
         hand2?.isHidden = pos <= Double(film.cuts[3].i)
@@ -266,6 +274,7 @@ struct GhostPanel: View {
     @State private var playStart: Date?
     @State private var shown = 7
     @State private var resetKey = 0
+    @AppStorage("ghost.arrow") private var arrow = true
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -293,15 +302,21 @@ struct GhostPanel: View {
                 Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
                     .buttonStyle(.bordered)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
                 Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
+                Button { arrow.toggle() } label: {
+                    Label("페이스 방향", systemImage: arrow ? "arrow.up.right.circle.fill" : "arrow.up.right.circle")
+                        .foregroundStyle(arrow ? C.sky : C.gray)
+                }
+                .buttonStyle(.plain)
                 Spacer()
                 Text("임팩트 " + (film.impact.map { Fmt.deg($0.open) } ?? "—")).bold()
             }
             .font(.caption)
         }
-        .onAppear { rebuild(); startPlay() }
+        .onAppear { s.arrowsOn = arrow; rebuild(); startPlay() }
+        .onChange(of: arrow) { _, a in s.arrowsOn = a }
         .onChange(of: id) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onChange(of: mode) { _, _ in rebuild(); startPlay(); resetKey += 1 }
         .onReceive(tick) { _ in frameTick() }

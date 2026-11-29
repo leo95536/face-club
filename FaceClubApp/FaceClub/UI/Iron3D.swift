@@ -77,6 +77,7 @@ enum IronModel {
         var club: SCNNode          // 헤드 + 호젤 + 샤프트 + 그립 (모델 좌표)
         var headOnly: SCNNode      // 헤드 + 호젤 (보조 잔상용)
         var helpers: SCNNode       // 토우 점, 페이스 화살표
+        var faceArrow: SCNNode     // 페이스에 수직인 화살표 (페이스 가운데에서, 로프트만큼 위로 기울어 앞쪽)
         var gripEnd: SIMD3<Double> // 모델 좌표
         var headCenter: SIMD3<Double>
     }
@@ -252,11 +253,17 @@ enum IronModel {
         let toe = SCNNode(geometry: SCNSphere(radius: 0.026)); toe.geometry?.firstMaterial = unlit(UIColor(red: 0.99, green: 0.77, blue: 0.10, alpha: 1))
         toe.simdPosition = SIMD3<Float>(0.575, 0.34, Float(-0.05 - tl * 0.34))
         helpers.addChildNode(toe)
-        let fa = arrow(dir: SIMD3(0, 0, 1), len: 1.25, color: UIColor(red: 0.30, green: 0.67, blue: 0.97, alpha: 1))
-        fa.simdPosition = SIMD3<Float>(0.03, 0.27, Float(0.03 - tl * 0.27))
-        helpers.addChildNode(fa)
+        // 페이스 법선: 페이스 면 z' = z − tan(loft)·y 이므로 법선 ∝ (0, tan(loft), 1)
+        let faceNormal = simd_normalize(SIMD3<Double>(0, tl, 1))
+        func faceArrowNode(len: Double, thick: Double = 1) -> SCNNode {
+            let a = arrow(dir: faceNormal, len: len, color: UIColor(red: 0.30, green: 0.67, blue: 0.97, alpha: 1), thick: thick)
+            a.simdPosition = SIMD3<Float>(0.03, 0.30, Float(0.016 - tl * 0.30))    // 페이스 판 앞면 가운데
+            return a
+        }
+        helpers.addChildNode(faceArrowNode(len: 1.25))
 
-        return Built(club: club, headOnly: head, helpers: helpers, gripEnd: gripStart + sh * 1.0,
+        // 잔상용 화살표는 멀리서 보므로 굵고 길게
+        return Built(club: club, headOnly: head, helpers: helpers, faceArrow: faceArrowNode(len: 2.6, thick: 2.6), gripEnd: gripStart + sh * 1.0,
                      headCenter: SIMD3(0.03, 0.30, -0.025 - tl * 0.30))
     }
 
@@ -265,12 +272,12 @@ enum IronModel {
     }
 
     /// 굵은 화살표 (원기둥 + 원뿔)
-    static func arrow(dir: SIMD3<Double>, len: Double, color: UIColor) -> SCNNode {
+    static func arrow(dir: SIMD3<Double>, len: Double, color: UIColor, thick: Double = 1) -> SCNNode {
         let g = SCNNode()
-        let headLen = 0.16
-        let body = SCNNode(geometry: SCNCylinder(radius: 0.016, height: len - headLen))
+        let headLen = 0.16 * thick
+        let body = SCNNode(geometry: SCNCylinder(radius: 0.016 * thick, height: len - headLen))
         body.position.y = Float((len - headLen) / 2)
-        let tip = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.05, height: headLen))
+        let tip = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.05 * thick, height: headLen))
         tip.position.y = Float(len - headLen / 2)
         body.geometry?.firstMaterial = unlit(color); tip.geometry?.firstMaterial = unlit(color)
         g.addChildNode(body); g.addChildNode(tip)
