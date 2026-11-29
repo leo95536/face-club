@@ -221,40 +221,17 @@ struct HomeView: View {
     }
 
     /// 실험 가지(판단 필터: 맞는 실험 + 이어 쓴 윗 실험은 흐리게) + 자유 연습(날짜별, 필터가 '전체'일 때만). 최근 것이 위
+    /// 실험은 한 단계로만 (레오 11/29: 위아래 실험으로 나누지 않음). 판단 필터에 맞는 실험만, 최근이 위
+    /// + 자유 연습(날짜별, 필터가 '모두'일 때만)
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
-        let ids = Set(list.map(\.id))
-        let match = Set(list.filter { verdict == "all" || $0.verdict == verdict }.map(\.id))
-        var keep = match
-        for id in match {
-            var p = list.first { $0.id == id }?.parent
-            var guardN = 0
-            while let pid = p, ids.contains(pid), guardN < 50 {   // 부모를 따라 위로 (순환 방지)
-                keep.insert(pid)
-                p = list.first { $0.id == pid }?.parent
-                guardN += 1
-            }
-        }
-        let shown = list.filter { keep.contains($0.id) }
-        let shownIds = Set(shown.map(\.id))
-        let roots = shown.filter { $0.parent == nil || !shownIds.contains($0.parent!) }
-        // 실험 가지: 가지 안에서 가장 최근 실험 기준으로 최근 가지가 위
-        let branches: [(t: Double, items: [Item])] = roots.map { r in
-            let f = flatten([r], in: shown, depth: 0)
-            return (f.map(\.0.start).max() ?? r.start, f.map { Item.exp($0.0, $0.1) })
-        }
-        var items = branches.sorted { $0.t > $1.t }.flatMap(\.items)
-        // 자유 연습은 맨 아래 (판단 필터가 '전체'일 때만), 최근 날이 위
+        let shown = list.filter { verdict == "all" || $0.verdict == verdict }.sorted { $0.start > $1.start }
+        var items = shown.map { Item.exp($0, 0) }
         if verdict == "all" {
             var byDay: [String: [PSwing]] = [:]
             for s in m.store.data.swings where s.exp == nil { byDay[PracticeStore.day(s.t), default: []].append(s) }
             items += byDay.keys.filter { cut.isEmpty || $0 >= cut }.sorted(by: >).map { Item.free($0, byDay[$0]!) }
         }
-        return (match, items)
-    }
-
-    /// 실험 가지: 이어 쓴 실험을 부모 아래에 들여 씀
-    private func flatten(_ nodes: [PExp], in list: [PExp], depth: Int) -> [(PExp, Int)] {
-        nodes.flatMap { e in [(e, depth)] + flatten(list.filter { $0.parent == e.id }, in: list, depth: depth + 1) }
+        return (Set(shown.map(\.id)), items)
     }
 
     private var dock: some View {

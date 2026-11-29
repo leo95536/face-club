@@ -23,7 +23,6 @@ struct NewExpView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
     @State private var text = ""
-    @State private var parent: String?
     @State private var fromDay: String?
     @State private var showPast = false
     @State private var empty = false
@@ -50,14 +49,11 @@ struct NewExpView: View {
                         NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day)) 일지에 적어 둔 것") { text = nx.text; fromDay = nx.day }
                     }
                     InputBox(placeholder: empty ? "한 가지만 적어 주세요" : "예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
-                    if let p = store.exp(parent) {
-                        Label("이어 쓰기 · " + p.text, systemImage: "arrow.turn.down.right").font(.caption).foregroundStyle(C.gray).lineLimit(1)
-                    }
                 }
                 Button("시작") {
                     let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !t.isEmpty else { empty = true; return }
-                    store.createExp(text: t, parent: parent, fromDay: fromDay)
+                    store.createExp(text: t, parent: nil, fromDay: fromDay)   // 실험은 한 단계 (위아래 연결 안 만듦)
                     path.removeLast()
                     path.append(.hit)
                 }
@@ -66,12 +62,12 @@ struct NewExpView: View {
                 let past = Array(store.data.exps.filter { $0.ended != nil }.suffix(8).reversed())
                 if !past.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        MoreRow(closed: "지난 실험에서 이어 쓰기", open: $showPast)
+                        MoreRow(closed: "지난 실험 문장 가져오기", open: $showPast)
                         if showPast {
                             VStack(spacing: 0) {
                                 ForEach(Array(past.enumerated()), id: \.element.id) { k, e in
                                     if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
-                                    Button { text = e.text; parent = e.id } label: { PastExpRow(exp: e) }.buttonStyle(.plain)
+                                    Button { text = e.text } label: { PastExpRow(exp: e) }.buttonStyle(.plain)
                                 }
                             }
                             .background(C.card, in: RoundedRectangle(cornerRadius: 14))
