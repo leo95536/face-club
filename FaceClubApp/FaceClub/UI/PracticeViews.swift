@@ -1,6 +1,18 @@
 import AudioToolbox
 import SwiftUI
 
+/// "이번 연습 (· N회차)" + 연습 문장. 연습 중·연습 결과가 같은 틀이라 한 곳에서 (레오 11/30: 단계마다 글자 크기가 달랐음)
+struct PracticeHeader: View {
+    let exp: PExp
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(exp.roundCount > 1 ? "이번 연습 · \(exp.roundCount)회차" : "이번 연습").font(.caption).foregroundStyle(C.gray)
+            Text(exp.text).font(.title3.weight(.bold)).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - 새 실험: 질문이 제목, 최근 숫자 셋, 지난번 메모 제안, 입력, 시작 (+ 지난 실험 이어 쓰기)
 
 /// 큰 숫자 한 칸 (라벨 위 작게, 숫자 아래 크게) — Strava·TrackMan
@@ -120,10 +132,7 @@ struct HitView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let e {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("이번 연습").font(.caption).foregroundStyle(C.gray)
-                        Text(e.text).font(.headline)
-                    }
+                    PracticeHeader(exp: e)
                 }
                 if !link.headReady {
                     NoteRow(icon: link.connected ? "scope" : "dot.radiowaves.left.and.right",
@@ -303,15 +312,14 @@ struct ConfirmView: View {
                     }
                 }()
                 VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(again ? "이번 연습 · \(e.roundCount)회차" : "이번 연습").font(.caption).foregroundStyle(C.gray)
-                        Text(e.text).font(.title3.weight(.bold))
-                    }
+                    PracticeHeader(exp: e)
                     if !during.isEmpty {
                         let md = during.imps.mean
                         HStack(spacing: 0) {
                             BigStat(label: "평균", value: Fmt.deg(md), color: FaceClass(md).color, sub: nb > 0 ? (again ? "지난 " : "전 ") + Fmt.deg(before.imps.mean) : nil)
-                            BigStat(label: "흩어짐", value: "±" + String(format: "%.1f°", during.imps.sd), sub: nb > 1 ? (again ? "지난 ±" : "전 ±") + String(format: "%.1f°", before.imps.sd) : nil)
+                            // 홈 카드와 같은 세 칸: 평균 / 스퀘어(±2° 안) / 예측 적중 (11/30 통일)
+                            let sq = { (l: [PSwing]) in "\(l.imps.filter { abs($0) <= 2 }.count)/\(l.count)" }
+                            BigStat(label: "스퀘어", value: sq(during), color: C.green, sub: nb > 0 ? (again ? "지난 " : "전 ") + sq(before) : nil)
                             BigStat(label: "예측 적중", value: Fmt.pct(during.predAccuracy), sub: nb > 0 ? (again ? "지난 " : "전 ") + Fmt.pct(before.predAccuracy) : nil)
                         }
                         .cardStyle()
