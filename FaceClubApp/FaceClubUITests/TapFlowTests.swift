@@ -257,6 +257,25 @@ final class TapFlowTests: XCTestCase {
         app.buttons["되돌리기"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["이 백업으로 되돌릴까요?"].waitForExistence(timeout: 3))
     }
+
+    /// 해결된 문제로 연습하면 다시 열림: 버튼 "다시 열고 연습" → 안내 → 시작 (D12)
+    func testPracticeOnSolvedProblemReopens() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "problem2"]
+        app.launch()
+        let go = app.buttons["다시 열고 연습"]
+        XCTAssertTrue(go.waitForExistence(timeout: 8))
+        go.tap()
+        XCTAssertTrue(app.staticTexts["어떤 문제를 고칠까요?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["reopenNote"].exists, "다시 열린다는 안내가 없음")
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        field.tap(); field.typeText("오른손을 덜 쓴다")
+        app.buttons["시작"].tap()
+        XCTAssertTrue(app.navigationBars["연습 중"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["문제"].waitForExistence(timeout: 5) || app.staticTexts["큐"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["문제 · 해결됨"].exists, "아직 해결됨으로 남아 있음")
+    }
 }
 
 extension XCUIElement {

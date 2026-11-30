@@ -63,8 +63,10 @@ struct PracticeDock: View {
                 Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
                 Button("새 연습") { m.draftProblem = e.problem; path.append(.newExp) }.buttonStyle(.bigGhost)
             } else {
+                // 해결된 문제는 "다시 열고 연습": 연습을 시작하면 다시 열림 (D12)
+                let solved = m.store.problem(problem)?.solved != nil
                 Button { m.draftProblem = problem; path.append(.newExp) } label: {
-                    Label(problem == nil ? "새 연습" : "이 문제로 연습", systemImage: "plus")
+                    Label(problem == nil ? "새 연습" : solved ? "다시 열고 연습" : "이 문제로 연습", systemImage: solved ? "arrow.uturn.backward" : "plus")
                 }
                 .buttonStyle(.big)
             }

@@ -143,6 +143,8 @@ struct PProblem: Codable, Identifiable, Equatable {
 struct PDay: Codable, Equatable {
     var next: String?
     var used: Bool?
+    /// "다음에 해 볼 것"을 적은 연습의 문제. 그 문제로 새 연습할 때만 제안 (D13). nil = 예전 기록 · 어디서나
+    var nextProblem: String?
     /// 그날 자유 연습 메모 (실험 메모와 같은 자리, 레오 11/30)
     var memo: String?
 }

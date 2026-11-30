@@ -124,6 +124,7 @@ enum DemoData {
         d.days[PracticeStore.day(dayStart(3, hour: 8))]?.used = true
         d.days[PracticeStore.day(dayStart(0, hour: 8)), default: PDay()].next = "템포를 빠르게 해도 유지되는지 본다"
         d.days[PracticeStore.day(dayStart(0, hour: 8))]?.used = false
+        d.days[PracticeStore.day(dayStart(0, hour: 8))]?.nextProblem = "p_demo0"   // 드라이버 · 슬라이스 연습 뒤에 적음
         d.set.base = d.swings.last { $0.star && $0.exp != nil }?.id ?? d.swings.last { $0.star }?.id
         return d
     }

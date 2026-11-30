@@ -514,3 +514,15 @@ final class BackupTests: XCTestCase {
         for b in s.backups() { try? FileManager.default.removeItem(at: b.url) }
     }
 }
+
+/// "다음에 해 볼 것"은 적은 문제로 새 연습할 때만 제안 (D13)
+final class NextNoteTests: XCTestCase {
+    func testNextNoteFollowsProblem() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json"); s.data = PData()
+        s.setNext(day: "2026-11-30", "템포를 빠르게", problem: "pA")
+        XCTAssertEqual(s.nextNote(for: "pA")?.text, "템포를 빠르게")
+        XCTAssertNil(s.nextNote(for: "pB"), "다른 문제에는 제안하지 않음")
+        s.setNext(day: "2026-11-28", "예전 메모")            // 문제 없이 적은 예전 것은 어디서나
+        XCTAssertEqual(s.nextNote(for: "pB")?.text, "예전 메모")
+    }
+}

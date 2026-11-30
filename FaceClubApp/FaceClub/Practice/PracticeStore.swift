@@ -470,8 +470,18 @@ final class PracticeStore {
         return nil
     }
 
-    func setNext(day: String, _ text: String) {
+    /// 이 문제로 새 연습할 때 제안할 "다음에 해 볼 것": 같은 문제에서 적은 것(또는 문제 없이 적은 예전 것)
+    func nextNote(for problem: String?) -> (day: String, text: String)? {
+        for d in data.days.keys.sorted(by: >) {
+            guard let day = data.days[d], let n = day.next, !n.isEmpty, day.used != true else { continue }
+            if day.nextProblem == nil || day.nextProblem == problem { return (d, n) }
+        }
+        return nil
+    }
+
+    func setNext(day: String, _ text: String, problem: String? = nil) {
         data.days[day, default: PDay()].next = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        data.days[day]?.nextProblem = problem
         data.days[day]?.used = false
         save()
     }

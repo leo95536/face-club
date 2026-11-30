@@ -138,6 +138,11 @@ struct NewExpView: View {
                         Text(open.isEmpty ? "클럽과 증상" : "또는 새로").font(T.label).foregroundStyle(C.gray)
                         Toggles(items: PProblem.clubs.map { ($0, $0) }, sel: Binding(get: { club }, set: { club = $0; pickNew() }))
                         Toggles(items: PProblem.misses.map { ($0, $0) }, sel: Binding(get: { miss }, set: { miss = $0; pickNew() }))
+                        if let p = store.problem(problemId), p.solved != nil {   // D12
+                            Label("해결됨으로 표시한 문제예요 · 시작하면 다시 열려요", systemImage: "arrow.uturn.backward")
+                                .font(T.sub).foregroundStyle(C.gray)
+                                .accessibilityIdentifier("reopenNote")
+                        }
                         if showCustom {
                             InputBox(placeholder: "문제 이름 직접 적기  예) 아이언 생크", text: $custom, lines: 1...2)
                                 .onChange(of: custom) { _, _ in pickNew() }
@@ -173,7 +178,7 @@ struct NewExpView: View {
                             .background(C.card, in: RoundedRectangle(cornerRadius: 14))
                         }
                     }
-                    if let nx = store.lastNext, text.isEmpty, cueId == nil {
+                    if let nx = store.nextNote(for: problemId), text.isEmpty, cueId == nil {
                         NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromDay = nx.day }
                     }
                     InputBox(placeholder: empty ? "큐를 고르거나 한 가지만 적어 주세요" : "새 큐 적기  예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
@@ -220,6 +225,9 @@ struct NewExpView: View {
     private func start() {
         let store = m.store
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (cueId.flatMap(store.exp) != nil) || !t.isEmpty else { empty = true; return }
+        // 해결된 문제로 연습하면 다시 연다 (다시 생겼다는 뜻, D12)
+        if let p = store.problem(problemId), p.solved != nil { store.setSolved(p.id, false) }
         if let id = cueId, store.exp(id) != nil {
             if store.activeExp?.id == id || store.resumeExp(id) { path.removeLast(); path.append(.hit) }   // 고른 큐로 새 회차
             return
@@ -506,7 +514,7 @@ struct ConfirmView: View {
                         store.finishExp(verdict: nil, memo: memo)
                         store.setStars(e.id, stars == 0 ? nil : stars)
                         if !next.trimmingCharacters(in: .whitespaces).isEmpty || store.data.days[PracticeStore.today]?.next != nil {
-                            store.setNext(day: PracticeStore.today, next)
+                            store.setNext(day: PracticeStore.today, next, problem: e.problem)
                         }
                         if let pid = e.problem {
                             path = [.problem(pid)]   // 그 문제 화면으로 (흐름도)
