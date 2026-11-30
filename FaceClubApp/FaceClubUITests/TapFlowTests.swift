@@ -2,6 +2,13 @@ import XCTest
 
 /// 실제 화면을 눌러 보는 테스트 (11/29: 홈 실험을 펼친 뒤 임팩트 그래프 점을 누르면 앱이 죽던 문제)
 final class TapFlowTests: XCTestCase {
+    /// 아래 떠 있는 버튼·탭 바에 가리지 않게 화면 위쪽 65% 안으로 올림 (11/30 탭 바가 생긴 뒤)
+    private func bringUp(_ e: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 where e.frame.maxY > app.frame.height * 0.65 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
+    }
+
     func testTapImpactDotOnHomeOpensSwing3D() {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "homeopen"]     // 데모 기록 + 첫 실험 펼침
@@ -43,9 +50,9 @@ final class TapFlowTests: XCTestCase {
         app.launchArguments = ["-shot", "homeopen"]
         app.launch()
         XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
-        app.swipeUp()
-        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS '10:0'")).firstMatch
+        let row = app.buttons.containing(NSPredicate(format: "label MATCHES '^1, [0-9]+:[0-9]{2}, .*'")).firstMatch   // 스윙 줄 "1, 19:00, −0.4°"
         XCTAssertTrue(row.waitForExistence(timeout: 3), "스윙 줄이 없음")
+        bringUp(row, in: app)
         row.tap()
         XCTAssertTrue(app.navigationBars["스윙 3D"].waitForExistence(timeout: 5), "3D 시트가 열리지 않음")
     }
@@ -71,9 +78,10 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
         let first = app.buttons.containing(NSPredicate(format: "label BEGINSWITH '1회차'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 3), "1회차 줄이 없음")
-        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS '10:05'")).firstMatch.exists, "처음엔 최근 회차만")
+        bringUp(first, in: app)
+        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label MATCHES '^[0-9]+, 19:0[0-9], .*'")).firstMatch.exists, "처음엔 최근 회차만")
         first.tap()
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS '10:05'")).firstMatch.waitForExistence(timeout: 3), "1회차 스윙이 안 보임")
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label MATCHES '^[0-9]+, 19:0[0-9], .*'")).firstMatch.waitForExistence(timeout: 3), "1회차 스윙이 안 보임")
     }
 
     /// 실험 결과(마치기) 화면 그래프 점도 누르면 그 스윙 3D (11/30)
@@ -102,18 +110,16 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 5), "저장 뒤 그 문제 화면으로 가지 않음")   // 11/30 새 흐름
     }
 
-    /// 실험을 펼친 채 같은 날 자유 연습을 펼쳐도 실험은 닫히지 않음 (11/30: 앞 카드가 닫히며 화면이 튀던 문제)
+    /// 자유 연습을 펼친 채 같은 날 연습 카드를 펼쳐도 앞 카드는 닫히지 않음 (11/30: 앞 카드가 닫히며 화면이 튀던 문제)
     func testOpeningFreeKeepsExperimentOpen() {
         let app = XCUIApplication()
-        app.launchArguments = ["-shot", "homeopen"]
+        app.launchArguments = ["-shot", "freeopen"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
-        let free = app.buttons.containing(NSPredicate(format: "label CONTAINS '자유 연습' AND label CONTAINS '스윙'")).firstMatch   // 보기 토글 [자유 연습]이 아니라 카드
-        for _ in 0..<4 where !free.isHittable {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
-        }
-        free.tap()
-        XCTAssertTrue(app.staticTexts.matching(identifier: "swingFlowTitle").element(boundBy: 1).waitForExistence(timeout: 3), "자유 연습이 펼쳐지지 않았거나 실험이 닫힘")
+        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8), "자유 연습이 안 펼쳐짐")
+        let card = app.buttons.containing(NSPredicate(format: "label CONTAINS '오른 팔꿈치'")).firstMatch   // 오늘 첫 연습 카드
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        card.tap()
+        XCTAssertTrue(app.staticTexts.matching(identifier: "swingFlowTitle").element(boundBy: 1).waitForExistence(timeout: 3), "연습 카드가 펼쳐지지 않았거나 자유 연습이 닫힘")
         XCTAssertEqual(app.staticTexts.matching(identifier: "swingFlowTitle").count, 2)
     }
 

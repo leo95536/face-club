@@ -46,6 +46,8 @@ final class AppModel {
         if on {
             link.disconnect()
             store.useFile("practice_sim.json")
+            // 데모 기록이 비어 있으면 3주치로 채움 (레오 11/30: 데모로 모든 화면을 시험)
+            if store.data.problems.isEmpty { store.data = DemoData.make(); store.saveNow() }
             let s = Simulator(link: link)
             sim = s
             simOn = true

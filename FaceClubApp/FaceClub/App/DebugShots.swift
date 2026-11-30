@@ -24,6 +24,7 @@ enum DebugShots {
         UserDefaults.standard.set("all", forKey: "home.verdict")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
         UserDefaults.standard.removeObject(forKey: "debug.openId")
+        if shot == "homeopen" { UserDefaults.standard.set("e_demo3", forKey: "debug.openId") }   // 오늘 처음 친 큐 (회차 1개, 순위 대기)
 
         func swing(_ imp: Double, pred: FaceClass?) {
             if let f = Simulator.film(impact: imp) { m.link.lastFilm = f; s.record(f) }
@@ -55,15 +56,9 @@ enum DebugShots {
                 UserDefaults.standard.set(e.id, forKey: "debug.openId")
                 UserDefaults.standard.set(true, forKey: "debug.open")
             }
-        case "rounds":   // 11/26 실험을 오늘 다시 연습해 2회차가 있는 실험을 펼침
-            if let e = s.data.exps.first(where: { $0.text.hasPrefix("왼손 등을 하늘 쪽으로 덜") }), s.resumeExp(e.id) {
-                s.inHit = true
-                for v in [0.4, -0.8, 1.6, -0.3, 0.9, -1.2] { swing(v, pred: .s) }
-                s.inHit = false
-                s.finishExp(verdict: .ok, memo: e.memo)
-                UserDefaults.standard.set(e.id, forKey: "debug.openId")
-                UserDefaults.standard.set(true, forKey: "debug.open")
-            }
+        case "rounds":   // 여러 날 회차가 있는 큐(드라이버 · 슬라이스 1위)를 펼침
+            UserDefaults.standard.set("e_demo0", forKey: "debug.openId")
+            UserDefaults.standard.set(true, forKey: "debug.open")
         case "again":   // 마친 실험을 다시 해서 2회차 실험 결과 화면
             if let e = s.data.exps.max(by: { $0.start < $1.start }), s.resumeExp(e.id) {
                 s.inHit = true

@@ -175,8 +175,8 @@ final class PracticeTests: XCTestCase {
     func testDemoData() {
         let d = DemoData.make()
         XCTAssertGreaterThan(d.swings.count, 80)
-        XCTAssertEqual(d.exps.count, 7)
-        XCTAssertEqual(d.exps.filter { $0.parent != nil }.count, 4)
+        XCTAssertEqual(d.exps.count, 14)                          // 11/30: 문제 4개에 큐 14개
+        XCTAssertTrue(d.exps.allSatisfy { $0.problem != nil })
         XCTAssertTrue(d.swings.allSatisfy { $0.curve.count == PracticeStore.curvePoints })
     }
 }
@@ -441,5 +441,28 @@ final class ProblemRankingTests: XCTestCase {
         let backups = try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
             .filter { $0.hasPrefix(url.deletingPathExtension().lastPathComponent + "-before-v2") }
         XCTAssertEqual(backups.count, 1, "옮기기 전 백업")
+    }
+}
+
+/// 데모 기록: 모든 화면을 시험할 만큼 들어 있나 (11/30 레오)
+final class DemoDataTests: XCTestCase {
+    func testDemoCoversScreens() {
+        let t0 = Date()
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json")
+        s.data = DemoData.make()
+        print("demo make seconds", Date().timeIntervalSince(t0), "swings", s.data.swings.count)
+        XCTAssertEqual(s.openProblems.count, 3); XCTAssertEqual(s.solvedProblems.count, 1)
+        let slice = s.ranking("p_demo0")
+        XCTAssertEqual(slice.top.count, 3); XCTAssertEqual(slice.waiting.count, 1); XCTAssertEqual(slice.records.count, 2)
+        XCTAssertEqual(slice.top.first?.id, "e_demo0")
+        let push = s.ranking("p_demo1")
+        XCTAssertTrue(push.manual); XCTAssertNotNil(push.better, "내 순서 + 더 좋은 큐 알림")
+        XCTAssertTrue(s.ranking("p_demo3").top.isEmpty, "순위 대기만 있는 문제")
+        XCTAssertEqual(s.exp("e_demo0")?.roundCount, 4)
+        XCTAssertNotNil(s.baseSwing)
+        XCTAssertTrue(s.data.swings.contains { $0.star } && s.data.swings.contains { !$0.memo.isEmpty })
+        XCTAssertNotNil(s.lastNext)
+        // 평균이 정한 값 근처 (분석 치우침 보정)
+        XCTAssertEqual(s.stat(s.exp("e_demo0")!).avg, -0.3, accuracy: 0.8)
     }
 }
