@@ -102,7 +102,6 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     Text("FaceClub").font(.largeTitle.weight(.bold))
                     Spacer()
-                    Button { path.append(.view3d) } label: { Image(systemName: "cube").roundIcon() }
                     Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
                 }
                 .padding(.top, 4)
