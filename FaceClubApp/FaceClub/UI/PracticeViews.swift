@@ -3,11 +3,16 @@ import SwiftUI
 
 /// "이번 연습 (· N회차)" + 연습 문장. 연습 중·연습 결과가 같은 틀이라 한 곳에서 (레오 11/30: 단계마다 글자 크기가 달랐음)
 struct PracticeHeader: View {
-    let exp: PExp
+    let label: String
+    let text: String
+    init(exp: PExp) { label = exp.roundCount > 1 ? "이번 연습 · \(exp.roundCount)회차" : "이번 연습"; text = exp.text }
+    private init(label: String, text: String) { self.label = label; self.text = text }
+    /// 자유 연습일 때
+    static var free: PracticeHeader { PracticeHeader(label: "자유 연습", text: "정하지 않고 치는 중") }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(exp.roundCount > 1 ? "이번 연습 · \(exp.roundCount)회차" : "이번 연습").font(.caption).foregroundStyle(C.gray)
-            Text(exp.text).font(.title3.weight(.bold)).multilineTextAlignment(.leading)
+            Text(label).font(.caption).foregroundStyle(C.gray)
+            Text(text).font(.title3.weight(.bold)).multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -125,7 +130,7 @@ struct PastExpRow: View {
 struct HitView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
-    @State private var showList = false
+    @State private var sheet: SwingSheet?
 
     var body: some View {
         let store = m.store, link = m.link
@@ -135,6 +140,8 @@ struct HitView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let e {
                     PracticeHeader(exp: e)
+                } else {
+                    PracticeHeader.free   // 자유 연습도 같은 자리에 머리 (11/30)
                 }
                 if !link.headReady {
                     NoteRow(icon: link.connected ? "scope" : "dot.radiowaves.left.and.right",
@@ -144,29 +151,37 @@ struct HitView: View {
                     }
                 }
                 main.frame(maxWidth: .infinity, minHeight: 300)
+                // 이번 스윙: 홈 스윙 목록과 같은 모양, 줄을 누르면 스윙 3D (11/30)
+                if !sess.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SwingRows(list: sess, onSwing: { l, i in sheet = SwingSheet(list: l, index: i) }, limit: 5)
+                        // 예측을 기다리는 방금 스윙은 빼고, 진짜 가린 결과가 있을 때만
+                        let waiting = store.hit.step == .predict || store.hit.step == .conf ? store.hit.id : nil
+                        if sess.contains(where: { store.masked($0) && $0.id != waiting }) {
+                            Label("가린 결과는 연습을 마치면 보여요", systemImage: "eye.slash").font(.caption).foregroundStyle(C.gray)
+                        }
+                    }
+                    .cardStyle()
+                }
+            }
+            .padding(16)
+            .padding(.bottom, 80)
+        }
+        .navigationTitle(e != nil ? "연습 중" : "자유 연습")
+        .navigationBarTitleDisplayMode(.inline)
+        // 연습 마치기는 화면 아래 고정 (내용 높이와 상관없이 같은 자리, 11/30)
+        .safeAreaInset(edge: .bottom) {
+            Group {
                 if e != nil {
                     Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.big)
                 } else {
                     Button("연습 마치기") { store.endFree(); m.homeFocus = "free" + PracticeStore.today; path = [] }.buttonStyle(.big)
                 }
-                if !sess.isEmpty {
-                    MoreRow(closed: "이번 스윙 \(sess.count)", open: $showList)
-                    if showList {
-                        if sess.contains(where: store.masked) {
-                            Label("가린 결과는 " + (e != nil ? "연습을 마치면" : "연습을 마치면") + " 보여요", systemImage: "eye.slash").font(.caption).foregroundStyle(C.gray)
-                        }
-                        SwingListView(list: sess)
-                        if link.lastFilm != nil, let last = sess.last, !store.masked(last) {
-                            Button("마지막 스윙 3D") { path.append(.view3d) }.buttonStyle(.bigGhost)
-                        }
-                    }
-                }
             }
-            .padding(16)
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
+            .background(LinearGradient(colors: [C.bg.opacity(0), C.bg, C.bg], startPoint: .top, endPoint: .bottom))
         }
-        .navigationTitle(e != nil ? "연습 중" : "자유 연습")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Text("\(sess.count)번").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(C.gray) } }
+        .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
         .onAppear { store.inHit = true; UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { store.inHit = false; UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: store.hit) { old, new in
@@ -257,15 +272,19 @@ struct ResultView: View {
                 }
                 .font(.title2.weight(.bold)).foregroundStyle(k.color)
                 predLine(k)
-                if let base = store.baseSwing, base.id != s.id {
+                let base = store.baseSwing.flatMap { $0.id != s.id ? $0 : nil }
+                if let base {
                     HStack(spacing: 6) {
                         Image(systemName: "pin.fill").font(.caption)
                         Text("기준 대비")
                         Text(Fmt.deg(s.imp - base.imp)).font(.num(15, .semibold)).foregroundStyle(C.text)
                     }
                     .font(.subheadline).foregroundStyle(C.gray).padding(.top, 20)
-                    CurveChart(lines: [CurveLine(id: "b", curve: base.curve, ti: base.ti, color: Color(hex: 0x8E8E93), dashed: true),
-                                       CurveLine(id: "s", curve: s.curve, ti: s.ti, color: C.text)], height: 110)
+                }
+                // 스윙 3D의 곡선과 같은 그림 (11/30). 기준 스윙이 있으면 점선으로 겹침
+                if let f = store.film(of: s) {
+                    OpenCurve(film: f, pos: Double(f.impact?.i ?? f.samples.count - 1), base: base.flatMap { store.film(of: $0) }, title: "열림 곡선 · 임팩트 " + Fmt.deg(s.imp))
+                        .padding(.top, base == nil ? 20 : 4)
                 }
             }
         }
@@ -377,97 +396,4 @@ struct ConfirmView: View {
 // 레오 결정 (11/29): 시안 A(시트) + C(스윙 줄)를 합침. 실험 문장을 맨 위에, 그 밑에 스윙을 쭉 나열
 
 // MARK: - 스윙 목록 (④ R1 + 필터, ⑤ 곡선 겹치기, 📌 기준)
-
-struct SwingListView: View {
-    @Environment(AppModel.self) private var m
-    let list: [PSwing]
-    @State private var filter = "all"
-    @State private var checked: [String] = []
-    @State private var openRow: String?
-    private static let colors: [Color] = [Color(hex: 0xFFA94D), Color(hex: 0xB197FC), Color(hex: 0x63E6BE), Color(hex: 0xF783AC)]
-
-    var body: some View {
-        let store = m.store
-        let numbered = list.enumerated().map { (n: $0.offset + 1, s: $0.element) }
-        let shown = numbered.filter { filter == "all" || (filter == "star" && $0.s.star) || (filter == "memo" && !$0.s.memo.isEmpty) }
-        let chk = checked.compactMap { id in list.first { $0.id == id } }.filter { !store.masked($0) }
-        VStack(alignment: .leading, spacing: 0) {
-            Toggles(items: [("all", "모두 \(list.count)"), ("star", "별표 \(list.filter(\.star).count)"), ("memo", "메모 \(list.filter { !$0.memo.isEmpty }.count)")], sel: $filter)
-                .padding(.bottom, 8)
-            if !chk.isEmpty {
-                let base = store.baseSwing
-                CurveChart(lines: chk.enumerated().map { CurveLine(id: $0.element.id, curve: $0.element.curve, ti: $0.element.ti, color: Self.colors[$0.offset % 4]) }
-                           + (base.map { [CurveLine(id: "base", curve: $0.curve, ti: $0.ti, color: Color(hex: 0xAAAABB), dashed: true)] } ?? []))
-                HStack {
-                    ForEach(Array(chk.enumerated()), id: \.offset) { i, s in
-                        Text("━ \(Fmt.hm(s.t)) \(Fmt.deg(s.imp))").foregroundStyle(Self.colors[i % 4])
-                    }
-                    if base != nil { Text("┅ 기준").foregroundStyle(C.gray) }
-                    Spacer()
-                    Button("지우기") { checked = [] }.foregroundStyle(C.link)
-                }
-                .font(.caption).padding(.vertical, 6)
-            }
-            if shown.isEmpty {
-                Text(list.isEmpty ? "아직 스윙이 없어요" : "해당하는 스윙이 없어요").font(.subheadline).foregroundStyle(C.gray)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
-            }
-            ForEach(shown.reversed(), id: \.s.id) { item in
-                row(item.n, item.s)
-                Divider().overlay(C.line)
-            }
-        }
-    }
-
-    @ViewBuilder private func row(_ n: Int, _ s: PSwing) -> some View {
-        let store = m.store
-        let masked = store.masked(s)
-        let isBase = store.data.set.base == s.id
-        let k = FaceClass(s.imp)
-        let pred = s.pred.flatMap(FaceClass.init(rawValue:))
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Group { if isBase { Image(systemName: "pin.fill").foregroundStyle(C.text) } else { Text("\(n)").monospacedDigit() } }
-                    .font(.caption).foregroundStyle(C.gray).frame(width: 30, alignment: .leading)
-                Text(Fmt.hm(s.t)).font(.caption).foregroundStyle(C.gray).frame(width: 40, alignment: .leading)
-                Text(pred.map { "예측 " + $0.name } ?? "").font(.caption).foregroundStyle(C.gray).frame(width: 70, alignment: .leading)
-                Spacer()
-                if masked {
-                    Image(systemName: "eye.slash").foregroundStyle(C.gray)
-                } else {
-                    if let p = pred { Image(systemName: p == k ? "checkmark" : "xmark").font(.caption.weight(.bold)).foregroundStyle(p == k ? C.green : C.gray) }
-                    Text(Fmt.deg(s.imp)).font(.num(16, .semibold)).foregroundStyle(k.color)
-                }
-                Button { store.toggleStar(s.id) } label: {
-                    Image(systemName: s.star ? "star.fill" : "star").foregroundStyle(s.star ? C.gold : C.gray)
-                }
-                .buttonStyle(.plain)
-                Button {
-                    if let i = checked.firstIndex(of: s.id) { checked.remove(at: i) } else { checked.append(s.id); if checked.count > 4 { checked.removeFirst() } }
-                } label: {
-                    Image(systemName: checked.contains(s.id) ? "chart.xyaxis.line" : "chart.xyaxis.line").foregroundStyle(masked ? .clear : checked.contains(s.id) ? C.text : C.line)
-                }
-                .buttonStyle(.plain)
-                .disabled(masked)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture { openRow = openRow == s.id ? nil : s.id }
-            if openRow == s.id {
-                HStack {
-                    if !masked {
-                        Button { store.setBase(s.id) } label: { Label(isBase ? "기준 해제" : "기준으로", systemImage: isBase ? "pin.slash" : "pin") }.buttonStyle(PillButtonStyle())
-                    }
-                    Spacer()
-                    Text("최대 회전 \(Fmt.int(s.peak))°/s" + (s.peak >= 1900 ? " (센서 한계 근처)" : "")).font(.caption).foregroundStyle(s.peak >= 1900 ? C.red : C.gray)
-                }
-                .padding(.leading, 30)
-            } else if !s.memo.isEmpty {
-                Text(s.memo).font(.footnote).foregroundStyle(C.text2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 30)
-            }
-        }
-        .padding(.vertical, 8)
-    }
-}
 

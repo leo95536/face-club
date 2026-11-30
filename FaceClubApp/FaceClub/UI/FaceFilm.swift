@@ -64,33 +64,44 @@ struct FaceStrip: View {
 struct OpenCurve: View {
     let film: Film
     let pos: Double
+    /// 기준 스윙 (점선으로 겹침). 길이가 달라 x는 0~1로 맞춤
+    var base: Film? = nil
+    var title: String? = nil
 
     var body: some View {
         let sm = film.samples
         let iTop = film.cuts[3].i
-        let opens = sm.map(\.open)
+        let opens = sm.map(\.open) + (base?.samples.map(\.open) ?? [])
         let lo = (min(-10, opens.min() ?? 0) / 10).rounded(.down) * 10, hi = (max(10, opens.max() ?? 0) / 10).rounded(.up) * 10
         let i0 = min(Int(pos), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
         let cur = sm[i0].open + (sm[i1].open - sm[i0].open) * (pos - Double(i0))
         VStack(alignment: .leading, spacing: 2) {
-            Text("열림 곡선 · 지금 " + Fmt.deg(cur)).font(.caption2).foregroundStyle(C.gray)
+            Text(title ?? "열림 곡선 · 지금 " + Fmt.deg(cur)).font(.caption2).foregroundStyle(C.gray)
+            let nx = { (i: Double) in i / Double(max(1, sm.count - 1)) }
             Chart {
+                if let b = base {
+                    let bs = b.samples
+                    ForEach(0..<bs.count, id: \.self) { i in
+                        LineMark(x: .value("i", Double(i) / Double(max(1, bs.count - 1))), y: .value("o", bs[i].open), series: .value("p", "base"))
+                            .foregroundStyle(C.gray).lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    }
+                }
                 RuleMark(y: .value("0", 0)).foregroundStyle(C.text.opacity(0.2)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 ForEach(0...iTop, id: \.self) { i in
-                    LineMark(x: .value("i", Double(i)), y: .value("o", sm[i].open), series: .value("p", "back"))
+                    LineMark(x: .value("i", nx(Double(i))), y: .value("o", sm[i].open), series: .value("p", "back"))
                         .foregroundStyle(Color(Scene3D.backColor)).lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
                 ForEach(iTop..<sm.count, id: \.self) { i in
-                    LineMark(x: .value("i", Double(i)), y: .value("o", sm[i].open), series: .value("p", "down"))
+                    LineMark(x: .value("i", nx(Double(i))), y: .value("o", sm[i].open), series: .value("p", "down"))
                         .foregroundStyle(Color(Scene3D.downColor)).lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
                 if let imp = film.impact {
-                    PointMark(x: .value("i", Double(imp.i)), y: .value("o", imp.open)).foregroundStyle(C.gold).symbolSize(40)
+                    PointMark(x: .value("i", nx(Double(imp.i))), y: .value("o", imp.open)).foregroundStyle(C.gold).symbolSize(40)
                 }
-                RuleMark(x: .value("pos", pos)).foregroundStyle(Color(IronModel.arrowColor).opacity(0.8)).lineStyle(StrokeStyle(lineWidth: 1.5))
-                PointMark(x: .value("pos", pos), y: .value("o", cur)).foregroundStyle(Color(IronModel.arrowColor)).symbolSize(70)
+                RuleMark(x: .value("pos", nx(pos))).foregroundStyle(Color(IronModel.arrowColor).opacity(0.8)).lineStyle(StrokeStyle(lineWidth: 1.5))
+                PointMark(x: .value("pos", nx(pos)), y: .value("o", cur)).foregroundStyle(Color(IronModel.arrowColor)).symbolSize(70)
             }
-            .chartXScale(domain: 0...Double(max(1, sm.count - 1)))
+            .chartXScale(domain: 0...1)
             .chartYScale(domain: lo...hi)
             .chartXAxis(.hidden)
             .chartYAxis {
@@ -99,6 +110,7 @@ struct OpenCurve: View {
                 }
             }
             .frame(height: 100)
+            .padding(.vertical, 8)   // 위아래 눈금 글자가 제목·아래 글자와 겹치지 않게
             HStack { Text("어드레스"); Spacer(); Text("톱"); Spacer(); Text("피니시") }.font(.caption2).foregroundStyle(C.gray)
         }
         .padding(8)

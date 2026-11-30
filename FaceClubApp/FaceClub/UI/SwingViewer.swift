@@ -36,7 +36,14 @@ struct SwingViewer: View {
                             if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
                                 Image(systemName: p == k ? "checkmark.circle.fill" : "xmark.circle").font(.caption).foregroundStyle(p == k ? C.green : C.gray)
                             }
-                            if s.star { Image(systemName: "star.fill").font(.caption).foregroundStyle(C.gold) }
+                            if !masked {   // 별표 (연습 중 목록에서 옮김, 11/30)
+                                Button { store.toggleStar(s.id) } label: {
+                                    Image(systemName: (store.swing(s.id)?.star ?? s.star) ? "star.fill" : "star").font(.subheadline)
+                                        .foregroundStyle((store.swing(s.id)?.star ?? s.star) ? C.gold : C.gray)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("별표")
+                            }
                             if !masked {   // 기준 스윙 핀 (레오 11/30 한 화면)
                                 let isBase = store.data.set.base == s.id
                                 Button { store.setBase(s.id) } label: {
