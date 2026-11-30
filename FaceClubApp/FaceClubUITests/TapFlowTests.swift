@@ -276,6 +276,17 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["문제"].waitForExistence(timeout: 5) || app.staticTexts["큐"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["문제 · 해결됨"].exists, "아직 해결됨으로 남아 있음")
     }
+
+    /// 센서 없이 연습 화면: "끊겼어요"가 아니라 연결 안 됨 + 이유, "스윙하세요" 대신 기다리는 것 (D16)
+    func testPracticeWithoutSensor() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "hitnosensor"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["센서가 연결되지 않았어요"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["센서가 준비되면 시작해요"].exists)
+        XCTAssertFalse(app.staticTexts["스윙하세요"].exists)
+        XCTAssertFalse(app.buttons["데모 스윙"].exists)
+    }
 }
 
 extension XCUIElement {

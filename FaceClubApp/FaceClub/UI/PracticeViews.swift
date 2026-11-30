@@ -261,8 +261,9 @@ struct HitView: View {
                 }
                 if !link.headReady {   // 센서 끊김·보정 필요: 누르면 바로 다시 연결 / 보정 (탭 구조라 "홈에서"는 뺌, 12/1)
                     NoteRow(icon: link.connected ? "scope" : "dot.radiowaves.left.and.right",
-                            title: link.connected ? "보정이 필요해요" : (link.conn == .off ? "센서가 끊겼어요" : "센서 연결 중…"),
-                            sub: link.connected ? "세 동작, 약 15초" : (link.conn == .off ? "눌러서 다시 연결" : "잠시만요"), tint: C.gold) {
+                            title: link.connected ? "보정이 필요해요" : (link.conn == .off ? "센서가 연결되지 않았어요" : "센서 연결 중…"),
+                            // 끊긴 이유(못 찾음 · 블루투스 꺼짐 · 끊어짐)가 있으면 그대로, 없으면 할 일만 (한 번도 연결 안 했는데 "끊겼어요"라고 하지 않게)
+                            sub: link.connected ? "세 동작, 약 15초" : (link.conn == .off ? (link.message.isEmpty || link.message == "연결을 끊었습니다" ? "눌러서 연결" : link.message) : "잠시만요"), tint: C.gold) {
                         if link.connected { path.append(.calibration) } else if link.conn == .off { m.connectTapped() }
                     }
                 }
@@ -335,8 +336,9 @@ struct HitView: View {
         } else {
             VStack(spacing: Space.inner) {
                 Image(systemName: "figure.golf").font(.system(size: 52, weight: .light)).foregroundStyle(C.gray)
-                Text("스윙하세요").font(T.heading).foregroundStyle(C.gray)
-                if m.simOn {
+                // 센서가 준비 안 됐으면 "스윙하세요" 대신 무엇을 기다리는지 (위 안내 줄과 같이)
+                Text(m.link.headReady ? "스윙하세요" : "센서가 준비되면 시작해요").font(T.heading).foregroundStyle(C.gray)
+                if m.simOn && m.link.headReady {
                     Button("데모 스윙") { m.sim?.swing() }.buttonStyle(PillButtonStyle())
                 }
             }
