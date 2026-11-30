@@ -48,12 +48,7 @@ struct NewExpView: View {
                 if rec.count >= 3 {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeader("최근 \(rec.count)번")
-                        HStack(spacing: 0) {
-                            BigStat(label: "평균", value: Fmt.deg(rec.imps.mean), color: FaceClass(rec.imps.mean).color)
-                            BigStat(label: "흩어짐", value: "±" + String(format: "%.1f°", rec.imps.sd))
-                            BigStat(label: "예측 적중", value: Fmt.pct(rec.predAccuracy))
-                        }
-                        .cardStyle()
+                        StatRow(list: rec).cardStyle()   // 홈·연습 결과와 같은 세 칸 (11/30 통일)
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
