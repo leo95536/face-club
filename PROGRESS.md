@@ -3,6 +3,20 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 00:04 — [자율 6시간 4단계] 결과 카드 한 틀 + 숨긴 결과 새는 버그 + 센서 끊김 안내
+- 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `App/DebugShots.swift`, UI 테스트):
+  - 결과 보여주기 방식(공개 · 숨김 · 범위 안 · 범위 밖 · 5번 묶음)을 한 틀로 (D7).
+    - 공개 방식 칩 → 높이 고정 큰 자리 → 판정 줄 → 예측 줄 → 자세히.
+  - **버그**: 숨긴 결과에 "예측 적중"이 떠서 결과가 드러났음 → "예측 ○○ 기록"만.
+  - 연습 중 센서 끊김: "홈에서 연결하세요"(틀린 안내) → "센서가 끊겼어요 · 눌러서 다시 연결" (D8).
+  - 개발용 화면 `-shot revhidden / revquiet / revbundle / revalert`.
+  - 테스트 파일 끝에 붙인 새 테스트가 클래스 밖에 들어가 안 돌던 것을 찾아 옮김.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - UI 15개 통과 (숨긴 결과가 안 새는지 추가).
+  - 화면 `docs/ios_app/tour/result_cards.png`.
+- 다음: 5단계 스윙 3D · 기록 탭 점검.
+- 커밋: `77a03ee` Give every result reveal one card template and fix a hidden-result leak. 이 기록은 아래 커밋.
+
 ## 2026-11-30 23:58 — [자율 6시간 3단계] 큐 · 문제 고치기 · 옮기기 · 지우기 (⋯ 메뉴)
 - 한 일 (`FaceClubApp/FaceClub/Practice/PracticeStore.swift`, `UI/CueViews.swift`): 4안 중 상세 화면 ⋯ 메뉴 (D6).
   - 큐: 문장 고치기 · 다른 문제로 옮기기 · 지우기.
