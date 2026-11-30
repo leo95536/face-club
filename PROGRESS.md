@@ -3,6 +3,23 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 00:20 — [범위 밖, 레오 승인] 데모 모드를 3주 쓴 기록처럼 채움
+- 레오: 데모 모드에 데이터가 없음 → 꽤 사용한 것처럼 모든 정보를 넣어 줘야 테스트 가능.
+- 원인: 데모 파일(`practice_sim.json`)이 예전 구조라 옮기면서 연습이 자유 연습으로 바뀌었고, 문제·큐가 없었음. 데모 모드를 켤 때 채우는 동작도 없었음.
+- 한 일 (`FaceClubApp/FaceClub/Practice/DemoData.swift`, `App/FaceClubApp.swift`, `App/DebugShots.swift`, 테스트):
+  - 데모 모드를 켰을 때 문제가 없으면 자동으로 채움 (설정 > 데모 기록 채우기도 그대로).
+  - 데모 기록 (21일, 스윙 265개):
+    - 문제 4개: 드라이버·슬라이스(위 3 + 순위 대기 + 기록 2), 아이언·푸시(내 순서 고정 + 더 좋은 큐 알림), 드라이버·훅(해결됨), 웨지·풀(순위 대기만, 빈 자리).
+    - 큐 14개, 여러 날 회차(최대 4회), 별점, 큐 메모.
+    - 자유 연습 12일(그날 메모 포함), ⚑ 표시 스윙, 스윙 메모, 기준 스윙, 다음에 해 볼 것.
+  - 스윙 임팩트는 분석 치우침을 한 번 보정해 큐 평균이 정한 값 근처에 오게 함.
+  - UI 테스트: 아래 떠 있는 버튼·탭 바에 가린 줄을 누르던 문제 → 화면 위쪽으로 올린 뒤 누르게 바꿈.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - 단위 27개(데모가 모든 화면 상태를 담는지 확인 포함) + UI 11개 통과.
+  - 화면 `docs/ios_app/demo_cue_record.png`.
+- 레오에게 필요한 것: 폰에서 설정 > 센서 > 데모 모드 켜기 (이미 켜져 있었으면 끄고 다시 켜거나 "데모 기록 채우기").
+- 커밋: `42e34c9` Fill demo mode with three weeks of problems, cues and practice. 이 기록은 아래 커밋.
+
 ## 2026-11-30 23:55 — [범위 밖, 레오 승인] 새 목적 흐름 구현 1~6단계 (문제 · 큐 · 순위)
 - 레오: 시작해 보자 (docs/purpose.md, docs/flow.md, 시안 승인 후).
 - 한 일 (`FaceClubApp/FaceClub/Practice/PracticeData.swift`·`PracticeStore.swift`·`DemoData.swift`, `UI/CueViews.swift` 새 파일, `UI/HomeView.swift`, `UI/PracticeViews.swift`, `UI/SwingViewer.swift`, `UI/Charts.swift`, `App/*`):
