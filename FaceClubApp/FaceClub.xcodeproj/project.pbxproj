@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */; };
 		1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F90C2C85BB63C9FCE207273 /* Charts.swift */; };
+		219635094E698407B70C5EFB /* ZZCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F24A3F137ECD1196CC0FA1C /* ZZCleanupTests.swift */; };
 		28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9994217FEAEA87A8E0935 /* Iron3D.swift */; };
 		28BDBC8E0ACE02335AAE62D4 /* Simulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */; };
 		3CB3F33A1EAACD2071CA15BF /* FaceFilm.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF35581F7B74E0D451550DD4 /* FaceFilm.swift */; };
@@ -54,6 +55,7 @@
 
 /* Begin PBXFileReference section */
 		01F9994217FEAEA87A8E0935 /* Iron3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Iron3D.swift; sourceTree = "<group>"; };
+		0F24A3F137ECD1196CC0FA1C /* ZZCleanupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZZCleanupTests.swift; sourceTree = "<group>"; };
 		0F90C2C85BB63C9FCE207273 /* Charts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charts.swift; sourceTree = "<group>"; };
 		130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModel.swift; sourceTree = "<group>"; };
 		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -159,6 +161,7 @@
 			isa = PBXGroup;
 			children = (
 				6293B1613272C7168A803980 /* CoreTests.swift */,
+				0F24A3F137ECD1196CC0FA1C /* ZZCleanupTests.swift */,
 			);
 			path = FaceClubTests;
 			sourceTree = "<group>";
@@ -303,6 +306,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B867E227D25F9719A45E058A /* CoreTests.swift in Sources */,
+				219635094E698407B70C5EFB /* ZZCleanupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
