@@ -28,6 +28,32 @@ enum C {
     }
 }
 
+/// 간격 규칙 (레오 11/30: 섹션 위아래·좌우 간격 통일). 이 값만 쓴다. docs/design/system.md
+enum Space {
+    static let screen: CGFloat = 16    // 화면 좌우 여백, 카드 안 좌우 여백
+    static let section: CGFloat = 24   // 섹션 사이 (화면 안 큰 덩어리끼리)
+    static let inner: CGFloat = 12     // 섹션 안 요소 사이
+    static let tight: CGFloat = 4      // 붙어 다니는 글자 줄 사이 (라벨 ↔ 제목)
+    static let card: CGFloat = 8       // 목록의 카드 사이
+}
+
+/// 글자 규칙 (레오 11/30: 디자인 시스템처럼). 이 8단계 + 숫자 4단계만 쓴다. docs/design/system.md
+enum T {
+    static let title = Font.title2.weight(.bold)          // 22 화면 안 큰 제목·질문 ("연습 기록", "방금 페이스는?")
+    static let heading = Font.title3.weight(.bold)        // 20 주제 문장·판정 이름 (연습 머리, "스퀘어")
+    static let cardTitle = Font.subheadline.weight(.semibold) // 15 카드 제목, 버튼 안 글자
+    static let body = Font.subheadline                    // 15 본문, 입력
+    static let sub = Font.footnote                        // 13 보조 설명, 메모 줄
+    static let label = Font.caption                       // 12 머리말·섹션 머리·작은 라벨
+    static let labelBold = Font.caption.weight(.semibold) // 12 판단 글자 등 강조 라벨
+    static let tiny = Font.caption2                       // 11 그래프 눈금·범례
+    // 숫자 (둥근 고정폭)
+    static let hero = Font.num(72, .heavy)    // 결과 큰 숫자
+    static let stat = Font.num(26, .bold)     // 숫자 칸 (평균 / 스퀘어 / 예측 적중)
+    static let date = Font.num(24, .bold)     // 날짜 머리
+    static let value = Font.num(15, .semibold) // 목록 줄 값
+}
+
 extension UIColor {
     convenience init(hex: UInt32, alpha: Double = 1) {
         self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)

@@ -10,9 +10,9 @@ struct PracticeHeader: View {
     /// 자유 연습일 때
     static var free: PracticeHeader { PracticeHeader(label: "자유 연습", text: "정하지 않고 치는 중") }
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.caption).foregroundStyle(C.gray)
-            Text(text).font(.title3.weight(.bold)).multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Text(label).font(T.label).foregroundStyle(C.gray)
+            Text(text).font(T.heading).multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -137,7 +137,7 @@ struct HitView: View {
         let e = store.activeExp
         let sess = store.sessionSwings
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 if let e {
                     PracticeHeader(exp: e)
                 } else {
@@ -150,7 +150,12 @@ struct HitView: View {
                         if link.connected { path.append(.calibration) }
                     }
                 }
-                main.frame(maxWidth: .infinity, minHeight: 300)
+                main.frame(maxWidth: .infinity)   // 위에서부터 차례로 (임의 여백 없이, 11/30 간격 규칙)
+                if e != nil {
+                    Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.big)
+                } else {
+                    Button("연습 마치기") { store.endFree(); m.homeFocus = "free" + PracticeStore.today; path = [] }.buttonStyle(.big)
+                }
                 // 이번 스윙: 홈 스윙 목록과 같은 모양, 줄을 누르면 스윙 3D (11/30)
                 if !sess.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -164,23 +169,10 @@ struct HitView: View {
                     .cardStyle()
                 }
             }
-            .padding(16)
-            .padding(.bottom, 80)
+            .padding(Space.screen)
         }
         .navigationTitle(e != nil ? "연습 중" : "자유 연습")
         .navigationBarTitleDisplayMode(.inline)
-        // 연습 마치기는 화면 아래 고정 (내용 높이와 상관없이 같은 자리, 11/30)
-        .safeAreaInset(edge: .bottom) {
-            Group {
-                if e != nil {
-                    Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.big)
-                } else {
-                    Button("연습 마치기") { store.endFree(); m.homeFocus = "free" + PracticeStore.today; path = [] }.buttonStyle(.big)
-                }
-            }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
-            .background(LinearGradient(colors: [C.bg.opacity(0), C.bg, C.bg], startPoint: .top, endPoint: .bottom))
-        }
         .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
         .onAppear { store.inHit = true; UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { store.inHit = false; UIApplication.shared.isIdleTimerDisabled = false }
@@ -200,12 +192,12 @@ struct HitView: View {
         let hit = store.hit
         if let s = store.swing(hit.id), hit.step != .wait {
             if hit.step == .predict || hit.step == .conf {
-                VStack(spacing: 16) {
-                    Text("방금 페이스는?").font(.title2.weight(.bold)).padding(.top, 24)
+                VStack(spacing: Space.inner) {
+                    Text("방금 페이스는?").font(T.title)
                     HStack(spacing: 10) {
                         ForEach(FaceClass.allCases, id: \.self) { d in
                             Button { store.predict(d) } label: {
-                                Text(d.name).font(.title3.weight(.bold)).foregroundStyle(d.color)
+                                Text(d.name).font(T.heading).foregroundStyle(d.color)
                                     .frame(maxWidth: .infinity).frame(height: 92)
                                     .background(d.color.opacity(hit.dir == d ? 0.32 : 0.12), in: RoundedRectangle(cornerRadius: 16))
                             }
@@ -213,7 +205,7 @@ struct HitView: View {
                         }
                     }
                     if hit.step == .conf {
-                        Text("얼마나 확실해요?").font(.subheadline).foregroundStyle(C.gray).padding(.top, 4)
+                        Text("얼마나 확실해요?").font(T.body).foregroundStyle(C.gray)
                         HStack(spacing: 10) {
                             ForEach([("sure", "확실"), ("unsure", "애매")], id: \.0) { c in
                                 Button(c.1) { store.confirmConf(c.0) }.buttonStyle(.bigGhost)
@@ -225,9 +217,9 @@ struct HitView: View {
                 ResultView(s: s, out: hit.out ?? .shown)
             }
         } else {
-            VStack(spacing: 14) {
-                Image(systemName: "figure.golf").font(.system(size: 52, weight: .light)).foregroundStyle(C.gray).padding(.top, 56)
-                Text("스윙하세요").font(.title3.weight(.semibold)).foregroundStyle(C.gray)
+            VStack(spacing: Space.inner) {
+                Image(systemName: "figure.golf").font(.system(size: 52, weight: .light)).foregroundStyle(C.gray)
+                Text("스윙하세요").font(T.heading).foregroundStyle(C.gray)
                 if m.simOn {
                     Button("데모 스윙") { m.sim?.swing() }.buttonStyle(PillButtonStyle())
                 }
@@ -244,47 +236,46 @@ struct ResultView: View {
     var body: some View {
         let store = m.store
         let k = FaceClass(s.imp)
-        VStack(spacing: 10) {
+        VStack(spacing: Space.inner) {
             switch out {
             case .hidden:
-                Image(systemName: "eye.slash").font(.system(size: 48, weight: .light)).foregroundStyle(C.gray).padding(.top, 36)
-                Text("결과 숨김").font(.title3.weight(.semibold))
+                Image(systemName: "eye.slash").font(.system(size: 48, weight: .light)).foregroundStyle(C.gray)
+                Text("결과 숨김").font(T.heading)
                 if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
-                    (Text("예측 ") + Text(p.name).foregroundColor(p.color) + Text(" 기록")).font(.subheadline).foregroundStyle(C.gray)
+                    (Text("예측 ") + Text(p.name).foregroundColor(p.color) + Text(" 기록")).font(T.body).foregroundStyle(C.gray)
                 }
-                Text(store.fbLabel).font(.caption).foregroundStyle(C.gray).padding(.top, 8)
+                Text(store.fbLabel).font(T.label).foregroundStyle(C.gray)
             case .quiet:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(C.green).padding(.top, 36)
-                Text("±\(Fmt.int(store.data.set.range))° 안").font(.title3.weight(.semibold)).foregroundStyle(C.green)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 48)).foregroundStyle(C.green)
+                Text("±\(Fmt.int(store.data.set.range))° 안").font(T.heading).foregroundStyle(C.green)
                 predLine(k)
             case .bundle:
                 let five = Array(store.sessionSwings.suffix(5))
                 let mean = five.imps.mean
-                SectionHeader("최근 5번", trailing: "평균 " + Fmt.deg(mean)).padding(.top, 12)
+                SectionHeader("최근 5번", trailing: "평균 " + Fmt.deg(mean))
                 DotsChart(vals: five.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp) },
                           means: [DotMean(from: 0, to: five.count - 1, v: mean)], height: 140)
             case .shown, .alert:
-                Text(Fmt.deg(s.imp)).font(.num(88, .heavy)).foregroundStyle(k.color)
-                    .padding(.top, 20).minimumScaleFactor(0.5).lineLimit(1)
+                Text(Fmt.deg(s.imp)).font(T.hero).foregroundStyle(k.color)
+                    .minimumScaleFactor(0.5).lineLimit(1)
                 HStack(spacing: 6) {
                     if out == .alert { Image(systemName: "bell.fill") }
                     Text(k.name)
                 }
-                .font(.title2.weight(.bold)).foregroundStyle(k.color)
+                .font(T.heading).foregroundStyle(k.color)
                 predLine(k)
                 let base = store.baseSwing.flatMap { $0.id != s.id ? $0 : nil }
                 if let base {
                     HStack(spacing: 6) {
                         Image(systemName: "pin.fill").font(.caption)
                         Text("기준 대비")
-                        Text(Fmt.deg(s.imp - base.imp)).font(.num(15, .semibold)).foregroundStyle(C.text)
+                        Text(Fmt.deg(s.imp - base.imp)).font(T.value).foregroundStyle(C.text)
                     }
-                    .font(.subheadline).foregroundStyle(C.gray).padding(.top, 20)
+                    .font(T.body).foregroundStyle(C.gray)
                 }
                 // 스윙 3D의 곡선과 같은 그림 (11/30). 기준 스윙이 있으면 점선으로 겹침
                 if let f = store.film(of: s) {
                     OpenCurve(film: f, pos: Double(f.impact?.i ?? f.samples.count - 1), base: base.flatMap { store.film(of: $0) }, title: "열림 곡선 · 임팩트 " + Fmt.deg(s.imp))
-                        .padding(.top, base == nil ? 20 : 4)
                 }
             }
         }
@@ -293,10 +284,10 @@ struct ResultView: View {
     @ViewBuilder private func predLine(_ k: FaceClass) -> some View {
         if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
             if p == k {
-                Label("예측 적중", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(C.green)
+                Label("예측 적중", systemImage: "checkmark.circle.fill").font(T.cardTitle).foregroundStyle(C.green)
             } else {
                 Label { Text("예측 ") + Text(p.name).foregroundColor(p.color) } icon: { Image(systemName: "xmark.circle") }
-                    .font(.headline).foregroundStyle(C.gray)
+                    .font(T.cardTitle).foregroundStyle(C.gray)
             }
         }
     }
