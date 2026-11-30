@@ -477,6 +477,16 @@ struct CueDetailView: View {
                         Stars(n: e.stars ?? 0, size: 22) { store.setStars(e.id, $0 == 0 ? nil : $0) }
                     }
                     .cardStyle()
+                    // 2-1. 다음에 해 볼 것 (D15: 큐에 저장되니 큐 화면에서 보고 고침. 새 연습 화면에 제안됨)
+                    VStack(alignment: .leading, spacing: Space.inner) {
+                        HStack {
+                            Text("다음에 해 볼 것").font(T.cardTitle)
+                            Spacer()
+                            if e.nextUsed == true { Text("새 큐로 시작함").font(T.label).foregroundStyle(C.gray) }
+                        }
+                        ExpMemoField(nextOf: e)
+                    }
+                    .cardStyle()
                     // 3. 기록 탭 카드를 펼친 것과 같은 내용 (메모 · 숫자 · 회차 · 그래프 · 스윙 목록)
                     ExpNode(exp: e, open: true, showHeader: false, tap: {}, onSwing: { l, i in sheet = SwingSheet(list: l, index: i) })
                         .background(C.card, in: RoundedRectangle(cornerRadius: 14))

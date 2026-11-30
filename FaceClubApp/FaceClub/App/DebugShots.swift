@@ -38,6 +38,7 @@ enum DebugShots {
         case "problem1": path = [.problem("p_demo1")]   // 내 순서 + 더 좋은 큐 알림
         case "problem2": path = [.problem("p_demo2")]   // 해결된 문제 (D12)
         case "cue": path = [.problem("p_demo0"), .cue("e_demo0")]   // 큐 화면 (4회차)
+        case "cue3": path = [.problem("p_demo0"), .cue("e_demo3")]   // 다음에 해 볼 것이 적힌 큐 (D15)
         case "revhidden", "revbundle", "revquiet", "revalert":   // 결과 보여주기 방식별 결과 카드 (D7)
             s.data.set.fb = shot == "revhidden" || shot == "revbundle" ? "five" : "out"
             s.createExp(text: "임팩트 직전에 왼손 등을 덜 돌린다", parent: nil, fromDay: nil, problem: "p_demo0")

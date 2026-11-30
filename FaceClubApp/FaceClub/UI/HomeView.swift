@@ -538,6 +538,8 @@ struct ExpMemoField: View {
     init(freeDay day: String, initial: String) { save = { $0.setFreeMemo(day: day, $1) }; _text = State(initialValue: initial) }
     /// 스윙 하나 메모 (스윙 3D 화면)
     init(swingId id: String, initial: String) { save = { $0.setSwingMemo(id, $1) }; _text = State(initialValue: initial); placeholder = "이 스윙 메모"; axId = "swingMemo" }
+    /// 이 큐의 "다음에 해 볼 것" (큐 화면, D15)
+    init(nextOf exp: PExp) { let id = exp.id; save = { $0.setCueNext(id, $1) }; _text = State(initialValue: exp.next ?? ""); placeholder = "다음 연습에서 확인할 것"; axId = "nextNote" }
     private var placeholder = "메모 추가"
     private var axId = "memo"
 
