@@ -21,12 +21,16 @@ struct SwingViewer: View {
         let s = list[i]
         let k = FaceClass(s.imp)
         let masked = store.masked(s)
-        VStack(spacing: 8) {
+        // 이 스윙이 어디 소속인지 (계층 규칙: 들어간 화면은 위 단계를 머리에, D9)
+        let cue = store.exp(s.exp)
+        let owner = cue.map { e in ([store.problem(e.problem)?.title, e.text].compactMap { $0 }).joined(separator: " · ") } ?? "자유 연습"
+        VStack(spacing: Space.card) {
+            Text(owner).font(T.label).foregroundStyle(C.gray).lineLimit(1).frame(maxWidth: .infinity)
             HStack(spacing: 10) {
                 Button { index = i - 1 } label: { Image(systemName: "chevron.left").roundIcon() }.disabled(i == 0).opacity(i == 0 ? 0.3 : 1)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text("\(i + 1) / \(list.count) · \(Fmt.hm(s.t))").font(T.label).foregroundStyle(C.gray).monospacedDigit()
+                    Text("\(i + 1) / \(list.count) · " + Fmt.md(PracticeStore.day(s.t)) + " " + Fmt.hm(s.t)).font(T.label).foregroundStyle(C.gray).monospacedDigit()
                     if masked {
                         Label("숨긴 결과", systemImage: "eye.slash").font(T.cardTitle).foregroundStyle(C.gray)
                     } else {
