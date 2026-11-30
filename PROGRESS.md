@@ -3,6 +3,16 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 00:30 — [자율 이후] 큰 글자 설정에서 숫자·별도 같이 커지게
+- 한 일 (`UI/Theme.swift`, `CueViews.swift`, `HomeView.swift`, `PracticeViews.swift`, `App/FaceClubApp.swift`):
+  - 아이폰 글자 크기를 키우면 본문만 커지고 각도·숫자 칸·별은 그대로라 어긋났음 → 같이 커지되 상한 (D11).
+  - 숫자가 "−0. / 1°"처럼 끊기던 것, 숫자 칸끼리 겹치던 것, 버튼 글자 두 줄 되던 것 고침. 문제 화면은 줄이 모자라면 별을 아래 줄로.
+  - 앱 전체 글자 크기 상한: 접근성 2단계.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - 단위 29개 + UI 15개 통과. 기본 글자 크기 화면은 그대로인지 캡처로 확인.
+  - 화면 `docs/ios_app/tour/large_text.png`.
+- 커밋: `75eb58c` Scale numbers and stars with the text size setting. 이 기록은 아래 커밋.
+
 ## 2026-12-01 00:22 — [자율 6시간 7단계] 코드 정리 + 화면 둘러보기
 - 한 일:
   - 이제 안 쓰는 부품 정리 (`UI/Theme.swift`, `HomeView.swift`, `Charts.swift`, `CueViews.swift`): 날짜 블록 · 판단 배지 · 더보기 줄 · 판단 색 · 곡선 차트, 카드의 날짜 자리·깊이 값. 144줄 삭제.
