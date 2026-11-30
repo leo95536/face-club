@@ -3,6 +3,25 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 02:15 — [범위 밖, 레오 승인] 기본 라이트 모드 + 펼친 카드 섹션 B
+- 레오: 섹션 구분은 B(옅은 바탕 블록)가 훨씬 좋음. 기본을 라이트 모드로.
+- 한 일 (`FaceClubApp/FaceClub/UI/Theme.swift`, `HomeView.swift`, `PracticeViews.swift`, `SettingsView.swift`, `Charts.swift`, `FaceFilm.swift`, `LegacyViews.swift`, `Swing3DView.swift`, `App/FaceClubApp.swift`):
+  - 팔레트 `C`를 라이트/다크 둘 다 되게 (`C.dyn`).
+    - 라이트: 바탕 #F2F2F7, 상자 흰색.
+    - 판정색은 흰 바탕에서 읽히게 조금 진하게: 열림 #E5532F, 스퀘어 #0E9F6E, 닫힘 #2B7BDA, 별 #D9A100.
+    - 새 색: `C.text`(본문), `C.onText`(주 버튼 글자), `C.track`(분할 버튼 바탕).
+  - 하드코딩된 흰색·검정 약 45곳(글자·주 버튼·그래프 선)을 팔레트 색으로. 주 버튼은 라이트에서 검정 바탕 + 흰 글자.
+  - 3D 창은 장면 바탕이 어두워 두 모드 모두 어둡게 (`.environment(\.colorScheme, .dark)`).
+  - 기본 라이트. 설정 맨 위 "화면" [라이트 | 다크 | 시스템].
+  - 분할 버튼: 흰 상자 위에서 선택이 안 보여 회색 바탕 + 선택 흰색 + 옅은 그림자.
+  - 문구: 연습 결과 그래프 "흰 선 = 평균" → "가로선 = 평균" (라이트에선 선이 검정). UI 테스트도 맞춤.
+  - 펼친 카드 섹션 B 확정 (옅은 바탕 블록), 비교용 설정 `debug.section` 지움.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - UI 9개 통과 (처음엔 문구 바뀐 테스트 1개 실패 → 고친 뒤 통과).
+  - 화면 `docs/ios_app/light_home.png`, `light_flow.png`.
+- 남은 문제: 다크 모드는 예전과 같아야 하지만 이번엔 라이트 위주로만 확인.
+- 커밋: `f92007f` Default to light mode and tint expanded card sections. 이 기록은 아래 커밋.
+
 ## 2026-11-30 01:55 — [범위 밖, 레오 요청] 펼친 카드 섹션 간격·구분 시안 + 화면 부분 이름표
 - 레오: 논의 후보는 두고 하나 추가. 펼친 카드 섹션 사이 간격을 더 넓게, 섹션이 나뉘어 보이게. 소통용 섹션 이름도 필요 (화면에는 안 나옴).
 - 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `docs/design/names.md`):
