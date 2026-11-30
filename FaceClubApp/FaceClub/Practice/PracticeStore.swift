@@ -613,8 +613,14 @@ final class PracticeStore {
             p = tmp.data
             try? FileManager.default.removeItem(at: tmp.fileURL)
         }
+        // 같은 이름의 문제는 하나로 (다른 폰에서 따로 만든 "드라이버 · 슬라이스"가 둘이 되지 않게, D20)
+        var remap: [String: String] = [:]
+        for q in p.problems where !data.problems.contains(where: { $0.id == q.id }) {
+            if let same = data.problems.first(where: { $0.title == q.title }) { remap[q.id] = same.id }
+        }
+        for i in p.exps.indices { if let old = p.exps[i].problem, let new = remap[old] { p.exps[i].problem = new } }
         let haveP = Set(data.problems.map(\.id))
-        data.problems += p.problems.filter { !haveP.contains($0.id) }
+        data.problems += p.problems.filter { !haveP.contains($0.id) && remap[$0.id] == nil }
         let haveS = Set(data.swings.map(\.id)), haveE = Set(data.exps.map(\.id))
         let ns = p.swings.filter { !haveS.contains($0.id) }, ne = p.exps.filter { !haveE.contains($0.id) }
         data.swings = (data.swings + ns).sorted { $0.t < $1.t }

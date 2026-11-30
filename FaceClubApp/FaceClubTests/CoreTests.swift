@@ -594,3 +594,18 @@ final class FilmFileTests: XCTestCase {
         for x in [s, t] { try? FileManager.default.removeItem(at: x.filmDir); try? FileManager.default.removeItem(at: x.fileURL); for b in x.backups() { try? FileManager.default.removeItem(at: b.url) } }
     }
 }
+
+/// 불러올 때 같은 이름의 문제는 하나로 합침 (D20)
+final class ImportMergeTests: XCTestCase {
+    func testSameTitleProblemsMerge() throws {
+        let a = PracticeStore(fileName: "test-\(UUID().uuidString).json"); a.data = PData()
+        let pa = a.addProblem(club: "드라이버", miss: "슬라이스")
+        let b = PracticeStore(fileName: "test-\(UUID().uuidString).json"); b.data = PData()
+        let pb = b.addProblem(club: "드라이버", miss: "슬라이스")
+        b.data.exps = [PExp(id: "cb", text: "다른 폰 큐", start: 1, ended: 2, problem: pb)]
+        XCTAssertNotEqual(pa, pb)
+        _ = try a.importJSON(b.exportJSON())
+        XCTAssertEqual(a.data.problems.count, 1, "같은 이름 문제가 둘이 됨")
+        XCTAssertEqual(a.exp("cb")?.problem, pa, "큐가 있던 문제로 옮겨짐")
+    }
+}
