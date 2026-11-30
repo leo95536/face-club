@@ -374,6 +374,39 @@ struct ExpNode: View {
     private func stats(_ n: [PSwing]) -> some View { StatRow(list: n) }
 }
 
+/// 펼친 카드 섹션 구분 (레오 11/30: 간격을 넓히고 섹션이 나뉘어 보이게)
+/// a = 넓은 간격 + 얇은 구분선, b = 섹션마다 옅은 바탕 — 비교용, 결정 후 하나로
+private struct DetailSection: ViewModifier {
+    let first: Bool
+    let plain: Bool
+    private var kind: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.section") ?? "a"
+        #else
+        "a"
+        #endif
+    }
+    func body(content: Content) -> some View {
+        if kind == "b" {
+            Group {
+                if plain { content }
+                else { content.padding(12).background(C.raised.opacity(0.4), in: RoundedRectangle(cornerRadius: 12)) }
+            }
+            .padding(.top, first ? 0 : 14)
+        } else {
+            VStack(alignment: .leading, spacing: 18) {
+                if !first { Divider().overlay(C.line) }
+                content
+            }
+            .padding(.top, first ? 0 : 18)
+        }
+    }
+}
+
+extension View {
+    func detailSection(first: Bool = false, plain: Bool = false) -> some View { modifier(DetailSection(first: first, plain: plain)) }
+}
+
 /// 평균 / 스퀘어(±2° 안) / 예측 적중 — 실험·자유 연습 공통
 struct StatRow: View {
     let list: [PSwing]
@@ -405,12 +438,12 @@ extension ExpNode {
     // 메모 → 평균 / 스퀘어 / 예측 적중 (레오 11/29 S3, 메모를 맨 위로) → 그래프 → 스윙 목록(5줄 + 모두 보기, Q4)
     @ViewBuilder private func detail(_ n: [PSwing]) -> some View {
         let ps = parts(n)
-        VStack(alignment: .leading, spacing: 12) {
-            ExpMemoField(exp: exp)
+        VStack(alignment: .leading, spacing: 0) {
+            ExpMemoField(exp: exp).detailSection(first: true, plain: true)
             if ps.count < 2 {
-                stats(n)
-                SwingFlow(list: n, onSwing: onSwing)
-                SwingRows(list: n, onSwing: onSwing, limit: 5)
+                stats(n).detailSection()
+                SwingFlow(list: n, onSwing: onSwing).detailSection()
+                SwingRows(list: n, onSwing: onSwing, limit: 5).detailSection()
             } else {
                 roundsSummary(n, ps)   // 회차 요약 줄 (레오 11/29 H3)
             }
@@ -419,7 +452,7 @@ extension ExpNode {
 
     /// 회차 요약 줄 (날짜 · 평균 · 스퀘어), 누른 회차만 그래프·목록 (기본은 최근 회차). 위 숫자 칸은 실험 전체
     @ViewBuilder private func roundsSummary(_ n: [PSwing], _ ps: [Part]) -> some View {
-        stats(n)
+        stats(n).detailSection()
         let sel = pick == 0 ? ps.count : pick
         VStack(spacing: 0) {
             ForEach(ps.reversed(), id: \.k) { p in
@@ -447,9 +480,10 @@ extension ExpNode {
         }
         .background(C.bg.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        .detailSection()
         if let p = ps.first(where: { $0.k == sel }) {
-            SwingFlow(list: p.list, onSwing: onSwing)
-            SwingRows(list: p.list, onSwing: onSwing, limit: 5)
+            SwingFlow(list: p.list, onSwing: onSwing).detailSection()
+            SwingRows(list: p.list, onSwing: onSwing, limit: 5).detailSection()
         }
     }
 }
@@ -489,11 +523,11 @@ struct FreeNode: View {
                 .buttonStyle(.plain)
             }
             if open {
-                VStack(alignment: .leading, spacing: 12) {
-                    ExpMemoField(freeDay: day, initial: memo)
-                    StatRow(list: swings)
-                    SwingFlow(list: swings, onSwing: onSwing)
-                    SwingRows(list: swings, onSwing: onSwing, limit: 5)
+                VStack(alignment: .leading, spacing: 0) {
+                    ExpMemoField(freeDay: day, initial: memo).detailSection(first: true, plain: true)
+                    StatRow(list: swings).detailSection()
+                    SwingFlow(list: swings, onSwing: onSwing).detailSection()
+                    SwingRows(list: swings, onSwing: onSwing, limit: 5).detailSection()
                 }
             }
         }
