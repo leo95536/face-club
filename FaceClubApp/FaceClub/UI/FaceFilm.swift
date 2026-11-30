@@ -11,7 +11,7 @@ struct FaceStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("샤프트 끝에서 본 페이스 · ┆ = 어드레스 때 방향, 오른쪽으로 돌면 열림").font(.caption2).foregroundStyle(C.gray)
+            Text("샤프트 끝에서 본 페이스 · ┆ = 어드레스 때 방향, 오른쪽으로 돌면 열림").font(T.tiny).foregroundStyle(C.gray)
             HStack(spacing: 4) {
                 ForEach(0..<film.cuts.count, id: \.self) { k in cell(k) }
             }
@@ -76,7 +76,7 @@ struct OpenCurve: View {
         let i0 = min(Int(pos), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
         let cur = sm[i0].open + (sm[i1].open - sm[i0].open) * (pos - Double(i0))
         VStack(alignment: .leading, spacing: 2) {
-            Text(title ?? "열림 곡선 · 지금 " + Fmt.deg(cur)).font(.caption2).foregroundStyle(C.gray)
+            Text(title ?? "열림 곡선 · 지금 " + Fmt.deg(cur)).font(T.tiny).foregroundStyle(C.gray)
             let nx = { (i: Double) in i / Double(max(1, sm.count - 1)) }
             Chart {
                 if let b = base {
@@ -106,12 +106,12 @@ struct OpenCurve: View {
             .chartXAxis(.hidden)
             .chartYAxis {
                 AxisMarks(position: .leading, values: [lo, 0, hi]) { v in
-                    AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(.caption2).foregroundStyle(C.gray) }
+                    AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(T.tiny).foregroundStyle(C.gray) }
                 }
             }
             .frame(height: 100)
             .padding(.vertical, 8)   // 위아래 눈금 글자가 제목·아래 글자와 겹치지 않게
-            HStack { Text("어드레스"); Spacer(); Text("톱"); Spacer(); Text("피니시") }.font(.caption2).foregroundStyle(C.gray)
+            HStack { Text("어드레스"); Spacer(); Text("톱"); Spacer(); Text("피니시") }.font(T.tiny).foregroundStyle(C.gray)
         }
         .padding(8)
         .background(C.deep, in: RoundedRectangle(cornerRadius: 10))

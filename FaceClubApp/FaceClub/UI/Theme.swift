@@ -47,6 +47,10 @@ enum T {
     static let label = Font.caption                       // 12 머리말·섹션 머리·작은 라벨
     static let labelBold = Font.caption.weight(.semibold) // 12 판단 글자 등 강조 라벨
     static let tiny = Font.caption2                       // 11 그래프 눈금·범례
+    static let tinyBold = Font.caption2.weight(.semibold) // 11 그래프 안 강조
+    static let section = Font.footnote.weight(.semibold)  // 13 섹션 머리 · 토글 글자 (12/1 v2)
+    static let button = Font.body.weight(.semibold)       // 17 큰 버튼 글자
+    static let screen = Font.largeTitle.weight(.bold)     // 34 탭 첫 화면 큰 제목
     // 숫자 (둥근 고정폭)
     static let hero = Font.num(72, .heavy)    // 결과 큰 숫자
     static let stat = Font.num(26, .bold)     // 숫자 칸 (평균 / 스퀘어 / 예측 적중)
@@ -116,23 +120,23 @@ struct SectionHeader: View {
     init(_ text: String, trailing: String? = nil) { self.text = text; self.trailing = trailing }
     var body: some View {
         HStack {
-            Text(text).font(.footnote.weight(.semibold)).foregroundStyle(C.gray)
+            Text(text).font(T.section).foregroundStyle(C.gray)
             Spacer()
-            if let trailing { Text(trailing).font(.footnote).foregroundStyle(C.gray) }
+            if let trailing { Text(trailing).font(T.sub).foregroundStyle(C.gray) }
         }
         .padding(.horizontal, 4)
     }
 }
 
 /// 분할 버튼 (iOS 세그먼트 모양: 둥근 사각, 선택은 밝은 회색)
-struct Toggles<T: Hashable>: View {
-    let items: [(T, String)]
-    @Binding var sel: T
+struct Toggles<V: Hashable>: View {   // 값 타입 이름이 글자 규칙 T와 겹치지 않게 V
+    let items: [(V, String)]
+    @Binding var sel: V
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items, id: \.0) { item in
                 Button { withAnimation(.snappy(duration: 0.2)) { sel = item.0 } } label: {
-                    Text(item.1).font(.footnote.weight(.semibold)).lineLimit(1).fixedSize()
+                    Text(item.1).font(T.section).lineLimit(1).fixedSize()
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .foregroundStyle(sel == item.0 ? C.text : C.gray)
                         .background(sel == item.0 ? C.sel : .clear, in: RoundedRectangle(cornerRadius: 7))
@@ -151,7 +155,7 @@ struct ToggleChip: View {
     @Binding var on: Bool
     var body: some View {
         Button { on.toggle() } label: {
-            Text(title).font(.footnote.weight(.semibold)).lineLimit(1).fixedSize()
+            Text(title).font(T.section).lineLimit(1).fixedSize()
                 .padding(.horizontal, 11).padding(.vertical, 8)
                 .foregroundStyle(on ? C.text : C.gray)
                 .background(on ? C.sel : C.card, in: RoundedRectangle(cornerRadius: 9))
@@ -166,7 +170,7 @@ struct BigButtonStyle: ButtonStyle {
     var fg: Color = C.onText
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
+            .font(T.button)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(fg)
@@ -201,8 +205,8 @@ struct DateBlock: View {
         let d = Fmt.date(day)
         let c = Calendar.current.dateComponents([.month, .day, .weekday], from: d)
         VStack(spacing: 0) {
-            Text("\(c.day ?? 0)").font(.num(22, .bold))
-            Text("\(c.month ?? 0)월 " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1]).font(.system(size: 11)).foregroundStyle(C.gray)
+            Text("\(c.day ?? 0)").font(T.date)
+            Text("\(c.month ?? 0)월 " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1]).font(T.tiny).foregroundStyle(C.gray)
         }
         .frame(width: DateBlock.size, height: DateBlock.size)
         .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
@@ -217,7 +221,7 @@ struct VerdictBadge: View {
         let (t, c) = exp.verdictLook
         HStack(spacing: 5) {
             Circle().fill(c).frame(width: 6, height: 6)
-            Text(t).font(.caption.weight(.semibold)).foregroundStyle(c)
+            Text(t).font(T.labelBold).foregroundStyle(c)
         }
         .fixedSize()
     }
@@ -230,9 +234,9 @@ struct MoreRow: View {
     var body: some View {
         Button { withAnimation(.snappy) { open.toggle() } } label: {
             HStack {
-                Text(open ? "접기" : closed).font(.subheadline.weight(.semibold)).foregroundStyle(C.link)
+                Text(open ? "접기" : closed).font(T.cardTitle).foregroundStyle(C.link)
                 Spacer()
-                Image(systemName: open ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(C.gray)
+                Image(systemName: open ? "chevron.up" : "chevron.down").font(T.section).foregroundStyle(C.gray)
             }
             .padding(.vertical, 12).contentShape(Rectangle())
         }

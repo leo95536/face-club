@@ -330,7 +330,7 @@ struct GhostPanel: View {
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.inner) {
             SceneKitView(s: s)
                 .id(resetKey)
                 .frame(maxWidth: .infinity)
@@ -345,7 +345,7 @@ struct GhostPanel: View {
                             Text("\(min(shown, 7) + 1)/8").bold()
                             (Text(c.name + " ") + Text(Fmt.deg(c.open)).foregroundColor(FaceClass(c.open).color))
                         }
-                        .font(.caption).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+                        .font(T.label).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
                     }
                     .padding(10)
                 }
@@ -355,7 +355,7 @@ struct GhostPanel: View {
                             Picker("방향", selection: $viewDeg) { Text("정면").tag(0.0); Text("사선").tag(45.0); Text("옆").tag(90.0) }
                             Picker("표시", selection: $showRaw) { ForEach(Scene3D.Show.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
                         } label: {
-                            Label("보기", systemImage: "slider.horizontal.3").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                            Label("보기", systemImage: "slider.horizontal.3").font(T.labelBold).foregroundStyle(.white)
                                 .padding(.horizontal, 10).padding(.vertical, 6).background(.black.opacity(0.45), in: Capsule())
                         }
                         .padding(10)
@@ -367,7 +367,7 @@ struct GhostPanel: View {
                         Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
                         Text("➜ 페이스").foregroundStyle(Color(IronModel.arrowColor))
                     }
-                    .font(.caption2).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
+                    .font(T.tiny).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
                 }
                 .environment(\.colorScheme, .dark)   // 3D 창은 라이트 모드에서도 어둡게 (장면 바탕이 어두움)
             HStack(spacing: 8) {
@@ -458,14 +458,14 @@ struct Swing3DView: View {
         let link = m.link
         let film = link.lastFilm
         ScrollView {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.inner) {
             HStack {
                 Toggles(items: [(false, "실시간"), (true, "잔상")], sel: $ghostOn)
                     .disabled(film == nil)
                 Spacer()
                 if m.simOn {
-                    Button(m.simWave ? "멈춤" : "흔들기") { m.toggleWave() }.font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
-                    Button("가짜 스윙") { m.sim?.swing(); m.simWave = false }.font(.footnote.bold()).buttonStyle(.bordered).tint(C.gold)
+                    Button(m.simWave ? "멈춤" : "흔들기") { m.toggleWave() }.font(T.section).buttonStyle(.bordered).tint(C.gold)
+                    Button("가짜 스윙") { m.sim?.swing(); m.simWave = false }.font(T.section).buttonStyle(.bordered).tint(C.gold)
                 }
             }
             if ghostOn, let film {
@@ -484,11 +484,11 @@ struct Swing3DView: View {
                     ToggleChip(title: "보조선", on: $helpers)
                     Spacer()
                 }
-                Text(film == nil ? "스윙을 하면 잔상을 볼 수 있어요" : "끌어서 돌려 볼 수 있어요").font(.caption).foregroundStyle(C.gray)
+                Text(film == nil ? "스윙을 하면 잔상을 볼 수 있어요" : "끌어서 돌려 볼 수 있어요").font(T.label).foregroundStyle(C.gray)
             }
             Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(Space.screen)
         }
         .scrollDisabled(!ghostOn)        // 실시간 3D는 손가락으로 돌려야 하니 스크롤 끔
         .navigationTitle("3D")
@@ -519,9 +519,9 @@ struct Swing3DView: View {
                 Text("열림 " + Fmt.deg(m.link.open)).bold().foregroundStyle(FaceClass(m.link.open).color)
                 Text("로프트 \(Fmt.deg(m.link.loft)) · 라이 \(Fmt.deg(m.link.lie))").foregroundStyle(C.gray)
             }
-            .font(.caption).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+            .font(T.label).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
         } else {
-            Text(m.link.connected ? "보정 후에 움직입니다" : "연결하세요").font(.caption).foregroundStyle(C.gray)
+            Text(m.link.connected ? "보정 후에 움직입니다" : "연결하세요").font(T.label).foregroundStyle(C.gray)
                 .padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
         }
     }

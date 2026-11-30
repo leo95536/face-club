@@ -5,7 +5,7 @@ struct PillButtonStyle: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(T.cardTitle)
             .padding(.horizontal, 14).padding(.vertical, 8)
             .foregroundStyle(primary ? C.onText : C.text)
             .background((primary ? C.text : C.raised).opacity(configuration.isPressed ? 0.7 : 1), in: Capsule())
@@ -27,7 +27,7 @@ struct SensorBar: View {
                     .frame(width: 40, height: 40)
                     .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(m.simOn ? "데모 센서" : "FaceClub 센서").font(.subheadline.weight(.semibold))
+                    Text(m.simOn ? "데모 센서" : "FaceClub 센서").font(T.cardTitle)
                     HStack(spacing: 6) {
                         Circle().fill(link.connected ? C.green : C.gray).frame(width: 7, height: 7)
                         Text(statusText)
@@ -36,7 +36,7 @@ struct SensorBar: View {
                             Text(String(format: "%.2fV", b)).monospacedDigit()
                         }
                     }
-                    .font(.caption).foregroundStyle(C.gray)
+                    .font(T.label).foregroundStyle(C.gray)
                 }
                 Spacer(minLength: 4)
                 Button("영점") { link.zero() }.buttonStyle(PillButtonStyle()).disabled(!link.connected).opacity(link.connected ? 1 : 0.4)
@@ -46,19 +46,19 @@ struct SensorBar: View {
             .padding(14)
             if !link.message.isEmpty {
                 Divider().overlay(C.line).padding(.leading, 66)
-                Text(link.message).font(.footnote).foregroundStyle(C.gray)
+                Text(link.message).font(T.sub).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 10).padding(.leading, 52)
             }
             if m.simOn {
                 Divider().overlay(C.line).padding(.leading, 66)
                 HStack(spacing: 16) {
-                    Text("데모 모드").font(.footnote.weight(.semibold)).foregroundStyle(C.gold)
+                    Text("데모 모드").font(T.section).foregroundStyle(C.gold)
                     Spacer()
                     Button(m.simWave ? "멈춤" : "흔들기") { m.toggleWave() }.disabled(!link.connected)
                     Button("스윙") { m.sim?.swing(); m.simWave = false }.disabled(!link.connected)
                     Button("종료") { m.setSim(false) }.foregroundStyle(C.gray)
                 }
-                .font(.footnote.weight(.semibold)).foregroundStyle(C.text)
+                .font(T.section).foregroundStyle(C.text)
                 .padding(.horizontal, 14).padding(.vertical, 10).padding(.leading, 52)
             }
         }
@@ -99,14 +99,14 @@ struct HomeView: View {
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 TabHeader(title: "기록", path: $path)   // 탭 첫 화면 머리 (계층 0, docs/design/system.md)
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.inner) {
                     filterBar
                     expList
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Space.screen)
             .padding(.bottom, 90)
         }
         .screenBackground()
@@ -179,7 +179,7 @@ struct HomeView: View {
             }
         }
         let days = Set(exps.keys).union(frees.keys).sorted(by: >)
-        return VStack(alignment: .leading, spacing: 22) {
+        return VStack(alignment: .leading, spacing: Space.section) {
             ForEach(days, id: \.self) { day in
                 VStack(alignment: .leading, spacing: 8) {
                     DayHeader(day: day)
@@ -237,8 +237,8 @@ struct Stat: View {
     var color: Color = C.text
     var body: some View {
         HStack(spacing: 4) {
-            Text(label).font(.caption).foregroundStyle(C.gray)
-            Text(value).font(.num(14, .semibold)).foregroundStyle(color)
+            Text(label).font(T.label).foregroundStyle(C.gray)
+            Text(value).font(T.value).foregroundStyle(color)
         }
         .fixedSize()
     }
@@ -256,11 +256,11 @@ struct NoteRow: View {
             HStack(spacing: 12) {
                 Image(systemName: icon).font(.system(size: 20)).foregroundStyle(tint).frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
-                    Text(sub).font(.caption).foregroundStyle(C.gray)
+                    Text(title).font(T.cardTitle).foregroundStyle(C.text)
+                    Text(sub).font(T.label).foregroundStyle(C.gray)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(C.gray)
+                Image(systemName: "chevron.right").font(T.section).foregroundStyle(C.gray)
             }
             .padding(14).contentShape(Rectangle())
         }
@@ -295,7 +295,7 @@ struct ExpNode: View {
 
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.inner) {
             if showHeader {
                 HStack(alignment: .top, spacing: DateBlock.gap) {
                     if let day { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
@@ -304,7 +304,7 @@ struct ExpNode: View {
             }
             if open { detail(n) }   // 펼친 내용은 상자 전체 폭 (레오 11/29 X1)
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, Space.screen).padding(.vertical, 14)
     }
 
     private func header(_ n: [PSwing]) -> some View {
@@ -313,18 +313,18 @@ struct ExpNode: View {
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(meta.joined(separator: " · ")).font(.caption).foregroundStyle(C.gray).lineLimit(1)
+                    Text(meta.joined(separator: " · ")).font(T.label).foregroundStyle(C.gray).lineLimit(1)
                     if exp.ended == nil { Text("진행 중").font(T.labelBold).foregroundStyle(C.text) }
                     else if let st = exp.stars { Stars(n: st, size: 9) }
                 }
-                Text(exp.text).font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
+                Text(exp.text).font(T.cardTitle).foregroundStyle(C.text)
                     .multilineTextAlignment(.leading).lineLimit(2)
                 if !open && !exp.memo.isEmpty {   // 펼치면 아래 메모 칸에서 전부 보이고 고침
-                    Text(exp.memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
+                    Text(exp.memo).font(T.sub).foregroundStyle(C.text2).lineLimit(1)
                 }
             }
             Spacer(minLength: 6)
-            Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+            Image(systemName: open ? "chevron.up" : "chevron.down").font(T.labelBold).foregroundStyle(C.gray)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
@@ -403,16 +403,16 @@ extension ExpNode {
                 if p.k != ps.count { Divider().overlay(C.line) }
                 Button { withAnimation(.snappy) { pick = p.k } } label: {
                     HStack(spacing: 8) {
-                        Text("\(p.k)회차").font(.subheadline.weight(.semibold))
+                        Text("\(p.k)회차").font(T.cardTitle)
                         // 같은 날 회차가 둘 이상이면 시작 시각도 (11/30)
                         Text(Fmt.dayLabel(p.day) + (ps.filter { $0.day == p.day }.count > 1 ? " " + Fmt.hm(p.start) : ""))
-                            .font(.footnote).foregroundStyle(C.gray)
+                            .font(T.sub).foregroundStyle(C.gray)
                         Spacer()
                         if !imps.isEmpty {
-                            Text(Fmt.deg(imps.mean)).font(.num(15, .semibold)).foregroundStyle(FaceClass(imps.mean).color)
-                            Text("\(imps.filter { abs($0) <= 2 }.count)/\(imps.count)").font(.footnote.monospacedDigit()).foregroundStyle(C.gray)
+                            Text(Fmt.deg(imps.mean)).font(T.value).foregroundStyle(FaceClass(imps.mean).color)
+                            Text("\(imps.filter { abs($0) <= 2 }.count)/\(imps.count)").font(T.sub.monospacedDigit()).foregroundStyle(C.gray)
                         }
-                        Image(systemName: on ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(C.gray)
+                        Image(systemName: on ? "chevron.up" : "chevron.down").font(T.tinyBold).foregroundStyle(C.gray)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 11)
                     .background(on ? C.raised : .clear)
@@ -438,8 +438,8 @@ struct DayHeader: View {
         let d = Fmt.date(day)
         let c = Calendar.current.dateComponents([.month, .day, .weekday], from: d)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(c.day ?? 0)").font(.num(24, .bold)).foregroundStyle(C.text)
-            Text("\(c.month ?? 0)월 · " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1] + "요일").font(.footnote.weight(.medium)).foregroundStyle(C.gray)
+            Text("\(c.day ?? 0)").font(T.date).foregroundStyle(C.text)
+            Text("\(c.month ?? 0)월 · " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1] + "요일").font(T.sub).foregroundStyle(C.gray)
         }
         .padding(.leading, 4)
     }
@@ -460,22 +460,22 @@ struct FreeNode: View {
     // 실험 카드와 같은 형태: 머리말 → 제목 → 메모 / 펼치면 메모 칸 → 숫자 → 그래프 → 스윙 목록 (레오 11/30)
     var body: some View {
         let memo = m.store.data.days[day]?.memo ?? ""
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: Space.inner) {
             HStack(alignment: .top, spacing: DateBlock.gap) {
                 if block { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
                 Button(action: tap) {
                     HStack(spacing: 10) {
-                        Image(systemName: "figure.golf").font(.subheadline).foregroundStyle(C.gray)
+                        Image(systemName: "figure.golf").font(T.body).foregroundStyle(C.gray)
                             .frame(width: 32, height: 32).background(C.raised, in: Circle())   // 연습 카드와 구분 (11/30)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("스윙 \(swings.count)").font(.caption).foregroundStyle(C.gray)
-                            Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
+                            Text("스윙 \(swings.count)").font(T.label).foregroundStyle(C.gray)
+                            Text("자유 연습").font(T.cardTitle).foregroundStyle(C.text)
                             if !open && !memo.isEmpty {
-                                Text(memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
+                                Text(memo).font(T.sub).foregroundStyle(C.text2).lineLimit(1)
                             }
                         }
                         Spacer(minLength: 6)
-                        Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                        Image(systemName: open ? "chevron.up" : "chevron.down").font(T.labelBold).foregroundStyle(C.gray)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -491,7 +491,7 @@ struct FreeNode: View {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, Space.screen).padding(.vertical, 14)
     }
 }
 
@@ -503,15 +503,15 @@ struct SwingFlow: View {
 
     var body: some View {
         if list.isEmpty {
-            Text("아직 스윙이 없어요").font(.caption).foregroundStyle(C.gray)
+            Text("아직 스윙이 없어요").font(T.label).foregroundStyle(C.gray)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                (Text("스윙별 페이스 각도").fontWeight(.semibold) + Text(" (임팩트)")).font(.caption).foregroundStyle(C.gray)
+                (Text("스윙별 페이스 각도").fontWeight(.semibold) + Text(" (임팩트)")).font(T.label).foregroundStyle(C.gray)
                     .accessibilityIdentifier("swingFlowTitle")
                 DotsChart(vals: list.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp, masked: m.store.masked($0.element), star: $0.element.star) },
                           height: 140, onSelect: { onSwing(list, $0) }, headroom: 24)
                     .overlay(alignment: .topTrailing) {   // 레오 11/29: 그래프 안 오른쪽 위
-                        Label("눌러서 3D", systemImage: "hand.tap").font(.caption2).foregroundStyle(C.gray)
+                        Label("눌러서 3D", systemImage: "hand.tap").font(T.tiny).foregroundStyle(C.gray)
                             .padding(.horizontal, 7).padding(.vertical, 3)
                             .background(C.bg.opacity(0.55), in: Capsule())
                             .padding(6)
@@ -541,7 +541,7 @@ struct SwingSheetView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView { SwingViewer(list: item.list, index: $index, height: 400).padding(16) }
+            ScrollView { SwingViewer(list: item.list, index: $index, height: 400).padding(Space.screen) }
                 .screenBackground()
                 .navigationTitle("스윙 3D")
                 .navigationBarTitleDisplayMode(.inline)
@@ -571,13 +571,13 @@ struct ExpMemoField: View {
         HStack(alignment: .top, spacing: 10) {
             TextField(placeholder, text: $text, axis: .vertical)
                 .accessibilityIdentifier(axId)
-                .font(.subheadline).foregroundStyle(C.text2)
+                .font(T.body).foregroundStyle(C.text2)
                 .lineLimit(1...8)
                 .focused($focused)
             if focused {
-                Button("완료") { focused = false }.font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
+                Button("완료") { focused = false }.font(T.cardTitle).foregroundStyle(C.text)
             } else {
-                Image(systemName: "pencil").font(.footnote.weight(.semibold)).foregroundStyle(C.gray).padding(.top, 2)
+                Image(systemName: "pencil").font(T.section).foregroundStyle(C.gray).padding(.top, 2)
             }
         }
         .padding(12)
@@ -619,7 +619,7 @@ struct SwingRows: View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 // 스윙 수는 머리말에, "눌러서 3D"는 그래프 안에 있어 빼고 제목만 (레오 11/29: 중복 빼기)
-                Text("스윙 목록").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                Text("스윙 목록").font(T.labelBold).foregroundStyle(C.gray)
                     .padding(.bottom, 4)
                 let shown = all || limit == nil ? list.count : min(list.count, limit!)
                 ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, s in
@@ -631,9 +631,9 @@ struct SwingRows: View {
                     Button { withAnimation(.snappy) { all.toggle() } } label: {
                         HStack(spacing: 4) {
                             Text(all ? "접기" : "모두 보기 (\(list.count))")
-                            Image(systemName: all ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
+                            Image(systemName: all ? "chevron.up" : "chevron.down").font(T.tinyBold)
                         }
-                        .font(.footnote.weight(.semibold)).foregroundStyle(C.link)
+                        .font(T.section).foregroundStyle(C.link)
                         .frame(maxWidth: .infinity).padding(.vertical, 10).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -649,28 +649,28 @@ struct SwingRows: View {
         return Button { onSwing(list, i) } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 10) {
-                    Text("\(i + 1)").font(.num(13, .medium)).foregroundStyle(C.gray).frame(width: 22, alignment: .leading)
-                    Text(Fmt.hm(s.t)).font(.caption).monospacedDigit().foregroundStyle(C.gray).frame(width: 38, alignment: .leading)
+                    Text("\(i + 1)").font(T.label.monospacedDigit()).foregroundStyle(C.gray).frame(width: 22, alignment: .leading)
+                    Text(Fmt.hm(s.t)).font(T.label).monospacedDigit().foregroundStyle(C.gray).frame(width: 38, alignment: .leading)
                     Group {
                         if masked || pred == nil { Color.clear }
                         else if pred == k { Image(systemName: "checkmark").foregroundStyle(C.green) }
                         else { Image(systemName: "xmark").foregroundStyle(C.gray) }
                     }
-                    .font(.caption.weight(.bold)).frame(width: 14)
-                    if s.star { Image(systemName: "flag.fill").font(.caption2).foregroundStyle(C.sky) }   // 스윙 표시 (11/30, 큐 별점과 구분)
+                    .font(T.labelBold).frame(width: 14)
+                    if s.star { Image(systemName: "flag.fill").font(T.tiny).foregroundStyle(C.sky) }   // 스윙 표시 (11/30, 큐 별점과 구분)
                     Spacer(minLength: 6)
                     if masked {
-                        Image(systemName: "eye.slash").font(.footnote).foregroundStyle(C.gray)
+                        Image(systemName: "eye.slash").font(T.sub).foregroundStyle(C.gray)
                     } else {
                         ImpactGauge(v: s.imp).frame(width: 64, height: 12)
-                        Text(Fmt.deg(s.imp)).font(.num(15, .semibold)).foregroundStyle(k.color).frame(width: 56, alignment: .trailing)
+                        Text(Fmt.deg(s.imp)).font(T.value).foregroundStyle(k.color).frame(width: 56, alignment: .trailing)
                     }
-                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(C.gray)
+                    Image(systemName: "chevron.right").font(T.tinyBold).foregroundStyle(C.gray)
                 }
                 if !s.memo.isEmpty {   // 스윙 메모: 말풍선 아이콘으로 메모인 걸 표시 (11/30)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: "text.bubble").font(.caption2).foregroundStyle(C.gray)
-                        Text(s.memo).font(.caption).foregroundStyle(C.text2).lineLimit(2).multilineTextAlignment(.leading)
+                        Image(systemName: "text.bubble").font(T.tiny).foregroundStyle(C.gray)
+                        Text(s.memo).font(T.label).foregroundStyle(C.text2).lineLimit(2).multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32)
                 }

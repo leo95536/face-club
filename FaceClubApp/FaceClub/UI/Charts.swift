@@ -40,7 +40,7 @@ struct DotsChart: View {
                 RectangleMark(xStart: .value("x", Double(g.from) - 0.5), xEnd: .value("x", Double(g.to) + 0.5),
                               yStart: .value("y", -lim), yEnd: .value("y", lim))
                     .foregroundStyle(C.text.opacity(k % 2 == 0 ? 0.04 : 0.001))
-                    .annotation(position: .top, spacing: 2) { Text(g.label).font(.caption2).foregroundStyle(C.gray) }
+                    .annotation(position: .top, spacing: 2) { Text(g.label).font(T.tiny).foregroundStyle(C.gray) }
             }
             RuleMark(y: .value("0", 0)).foregroundStyle(C.text.opacity(0.12))
             if let sel = selected, sel < vals.count {
@@ -50,7 +50,7 @@ struct DotsChart: View {
                 RuleMark(xStart: .value("x", Double(m.from) - 0.4), xEnd: .value("x", Double(m.to) + 0.4), y: .value("m", m.v))
                     .foregroundStyle(C.text).lineStyle(StrokeStyle(lineWidth: 2))
                     .annotation(position: .trailing, spacing: 4) {
-                        if let l = m.label { Text(l).font(.caption.bold()).foregroundStyle(C.text) }
+                        if let l = m.label { Text(l).font(T.labelBold).foregroundStyle(C.text) }
                     }
             }
             ForEach(vals) { d in
@@ -97,7 +97,7 @@ struct DotsChart: View {
         .chartYAxis {
             if axis {
                 AxisMarks(position: .leading, values: [-lim, 0, lim]) { v in
-                    AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(.caption2).foregroundStyle(C.gray) }
+                    AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(T.tiny).foregroundStyle(C.gray) }
                 }
             }
         }
@@ -154,18 +154,18 @@ struct GrowthChart: View {
             AxisMarks(values: Array(stride(from: 0, to: stats.count, by: step)).map(Double.init)) { v in
                 AxisValueLabel {
                     let i = Int(v.as(Double.self) ?? 0)
-                    if i < stats.count { Text(Fmt.md(stats[i].day)).font(.caption2).foregroundStyle(C.gray) }
+                    if i < stats.count { Text(Fmt.md(stats[i].day)).font(T.tiny).foregroundStyle(C.gray) }
                 }
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: [-lim, 0, lim]) { v in
-                AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(.caption2).foregroundStyle(C.gray) }
+                AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(T.tiny).foregroundStyle(C.gray) }
             }
             AxisMarks(position: .trailing, values: [-lim, 0, lim]) { v in
                 AxisValueLabel {
                     let y = v.as(Double.self) ?? 0
-                    Text(y > 0 ? "100%" : y < 0 ? "0%" : "50%").font(.caption2).foregroundStyle(C.gold)
+                    Text(y > 0 ? "100%" : y < 0 ? "0%" : "50%").font(T.tiny).foregroundStyle(C.gold)
                 }
             }
         }
@@ -212,12 +212,12 @@ struct CurveChart: View {
         .chartXAxis(.hidden)
         .chartYAxis {
             AxisMarks(position: .leading, values: [lo, 0, hi]) { v in
-                AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(.caption2).foregroundStyle(C.gray) }
+                AxisValueLabel { Text(Fmt.tick(v.as(Double.self) ?? 0)).font(T.tiny).foregroundStyle(C.gray) }
             }
         }
         .frame(height: height)
         .overlay(alignment: .bottom) {
-            HStack { Text("어드레스"); Spacer(); Text("피니시") }.font(.caption2).foregroundStyle(C.gray).offset(y: 12).padding(.leading, 30)
+            HStack { Text("어드레스"); Spacer(); Text("피니시") }.font(T.tiny).foregroundStyle(C.gray).offset(y: 12).padding(.leading, 30)
         }
         .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 20)
         .background(C.deep, in: RoundedRectangle(cornerRadius: 10))

@@ -348,7 +348,7 @@ struct TabHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.inner) {
             HStack(spacing: Space.card) {
-                Text(title).font(.largeTitle.weight(.bold))
+                Text(title).font(T.screen)
                 Spacer()
                 SensorChip(path: $path)
                 Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }

@@ -84,9 +84,9 @@ struct BigStat: View {
     var sub: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label).font(.caption).foregroundStyle(C.gray)
-            Text(value).font(.num(24, .semibold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
-            if let sub { Text(sub).font(.caption2).foregroundStyle(C.gray).monospacedDigit() }
+            Text(label).font(T.label).foregroundStyle(C.gray)
+            Text(value).font(T.stat).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
+            if let sub { Text(sub).font(T.tiny).foregroundStyle(C.gray).monospacedDigit() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -269,7 +269,7 @@ struct HitView: View {
                         // 예측을 기다리는 방금 스윙은 빼고, 진짜 가린 결과가 있을 때만
                         let waiting = store.hit.step == .predict || store.hit.step == .conf ? store.hit.id : nil
                         if sess.contains(where: { store.masked($0) && $0.id != waiting }) {
-                            Label("가린 결과는 연습을 마치면 보여요", systemImage: "eye.slash").font(.caption).foregroundStyle(C.gray)
+                            Label("가린 결과는 연습을 마치면 보여요", systemImage: "eye.slash").font(T.label).foregroundStyle(C.gray)
                         }
                     }
                     .cardStyle()
@@ -373,7 +373,7 @@ struct ResultView: View {
                 let base = store.baseSwing.flatMap { $0.id != s.id ? $0 : nil }
                 if let base {
                     HStack(spacing: 6) {
-                        Image(systemName: "pin.fill").font(.caption)
+                        Image(systemName: "pin.fill").font(T.label)
                         Text("기준 대비")
                         Text(Fmt.deg(s.imp - base.imp)).font(T.value).foregroundStyle(C.text)
                     }
@@ -443,7 +443,7 @@ struct ConfirmView: View {
                         }
                         .cardStyle()
                     }
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Space.card) {
                         SectionHeader("스윙별 페이스 각도 (임팩트)", trailing: "가로선 = 평균")
                         // 점을 누르면 그 스윙 3D (11/30)
                         DotsChart(vals: vals, groups: groups, means: means, height: 180,

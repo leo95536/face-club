@@ -26,19 +26,19 @@ struct SwingViewer: View {
                 Button { index = i - 1 } label: { Image(systemName: "chevron.left").roundIcon() }.disabled(i == 0).opacity(i == 0 ? 0.3 : 1)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text("\(i + 1) / \(list.count) · \(Fmt.hm(s.t))").font(.caption).foregroundStyle(C.gray).monospacedDigit()
+                    Text("\(i + 1) / \(list.count) · \(Fmt.hm(s.t))").font(T.label).foregroundStyle(C.gray).monospacedDigit()
                     if masked {
-                        Label("숨긴 결과", systemImage: "eye.slash").font(.headline).foregroundStyle(C.gray)
+                        Label("숨긴 결과", systemImage: "eye.slash").font(T.cardTitle).foregroundStyle(C.gray)
                     } else {
                         HStack(spacing: 6) {
-                            Text(Fmt.deg(s.imp)).font(.num(22, .bold)).foregroundStyle(k.color).fixedSize()
-                            Text(k.name).font(.headline).foregroundStyle(k.color).fixedSize()
+                            Text(Fmt.deg(s.imp)).font(T.date).foregroundStyle(k.color).fixedSize()
+                            Text(k.name).font(T.cardTitle).foregroundStyle(k.color).fixedSize()
                             if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
-                                Image(systemName: p == k ? "checkmark.circle.fill" : "xmark.circle").font(.caption).foregroundStyle(p == k ? C.green : C.gray)
+                                Image(systemName: p == k ? "checkmark.circle.fill" : "xmark.circle").font(T.label).foregroundStyle(p == k ? C.green : C.gray)
                             }
                             if !masked {   // 별표 (연습 중 목록에서 옮김, 11/30)
                                 Button { store.toggleStar(s.id) } label: {
-                                    Image(systemName: (store.swing(s.id)?.star ?? s.star) ? "flag.fill" : "flag").font(.subheadline)   // 스윙 표시 (11/30)
+                                    Image(systemName: (store.swing(s.id)?.star ?? s.star) ? "flag.fill" : "flag").font(T.body)   // 스윙 표시 (11/30)
                                         .foregroundStyle((store.swing(s.id)?.star ?? s.star) ? C.sky : C.gray)
                                 }
                                 .buttonStyle(.plain)
@@ -47,7 +47,7 @@ struct SwingViewer: View {
                             if !masked {   // 기준 스윙 핀 (레오 11/30 한 화면)
                                 let isBase = store.data.set.base == s.id
                                 Button { store.setBase(s.id) } label: {
-                                    Image(systemName: isBase ? "pin.fill" : "pin").font(.subheadline).foregroundStyle(isBase ? C.gold : C.gray)
+                                    Image(systemName: isBase ? "pin.fill" : "pin").font(T.body).foregroundStyle(isBase ? C.gold : C.gray)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(isBase ? "기준 스윙 해제" : "기준 스윙으로")
@@ -60,12 +60,12 @@ struct SwingViewer: View {
             }
             // 스윙 메모: 여기서 언제든 적고 고침 (레오 11/30 A). 넘길 때마다 그 스윙 것으로
             if masked {
-                Text("연습을 마치면 볼 수 있어요").font(.subheadline).foregroundStyle(C.gray)
+                Text("연습을 마치면 볼 수 있어요").font(T.body).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
             } else if let f = store.film(of: s) {
                 GhostPanel(film: f, id: s.id, height: min(height, 300))   // 한 화면에 다 들어가게 (레오 11/30)
             } else {
-                Text("3D 기록이 없는 스윙이에요").font(.subheadline).foregroundStyle(C.gray)
+                Text("3D 기록이 없는 스윙이에요").font(T.body).foregroundStyle(C.gray)
                     .frame(maxWidth: .infinity, minHeight: height).background(C.deep, in: RoundedRectangle(cornerRadius: 12))
             }
             // 스윙 메모: 맨 아래, 언제든 적고 고침 (레오 11/30). 넘길 때마다 그 스윙 것으로

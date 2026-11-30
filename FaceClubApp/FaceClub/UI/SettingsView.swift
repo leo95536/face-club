@@ -14,9 +14,9 @@ struct SettingsRow<Trailing: View>: View {
             Text(title).foregroundStyle(tint == C.red ? C.red : C.text)
             Spacer()
             trailing()
-            if chevron { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(C.gray) }
+            if chevron { Image(systemName: "chevron.right").font(T.section).foregroundStyle(C.gray) }
         }
-        .padding(.horizontal, 16).padding(.vertical, 13)
+        .padding(.horizontal, Space.screen).padding(.vertical, 13)
         .contentShape(Rectangle())
     }
 }
@@ -51,20 +51,20 @@ struct SettingsView: View {
                 group("화면") {   // 기본 라이트 (레오 11/30)
                     Toggles(items: [("light", "라이트"), ("dark", "다크"), ("system", "시스템")], sel: $appearance)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
+                        .padding(Space.screen)
                 }
                 group("결과 보여주기") {   // 예전 "결과 공개" (12/1 말 정리)
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Space.inner) {
                         Toggles(items: [("auto", "자동"), ("every", "매번"), ("five", "5번마다"), ("out", "범위 밖만")], sel: $store.data.set.fb)
-                        Text(Self.fbText[store.data.set.fb] ?? "").font(.footnote).foregroundStyle(C.gray)
+                        Text(Self.fbText[store.data.set.fb] ?? "").font(T.sub).foregroundStyle(C.gray)
                         if store.data.set.fb == "out" {
                             Stepper("범위 ±\(Fmt.int(store.data.set.range))°", value: $store.data.set.range, in: 1...4, step: 1)
                         }
                         if store.data.set.fb == "auto" {
-                            HStack { Text("지금").foregroundStyle(C.gray); Text(store.fbLabel) }.font(.footnote)
+                            HStack { Text("지금").foregroundStyle(C.gray); Text(store.fbLabel) }.font(T.sub)
                         }
                     }
-                    .padding(16)
+                    .padding(Space.screen)
                 }
                 group("예측", footer: "\"방금 페이스는?\"에 답할 때 확실 / 애매도 고르게 해요. 예측 적중률은 결과를 얼마나 자주 보여줄지(자동)에 쓰여요.") {
                     HStack {
@@ -72,7 +72,7 @@ struct SettingsView: View {
                         Spacer()
                         Toggle("", isOn: $store.data.set.conf).labelsHidden().tint(C.green)
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .padding(.horizontal, Space.screen).padding(.vertical, 11)
                 }
                 group("기준 스윙", footer: "스윙 3D에서 📌로 고른 스윙이에요. 연습 중 결과에 '기준 대비' 각도와 점선 곡선으로 비교돼요.") {
                     if let b = store.baseSwing {
@@ -80,16 +80,16 @@ struct SettingsView: View {
                             Image(systemName: "pin.fill").font(.system(size: 15, weight: .semibold)).frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(Fmt.dayLabel(PracticeStore.day(b.t)) + " " + Fmt.hm(b.t))
-                                if !b.memo.isEmpty { Text(b.memo).font(.caption).foregroundStyle(C.gray) }
+                                if !b.memo.isEmpty { Text(b.memo).font(T.label).foregroundStyle(C.gray) }
                             }
                             Spacer()
-                            Text(Fmt.deg(b.imp)).font(.num(17, .semibold)).foregroundStyle(FaceClass(b.imp).color)
+                            Text(Fmt.deg(b.imp)).font(T.value).foregroundStyle(FaceClass(b.imp).color)
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .padding(.horizontal, Space.screen).padding(.vertical, 12)
                         divider
                         Button { store.setBase(b.id) } label: { SettingsRow(icon: "pin.slash", title: "기준 해제", chevron: false) }.buttonStyle(.plain)
                     } else {
-                        Text("스윙 3D 화면에서 고를 수 있어요").font(.subheadline).foregroundStyle(C.gray).padding(16)
+                        Text("스윙 3D 화면에서 고를 수 있어요").font(T.body).foregroundStyle(C.gray).padding(Space.screen)
                     }
                 }
                 group("기록", footer: m.simOn ? "데모 기록은 실제 기록과 따로 저장돼요" : "앱을 지우면 기록도 지워져요. 가끔 내보내 두세요.") {
@@ -105,7 +105,7 @@ struct SettingsView: View {
                     divider
                     Button { confirmWipe = true } label: { SettingsRow(icon: "trash", title: "모두 지우기", tint: C.red, chevron: false) }.buttonStyle(.plain)
                 }
-                if let note { Text(note).font(.footnote).foregroundStyle(C.gold).padding(.horizontal, 4) }
+                if let note { Text(note).font(T.sub).foregroundStyle(C.gold).padding(.horizontal, 4) }
                 group("센서") {
                     Button { path.append(.calibration) } label: { SettingsRow(icon: "scope", title: "모니터 · 보정") }.buttonStyle(.plain)
                     divider
@@ -117,7 +117,7 @@ struct SettingsView: View {
                         Spacer()
                         Toggle("", isOn: Binding(get: { m.simOn }, set: { m.setSim($0); refreshExport() })).labelsHidden().tint(C.green)
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .padding(.horizontal, Space.screen).padding(.vertical, 11)
                     if m.simOn {
                         divider
                         Button { store.data = DemoData.make(); store.saveNow(); refreshExport() } label: {
@@ -132,9 +132,9 @@ struct SettingsView: View {
                     Button { path.append(.practice8) } label: { SettingsRow(icon: "square.grid.3x3", title: "연습 8구간") }.buttonStyle(.plain)
                 }
                 Text("FaceClub \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
-                    .font(.footnote).foregroundStyle(C.gray).frame(maxWidth: .infinity)
+                    .font(T.sub).foregroundStyle(C.gray).frame(maxWidth: .infinity)
             }
-            .padding(16)
+            .padding(Space.screen)
         }
         .navigationTitle("설정")
         .navigationBarTitleDisplayMode(.inline)
@@ -169,7 +169,7 @@ struct SettingsView: View {
             SectionHeader(title)
             VStack(alignment: .leading, spacing: 0) { content() }
                 .background(C.card, in: RoundedRectangle(cornerRadius: 14))
-            if let footer { Text(footer).font(.footnote).foregroundStyle(C.gray).padding(.horizontal, 4) }
+            if let footer { Text(footer).font(T.sub).foregroundStyle(C.gray).padding(.horizontal, 4) }
         }
     }
 }
@@ -182,21 +182,21 @@ struct CalibrationView: View {
         let link = m.link
         let c = link.cal
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 SensorBar()
                 // 실시간 큰 숫자 (예전 펌웨어면 센서 Z)
                 let legacyZ = link.connected && !link.hasHead
                 VStack(spacing: 4) {
-                    Text(legacyZ ? "페이스 각도 · 센서 Z" : "열림 · 헤드 기준").font(.caption).foregroundStyle(C.gray)
+                    Text(legacyZ ? "페이스 각도 · 센서 Z" : "열림 · 헤드 기준").font(T.label).foregroundStyle(C.gray)
                     Text(legacyZ ? Fmt.deg(link.currentZ) : link.headReady ? Fmt.deg(link.open) : "--")
-                        .font(.num(72, .heavy))
+                        .font(T.hero)
                         .foregroundStyle(legacyZ ? FaceClass(link.currentZ).color : link.headReady ? FaceClass(link.open).color : C.gray)
                     if legacyZ {
-                        Text("X \(Fmt.deg(link.axisX)) · Y \(Fmt.deg(link.axisY))").font(.subheadline).foregroundStyle(C.gray)
+                        Text("X \(Fmt.deg(link.axisX)) · Y \(Fmt.deg(link.axisY))").font(T.body).foregroundStyle(C.gray)
                     }
                     if link.headReady {
-                        Text("로프트 \(Fmt.deg(link.loft)) · 라이 \(Fmt.deg(link.lie))").font(.subheadline).foregroundStyle(C.gray)
-                        Text(link.moving ? "이동" : "정지").font(.caption.bold())
+                        Text("로프트 \(Fmt.deg(link.loft)) · 라이 \(Fmt.deg(link.lie))").font(T.body).foregroundStyle(C.gray)
+                        Text(link.moving ? "이동" : "정지").font(T.labelBold)
                             .padding(.horizontal, 10).padding(.vertical, 3)
                             .background((link.moving ? C.gold : C.green).opacity(0.2), in: Capsule())
                     }
@@ -217,7 +217,7 @@ struct CalibrationView: View {
                                 Spacer()
                                 Text(s.time, format: .dateTime.hour().minute().second()).foregroundStyle(C.gray)
                             }
-                            .font(.subheadline)
+                            .font(T.body)
                         }
                     }
                     .cardStyle()
@@ -226,19 +226,19 @@ struct CalibrationView: View {
                     Button("3D로 보기") { path.append(.view3d) }.buttonStyle(.bigGhost)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("마지막 스윙 · 최대 \(Fmt.int(f.peak))°/s" + (f.auto ? "" : " · 단계 구분 실패"))
-                            .font(.caption).foregroundStyle(f.peak >= 1900 ? C.red : C.gray)
+                            .font(T.label).foregroundStyle(f.peak >= 1900 ? C.red : C.gray)
                         ForEach(Array(f.cuts.enumerated()), id: \.offset) { i, cut in
                             HStack {
-                                Text(cut.name).font(.subheadline.weight(i == f.impactIndex ? .heavy : .regular))
+                                Text(cut.name).font(i == f.impactIndex ? T.cardTitle : T.body)
                                 Spacer()
-                                Text(Fmt.deg(cut.open)).font(.subheadline.monospacedDigit().weight(.bold)).foregroundStyle(FaceClass(cut.open).color)
+                                Text(Fmt.deg(cut.open)).font(T.body.monospacedDigit().weight(.bold)).foregroundStyle(FaceClass(cut.open).color)
                             }
                         }
                     }
                     .cardStyle()
                 }
             }
-            .padding(16)
+            .padding(Space.screen)
         }
         .navigationTitle("모니터 · 보정")
         .navigationBarTitleDisplayMode(.inline)
@@ -248,25 +248,25 @@ struct CalibrationView: View {
 
     @ViewBuilder private func calCard(_ c: CalStatus) -> some View {
         let link = m.link
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.inner) {
             HStack(spacing: 6) {
                 ForEach(1...4, id: \.self) { st in
                     let done = c.state == .done || (c.state.calibrating && Int(c.state.rawValue) > st)
                     let now = c.state.calibrating && Int(c.state.rawValue) == st
-                    Text(["멈춤", "열기·닫기", "토우", "로프트"][st - 1]).font(.caption.bold())
+                    Text(["멈춤", "열기·닫기", "토우", "로프트"][st - 1]).font(T.labelBold)
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .foregroundStyle(now ? .black : done ? C.green : C.gray)
                         .background(now ? C.gold : done ? C.green.opacity(0.18) : C.deep, in: RoundedRectangle(cornerRadius: 8))
                 }
             }
             if c.state.calibrating, let t = calStepText[c.state] {
-                Text(t.0).font(.title3.bold())
-                Text(t.1).font(.subheadline).foregroundStyle(C.gray)
+                Text(t.0).font(T.heading)
+                Text(t.1).font(T.body).foregroundStyle(C.gray)
                 Button("취소") { link.send(.cancel) }.buttonStyle(.bigGhost)
             } else if c.state == .done {
                 HStack {
-                    Text("보정 완료").font(.title3.bold())
-                    Text(c.grade).font(.caption.weight(.black)).padding(.horizontal, 8).padding(.vertical, 3)
+                    Text("보정 완료").font(T.heading)
+                    Text(c.grade).font(T.labelBold).padding(.horizontal, 8).padding(.vertical, 3)
                         .background((c.grade == "GOOD" ? C.green : C.gold).opacity(0.25), in: Capsule())
                 }
                 VStack(alignment: .leading, spacing: 3) {
@@ -278,16 +278,16 @@ struct CalibrationView: View {
                     if c.warn.contains(.reattach) { Text("⚠ 보정 때와 장착 방향이 달라 보입니다 (중력 30° 이상 차이). 다시 보정하세요.") }
                     if c.warn.contains(.addrPending) { Text("어드레스 자세로 멈추면 기준(0°)을 잡습니다.") }
                 }
-                .font(.footnote).foregroundStyle(C.gray)
+                .font(T.sub).foregroundStyle(C.gray)
                 Button("다시 보정") { link.send(.startCal) }.buttonStyle(.bigGhost)
             } else if c.state == .fail {
-                Text("보정 실패").font(.title3.bold()).foregroundStyle(C.red)
-                Text(Int(c.reason) < calFailText.count ? calFailText[Int(c.reason)] : "사유 코드 \(c.reason)").font(.subheadline).foregroundStyle(C.gray)
+                Text("보정 실패").font(T.heading).foregroundStyle(C.red)
+                Text(Int(c.reason) < calFailText.count ? calFailText[Int(c.reason)] : "사유 코드 \(c.reason)").font(T.body).foregroundStyle(C.gray)
                 Button("다시 보정") { link.send(.startCal) }.buttonStyle(.big)
             } else {
-                Text("보정이 필요해요").font(.title3.bold())
+                Text("보정이 필요해요").font(T.heading)
                 Text("클럽에 붙인 방향을 앱이 알도록 세 동작을 합니다: 어드레스에서 멈춤 → 페이스 열고 닫기 → 토우 올리고 내리기 → 로프트 기울이기.")
-                    .font(.subheadline).foregroundStyle(C.gray)
+                    .font(T.body).foregroundStyle(C.gray)
                 Button("보정 시작") { link.send(.startCal) }.buttonStyle(.big)
             }
         }
