@@ -3,6 +3,15 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 00:22 — [자율 6시간 7단계] 코드 정리 + 화면 둘러보기
+- 한 일:
+  - 이제 안 쓰는 부품 정리 (`UI/Theme.swift`, `HomeView.swift`, `Charts.swift`, `CueViews.swift`): 날짜 블록 · 판단 배지 · 더보기 줄 · 판단 색 · 곡선 차트, 카드의 날짜 자리·깊이 값. 144줄 삭제.
+  - 전 화면 캡처 `docs/ios_app/tour/tour_12-01_a|b|c.png` + 목록 `docs/ios_app/tour/README.md` (어느 결정의 화면인지, 개발용 이름).
+- 테스트 결과 (**시뮬레이터만**): 단위 29개 + UI 15개 통과.
+- 계획 7단계까지 끝. 이후는 계획의 "+": 글자 크기(접근성), 성능, 이름 정리를 스스로 골라 계속.
+- 레오에게: 결정 D1~D10은 `docs/decisions.md`. 마음에 안 드는 번호를 말하면 되돌림.
+- 커밋: `285463e` Remove components and parameters nothing uses any more, `3f10ea5` Add a screen tour of the current app. 이 기록은 아래 커밋.
+
 ## 2026-12-01 00:15 — [자율 6시간 5·6단계] 스윙 3D 머리에 소속 + 하루 한 번 자동 백업 · 되돌리기
 - 한 일:
   - 5단계 (`UI/SwingViewer.swift`): 스윙 3D 숫자 위에 "문제 · 큐"(또는 자유 연습) 한 줄, 번호 옆에 날짜 (D9).
