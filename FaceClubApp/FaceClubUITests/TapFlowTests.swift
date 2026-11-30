@@ -229,6 +229,34 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["결과 숨김"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["예측 적중"].exists, "숨긴 결과인데 예측 적중을 보여줌")
     }
+
+    /// 큐 ⋯ → 큐 지우기 → 확인하면 문제 화면으로 돌아가고 그 큐가 없음 (D6)
+    func testDeleteCueFromMenu() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "cue"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["큐"].waitForExistence(timeout: 8))
+        let text = "임팩트 직전에 왼손 등을 덜 돌린다"
+        app.buttons["cueMenu"].tap()
+        app.buttons["큐 지우기"].tap()
+        let confirm = app.sheets.buttons["큐 지우기"].exists ? app.sheets.buttons["큐 지우기"] : app.buttons.matching(identifier: "큐 지우기").element(boundBy: 0)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '자유 연습으로 남아요'")).firstMatch.exists, "스윙이 남는다는 안내가 없음")
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 5), "문제 화면으로 안 돌아감")
+        XCTAssertFalse(app.staticTexts[text].exists, "지운 큐가 남아 있음")
+    }
+
+    /// 설정 > 백업에서 되돌리기: 자동 백업이 보이고 되돌리기 확인 창이 뜸 (D10)
+    func testBackupList() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "backups"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["백업에서 되돌리기"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH '자동 백업'")).firstMatch.exists)
+        app.buttons["되돌리기"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["이 백업으로 되돌릴까요?"].waitForExistence(timeout: 3))
+    }
 }
 
 extension XCUIElement {
