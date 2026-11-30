@@ -3,6 +3,18 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 23:46 — [범위 밖, 레오 승인 · 자율 6시간 1단계] 디자인 시스템 v2를 전 화면에 적용
+- 레오: 6시간 동안 묻지 말고 3~4안 중 최선을 골라 진행 (`docs/plan_6h.md`, 결정 기록 `docs/decisions.md`).
+- 한 일 (`FaceClubApp/FaceClub/UI/*.swift`, `docs/design/system.md`):
+  - 방향 4안 중 Apple 건강·피트니스형 유지 (D1).
+  - 앱 전체 글자 37가지 → 규칙 이름(`T.*`)만 (D2). 규칙 추가: 섹션 머리 · 버튼 · 탭 제목 · 작은 강조, 숫자 칸 26 통일 (D3).
+  - 화면 바깥 여백 · 섹션 사이 남은 숫자 → `Space` (D4).
+  - `Toggles<T>`의 T가 글자 규칙 T와 겹쳐 컴파일러가 멈춤 → V로 바꿈.
+  - 라이트 · 다크 8화면 캡처 `docs/ios_app/tour/system_v2_*.png`.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 27개 + UI 12개 통과.
+- 다음: 2단계 첫 실행 · 빈 화면.
+- 커밋: `5e04bf7` Apply design system v2 type and spacing across every screen. 이 기록은 아래 커밋.
+
 ## 2026-11-30 23:32 — [범위 밖, 레오 승인] 큐 화면 · 센서 칩 · 문제 흐름 · 설정 정리 + 디자인 계층 규칙
 - 레오: 제안 1~4 전체 진행. 모든 디자인은 디자인 시스템 규칙대로(유명 앱 참고해 계속 갱신 가능), 통일성과 상하위 계층 규칙.
 - 한 일 (`FaceClubApp/FaceClub/UI/CueViews.swift`, `UI/HomeView.swift`, `UI/SettingsView.swift`, `Practice/PracticeStore.swift`, `App/*`, `docs/design/system.md`·`names.md`):
