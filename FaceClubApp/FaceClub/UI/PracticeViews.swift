@@ -49,7 +49,7 @@ struct NewExpView: View {
         let rec = Array(store.data.swings.suffix(PracticeStore.recent))
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("무엇을 바꿔 볼까요?").font(.title2.weight(.bold))
+                Text("이번엔 무엇에 집중해 볼까요?").font(T.title)   // 레오 11/30: "무엇을 바꿔 볼까요?"에서
                 if rec.count >= 3 {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeader("최근 \(rec.count)번")
