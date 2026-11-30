@@ -3,6 +3,15 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 07:47 — [자율 이후] "다음에 해 볼 것"을 날짜 대신 큐에 저장
+- 한 일 (`Practice/PracticeData.swift`, `PracticeStore.swift`, `UI/PracticeViews.swift`, `DemoData.swift`) (D14):
+  - 같은 날 두 문제를 연습하면 나중 것이 덮어쓰던 문제를 고침.
+  - 연습 결과 화면은 그 큐에 전에 적은 것만 미리 채움 (전에는 같은 날 다른 연습 것이 들어왔음).
+  - 새 연습 화면은 이 문제 큐들에 적은 것 + 예전에 날짜로 적은 것 중 가장 최근 것을 제안. 제안으로 시작하면 다시 안 띄움.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 31개(같은 날 두 문제 · 제안 사용 처리 · 예전 것 추가) + UI 18개 통과.
+- 레오에게: 예전 기록의 "다음에 해 볼 것"은 그대로 남고 제안도 됨. 저장 형식은 필드 두 개 추가라 예전 백업도 그대로 열림.
+- 커밋: `a68482f` Store next notes on the cue instead of the day. 이 기록은 아래 커밋.
+
 ## 2026-12-01 07:31 — [자율 이후] 흐름 빈틈 2개: 해결된 문제로 연습 · "다음에 해 볼 것" 제안 범위
 - 한 일 (`UI/CueViews.swift`, `UI/PracticeViews.swift`, `Practice/PracticeStore.swift`, `PracticeData.swift`, `DemoData.swift`):
   - **해결된 문제로 연습하면 다시 열림** (D12).
