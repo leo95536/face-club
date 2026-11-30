@@ -161,7 +161,9 @@ final class PracticeTests: XCTestCase {
         """
         let s = store()
         let n = try s.importJSON(Data(json.utf8))
-        XCTAssertEqual(n.swings, 1); XCTAssertEqual(n.exps, 1)
+        XCTAssertEqual(n.swings, 1); XCTAssertEqual(n.exps, 0)   // 예전(v1) 연습은 문제가 없어 자유 연습으로 (11/30)
+        XCTAssertNil(s.data.swings[0].exp)
+        XCTAssertTrue((s.data.days[PracticeStore.day(1764380100000)]?.memo ?? "").contains("웹 실험"))
         XCTAssertNil(s.data.swings[0].loft)
         XCTAssertTrue(s.data.swings[0].star)
         let again = try s.importJSON(Data(json.utf8))
@@ -372,5 +374,72 @@ final class ResumeTests: XCTestCase {
         let d = try JSONDecoder().decode(PData.self, from: Data(json.utf8))
         XCTAssertEqual(d.exps[0].rounds, [])
         XCTAssertEqual(d.exps[0].roundCount, 1)
+    }
+}
+
+/// 문제 · 큐 순위 · 예전 기록 옮기기 (11/30 docs/purpose.md)
+final class ProblemRankingTests: XCTestCase {
+    private func store() -> PracticeStore {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json"); s.data = PData(); return s
+    }
+    private func addSwings(_ s: PracticeStore, cue: String, _ imps: [Double]) {
+        for v in imps {
+            s.data.swings.append(PSwing(id: PracticeStore.newId("s"), t: PracticeStore.nowMs(), exp: cue, imp: v, loft: nil, lie: nil, peak: 0, curve: [], ti: 0.7))
+        }
+    }
+
+    func testRankingRules() {
+        let s = store()
+        let p = s.addProblem(club: "드라이버", miss: "슬라이스")
+        XCTAssertEqual(s.addProblem(club: "드라이버", miss: "슬라이스"), p, "같은 문제는 하나")
+        for (k, t) in ["a", "b", "c", "d", "e"].enumerated() {
+            s.data.exps.append(PExp(id: t, text: t, start: Double(k), ended: 1, problem: p))
+        }
+        addSwings(s, cue: "a", Array(repeating: 0.5, count: 10))           // |0.5|
+        addSwings(s, cue: "b", Array(repeating: -0.2, count: 12))          // |0.2| → 1위
+        addSwings(s, cue: "c", [1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 0.5])   // 평균 ≈0.05지만 흩어짐 큼 → 그래도 평균이 먼저
+        addSwings(s, cue: "d", Array(repeating: 0.05, count: 4))           // 10번 미만 → 순위 대기
+        addSwings(s, cue: "e", Array(repeating: 2.0, count: 10))           // 4위 → 기록
+        let r = s.ranking(p)
+        XCTAssertEqual(r.top.map(\.id), ["c", "b", "a"])
+        XCTAssertEqual(r.waiting.map(\.id), ["d"])
+        XCTAssertEqual(r.records.map(\.id), ["e"])
+        XCTAssertFalse(r.manual)
+
+        // 평균이 같으면 흩어짐이 작은 쪽이 위
+        let x = CueStat(exp: PExp(id: "x", text: "", start: 0), n: 10, avg: 0.3, sd: 2)
+        let y = CueStat(exp: PExp(id: "y", text: "", start: 0), n: 10, avg: -0.3, sd: 1)
+        XCTAssertTrue(Ranking.byAverage(y, x))
+
+        // 직접 순서 → 고정, 더 좋은 기록 큐가 있으면 알림
+        s.setOrder(p, ["a", "e", "b"])
+        let m = s.ranking(p)
+        XCTAssertTrue(m.manual)
+        XCTAssertEqual(m.top.map(\.id), ["a", "e", "b"])
+        XCTAssertEqual(m.records.map(\.id), ["c"])
+        XCTAssertEqual(m.better?.id, "c", "평균이 더 좋은 기록 큐 알림")
+        s.setOrder(p, nil)
+        XCTAssertEqual(s.ranking(p).top.map(\.id), ["c", "b", "a"])
+
+        // 해결됨 / 다시 열기
+        s.setSolved(p, true); XCTAssertTrue(s.openProblems.isEmpty)
+        s.setSolved(p, false); XCTAssertEqual(s.openProblems.count, 1)
+        s.setStars("a", 9); XCTAssertEqual(s.exp("a")?.stars, 5)
+    }
+
+    func testOldRecordsMoveToFreePractice() throws {
+        let json = #"{"exps":[{"id":"e1","text":"왼손 등","start":1764500000000,"ended":1764500100000,"verdict":"ok","memo":"감 좋음"}],"swings":[{"id":"s1","t":1764500010000,"exp":"e1","imp":0.4,"peak":0,"curve":[],"ti":0.7}]}"#
+        let s = store()
+        let url = s.fileURL
+        try Data(json.utf8).write(to: url)
+        s.load()
+        XCTAssertEqual(s.data.v, 2)
+        XCTAssertTrue(s.data.exps.isEmpty, "예전 연습은 자유 연습으로")
+        XCTAssertNil(s.data.swings.first?.exp)
+        let memo = s.data.days[PracticeStore.day(1764500010000)]?.memo ?? ""
+        XCTAssertTrue(memo.contains("왼손 등") && memo.contains("좋았음") && memo.contains("감 좋음"), memo)
+        let backups = try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
+            .filter { $0.hasPrefix(url.deletingPathExtension().lastPathComponent + "-before-v2") }
+        XCTAssertEqual(backups.count, 1, "옮기기 전 백업")
     }
 }

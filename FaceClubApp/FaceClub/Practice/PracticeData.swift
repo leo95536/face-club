@@ -83,9 +83,15 @@ struct PExp: Codable, Identifiable, Equatable {
     var parent: String?
     /// 다시 하기로 이어 간 회차들의 시작 시각 (1회차는 start). 레오 11/29: 같은 실험을 여러 번 반복
     var rounds: [Double] = []
+    /// 이 큐가 속한 문제 (docs/purpose.md: 문제 → 큐). 한 큐는 한 문제에만
+    var problem: String?
+    /// 내 별점 1~5 (예전 판단 좋았음·모르겠음·아님 대신, 레오 11/30)
+    var stars: Int?
 
-    init(id: String, text: String, start: Double, ended: Double? = nil, verdict: String? = nil, memo: String = "", parent: String? = nil) {
+    init(id: String, text: String, start: Double, ended: Double? = nil, verdict: String? = nil, memo: String = "", parent: String? = nil,
+         problem: String? = nil, stars: Int? = nil) {
         self.id = id; self.text = text; self.start = start; self.ended = ended; self.verdict = verdict; self.memo = memo; self.parent = parent
+        self.problem = problem; self.stars = stars
     }
 
     /// 지금(마지막) 회차 시작
@@ -105,6 +111,32 @@ struct PExp: Codable, Identifiable, Equatable {
         memo = try c.decodeIfPresent(String.self, forKey: .memo) ?? ""
         parent = try c.decodeIfPresent(String.self, forKey: .parent)
         rounds = try c.decodeIfPresent([Double].self, forKey: .rounds) ?? []
+        problem = try c.decodeIfPresent(String.self, forKey: .problem)
+        stars = try c.decodeIfPresent(Int.self, forKey: .stars)
+    }
+}
+
+/// 고치려는 문제 (예: 드라이버 · 슬라이스). 큐는 문제마다 순위를 매긴다 (docs/purpose.md)
+struct PProblem: Codable, Identifiable, Equatable {
+    var id: String
+    var club: String             // 드라이버 · 우드 · 아이언 · 웨지 (직접 적으면 빈칸)
+    var miss: String             // 슬라이스 · 훅 · 푸시 · 풀
+    var custom: String?          // 목록에 없어 직접 적은 이름
+    var created: Double
+    var solved: Double?          // 해결됨으로 정한 때 (다시 열면 nil)
+    /// 사용자가 직접 정한 순서 (큐 id). nil이면 평균으로 자동 (레오 11/30 결정 21: 직접 바꾸면 고정)
+    var order: [String]?
+
+    static let clubs = ["드라이버", "우드", "아이언", "웨지"]
+    static let misses = ["슬라이스", "훅", "푸시", "풀"]
+
+    init(id: String, club: String, miss: String, custom: String? = nil, created: Double) {
+        self.id = id; self.club = club; self.miss = miss; self.custom = custom; self.created = created
+    }
+
+    var title: String {
+        if let c = custom, !c.isEmpty { return c }
+        return club + " · " + miss
     }
 }
 
@@ -132,7 +164,9 @@ struct PSet: Codable, Equatable {
 }
 
 struct PData: Codable, Equatable {
-    var v = 1
+    /// 2 = 문제·큐 구조 (11/30). 1이면 불러올 때 예전 연습을 자유 연습으로 옮김
+    var v = 2
+    var problems: [PProblem] = []
     var exps: [PExp] = []
     var swings: [PSwing] = []
     var days: [String: PDay] = [:]
@@ -142,6 +176,7 @@ struct PData: Codable, Equatable {
     init(from dec: Decoder) throws {
         let c = try dec.container(keyedBy: CodingKeys.self)
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
+        problems = try c.decodeIfPresent([PProblem].self, forKey: .problems) ?? []
         exps = try c.decodeIfPresent([PExp].self, forKey: .exps) ?? []
         swings = try c.decodeIfPresent([PSwing].self, forKey: .swings) ?? []
         days = try c.decodeIfPresent([String: PDay].self, forKey: .days) ?? [:]
@@ -181,4 +216,35 @@ extension Array where Element == PSwing {
         return Double(p.filter { $0.pred == FaceClass($0.imp).rawValue }.count) / Double(p.count)
     }
     var imps: [Double] { map(\.imp) }
+}
+
+/// 큐 하나의 결과 (모든 회차 스윙 합산, 레오 11/30 결정 14)
+struct CueStat: Identifiable, Equatable {
+    let exp: PExp
+    let n: Int
+    let avg: Double
+    let sd: Double
+    var id: String { exp.id }
+    var stars: Int { exp.stars ?? 0 }
+    /// 순위에 들어갈 수 있나 (10번 이상)
+    var ranked: Bool { n >= Ranking.minSwings }
+}
+
+/// 문제 하나의 큐 순위: 위 3개 · 순위 대기(10번 미만) · 기록(순위 밖)
+struct Ranking: Equatable {
+    static let minSwings = 10
+    static let topCount = 3
+    var top: [CueStat] = []
+    var waiting: [CueStat] = []
+    var records: [CueStat] = []
+    /// "내 순서"로 고정됐을 때, 평균이 위 3개 중 가장 나쁜 것보다 좋은 기록 큐 (알림용)
+    var better: CueStat?
+    var manual = false
+
+    /// 평균이 0°에 가까운 순, 같으면 흩어짐이 작은 순 (docs/purpose.md 순위 규칙)
+    static func byAverage(_ a: CueStat, _ b: CueStat) -> Bool {
+        let x = abs(a.avg), y = abs(b.avg)
+        if abs(x - y) > 0.0001 { return x < y }
+        return a.sd < b.sd
+    }
 }

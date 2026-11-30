@@ -23,6 +23,11 @@ enum DemoData {
             (0, "임팩트 직전에 왼손 등을 하늘 쪽으로 덜 돌려 본다", "ok", "오늘은 감이 왔다. 손목보다 몸통 회전이 먼저일 때 잘 됨", 4),
         ]
         var d = PData()
+        // 문제 두 개 (docs/purpose.md). 큐 k → 문제
+        d.problems = [PProblem(id: "p_demo0", club: "드라이버", miss: "슬라이스", created: 0),
+                      PProblem(id: "p_demo1", club: "아이언", miss: "푸시", created: 0)]
+        let problemOf = [0: "p_demo0", 1: "p_demo0", 2: "p_demo1", 3: "p_demo0", 4: "p_demo0", 5: "p_demo1", 6: "p_demo0"]
+        let starsOf = ["ok": 4, "unk": 3, "no": 2]
         var ids = [Int: String]()
         let cal = Calendar.current
         for back in stride(from: 10, through: 0, by: -1) where ![8, 5, 2].contains(back) {
@@ -39,7 +44,7 @@ enum DemoData {
                     let e = exps[k]
                     eid = "e_demo\(k)"; ids[k] = eid
                     d.exps.append(PExp(id: eid!, text: e.text, start: t, ended: t + Double(b.n) * 45000 + 60000, verdict: e.verdict, memo: e.memo,
-                                       parent: e.parent.flatMap { ids[$0] }))
+                                       parent: e.parent.flatMap { ids[$0] }, problem: problemOf[k], stars: starsOf[e.verdict]))
                 }
                 for _ in 0..<b.n {
                     let want = mu - (b.k != nil ? 0.6 * prog : 0) + sdv * gauss()

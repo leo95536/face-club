@@ -56,7 +56,33 @@ final class PracticeStore {
     }
 
     func load() {
-        if let d = try? Data(contentsOf: fileURL), let p = try? JSONDecoder().decode(PData.self, from: d) { data = p } else { data = PData() }
+        if let d = try? Data(contentsOf: fileURL), let p = try? JSONDecoder().decode(PData.self, from: d) {
+            data = p
+            if data.v < 2 { migrateToProblems(backup: d) }
+        } else { data = PData() }
+    }
+
+    /// 예전(v1) 기록 → 문제·큐 구조 (레오 11/30 결정 13): 예전 연습은 문제가 없으니 자유 연습으로.
+    /// 연습 문장·판단·메모는 그날 자유 연습 메모로 남기고, 옮기기 전 파일을 백업해 둔다
+    func migrateToProblems(backup: Data?) {
+        if let b = backup, !data.exps.isEmpty {
+            let name = fileURL.deletingPathExtension().lastPathComponent + "-before-v2-" + Self.day(Self.nowMs()) + ".json"
+            try? b.write(to: fileURL.deletingLastPathComponent().appendingPathComponent(name), options: .atomic)
+        }
+        for e in data.exps where e.problem == nil {
+            let days = Set(data.swings.filter { $0.exp == e.id }.map { Self.day($0.t) }).sorted()
+            var line = "연습: " + e.text
+            if let v = Verdict(rawValue: e.verdict ?? "") { line += " (" + v.name + ")" }
+            if !e.memo.isEmpty { line += " — " + e.memo }
+            for d in (days.isEmpty ? [Self.day(e.start)] : days) {
+                let old = data.days[d]?.memo ?? ""
+                data.days[d, default: PDay()].memo = old.isEmpty ? line : old + "\n" + line
+            }
+            for i in data.swings.indices where data.swings[i].exp == e.id { data.swings[i].exp = nil }
+        }
+        data.exps.removeAll { $0.problem == nil }
+        data.v = 2
+        saveNow()
     }
 
     func save() {
@@ -204,12 +230,86 @@ final class PracticeStore {
 
     func resetHit() { hit = Hit() }
 
-    // MARK: - 실험
+    // MARK: - 문제 · 큐 순위 (docs/purpose.md)
 
-    func createExp(text: String, parent: String?, fromDay: String?) {
+    func problem(_ id: String?) -> PProblem? { id.flatMap { i in data.problems.first { $0.id == i } } }
+    var openProblems: [PProblem] { data.problems.filter { $0.solved == nil } }
+    var solvedProblems: [PProblem] { data.problems.filter { $0.solved != nil } }
+
+    /// 같은 이름이 있으면 그걸 돌려줌
+    @discardableResult
+    func addProblem(club: String, miss: String, custom: String? = nil) -> String {
+        let c = custom?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p = PProblem(id: Self.newId("p"), club: club, miss: miss, custom: (c?.isEmpty ?? true) ? nil : c, created: Self.nowMs())
+        if let same = data.problems.first(where: { $0.title == p.title }) { return same.id }
+        data.problems.append(p)
+        save()
+        return p.id
+    }
+
+    func cues(of problem: String) -> [PExp] { data.exps.filter { $0.problem == problem } }
+
+    func stat(_ e: PExp) -> CueStat {
+        let v = swings(ofExp: e.id).imps
+        return CueStat(exp: e, n: v.count, avg: v.isEmpty ? .nan : v.mean, sd: v.sd)
+    }
+
+    /// 순위: 10번 이상인 큐를 평균(0°에 가까운 순) → 흩어짐 순. 사용자가 순서를 정했으면 그 순서가 먼저 (결정 21)
+    /// excluding: 이 스윙들은 빼고 계산 (연습 결과 화면에서 "이번 회차 전" 순위)
+    func ranking(_ problemId: String, excluding: Set<String> = []) -> Ranking {
+        let all = cues(of: problemId).map { e -> CueStat in
+            let v = swings(ofExp: e.id).filter { !excluding.contains($0.id) }.imps
+            return CueStat(exp: e, n: v.count, avg: v.isEmpty ? .nan : v.mean, sd: v.sd)
+        }
+        let eligible = all.filter(\.ranked)
+        let auto = eligible.sorted(by: Ranking.byAverage)
+        var r = Ranking()
+        r.waiting = all.filter { !$0.ranked }.sorted { $0.n > $1.n }
+        if let order = problem(problemId)?.order {
+            r.manual = true
+            let byId = Dictionary(uniqueKeysWithValues: eligible.map { ($0.id, $0) })
+            r.top = Array(order.compactMap { byId[$0] }.prefix(Ranking.topCount))
+            if r.top.count < Ranking.topCount {   // 빈 자리는 평균 순으로 채움
+                r.top += auto.filter { c in !r.top.contains { $0.id == c.id } }.prefix(Ranking.topCount - r.top.count)
+            }
+            let worst = r.top.map { abs($0.avg) }.max() ?? .infinity
+            r.records = auto.filter { c in !r.top.contains { $0.id == c.id } }
+            r.better = r.records.first { abs($0.avg) < worst }
+        } else {
+            r.top = Array(auto.prefix(Ranking.topCount))
+            r.records = Array(auto.dropFirst(Ranking.topCount))
+        }
+        return r
+    }
+
+    /// 이 큐의 순위 (위 3개 안이면 1~3, 아니면 nil)
+    func rank(of cueId: String, in r: Ranking) -> Int? { r.top.firstIndex { $0.id == cueId }.map { $0 + 1 } }
+
+    /// 끌어서 정한 순서로 고정 (결정 21). nil = 평균순으로 되돌리기
+    func setOrder(_ problemId: String, _ ids: [String]?) {
+        guard let i = data.problems.firstIndex(where: { $0.id == problemId }) else { return }
+        data.problems[i].order = ids
+        save()
+    }
+
+    func setSolved(_ problemId: String, _ on: Bool) {
+        guard let i = data.problems.firstIndex(where: { $0.id == problemId }) else { return }
+        data.problems[i].solved = on ? Self.nowMs() : nil
+        save()
+    }
+
+    func setStars(_ cueId: String, _ n: Int?) {
+        guard let i = data.exps.firstIndex(where: { $0.id == cueId }) else { return }
+        data.exps[i].stars = n.map { max(1, min(5, $0)) }
+        save()
+    }
+
+    // MARK: - 큐 연습 (예전 이름 "실험")
+
+    func createExp(text: String, parent: String?, fromDay: String?, problem: String? = nil) {
         let now = Self.nowMs()
         for i in data.exps.indices where data.exps[i].ended == nil { data.exps[i].ended = now }   // 끝나지 않은 실험은 판단 없이 닫음
-        data.exps.append(PExp(id: Self.newId("e"), text: text, start: now, parent: parent))
+        data.exps.append(PExp(id: Self.newId("e"), text: text, start: now, parent: parent, problem: problem))
         if let d = fromDay { data.days[d, default: PDay()].used = true }
         free = nil
         hit = Hit()
@@ -291,7 +391,16 @@ final class PracticeStore {
 
     /// 웹이나 앱의 백업을 합침 (같은 id는 건너뜀). 돌려주는 값: 추가된 스윙 수, 실험 수
     func importJSON(_ d: Data) throws -> (swings: Int, exps: Int) {
-        let p = try JSONDecoder().decode(PData.self, from: d)
+        var p = try JSONDecoder().decode(PData.self, from: d)
+        if p.v < 2 {   // 웹·예전 백업: 문제 없는 연습은 자유 연습으로 (불러오는 쪽에서 옮김)
+            let tmp = PracticeStore(fileName: "import-tmp-\(UUID().uuidString).json")
+            tmp.data = p
+            tmp.migrateToProblems(backup: nil)
+            p = tmp.data
+            try? FileManager.default.removeItem(at: tmp.fileURL)
+        }
+        let haveP = Set(data.problems.map(\.id))
+        data.problems += p.problems.filter { !haveP.contains($0.id) }
         let haveS = Set(data.swings.map(\.id)), haveE = Set(data.exps.map(\.id))
         let ns = p.swings.filter { !haveS.contains($0.id) }, ne = p.exps.filter { !haveE.contains($0.id) }
         data.swings = (data.swings + ns).sorted { $0.t < $1.t }
