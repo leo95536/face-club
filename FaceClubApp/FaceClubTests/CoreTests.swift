@@ -461,7 +461,7 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(s.exp("e_demo0")?.roundCount, 4)
         XCTAssertNotNil(s.baseSwing)
         XCTAssertTrue(s.data.swings.contains { $0.star } && s.data.swings.contains { !$0.memo.isEmpty })
-        XCTAssertNotNil(s.lastNext)
+        XCTAssertEqual(s.nextNote(for: "p_demo0")?.cue, "e_demo3", "오늘 큐에 적은 다음에 해 볼 것")
         // 평균이 정한 값 근처 (분석 치우침 보정)
         XCTAssertEqual(s.stat(s.exp("e_demo0")!).avg, -0.3, accuracy: 0.8)
     }
@@ -524,5 +524,26 @@ final class NextNoteTests: XCTestCase {
         XCTAssertNil(s.nextNote(for: "pB"), "다른 문제에는 제안하지 않음")
         s.setNext(day: "2026-11-28", "예전 메모")            // 문제 없이 적은 예전 것은 어디서나
         XCTAssertEqual(s.nextNote(for: "pB")?.text, "예전 메모")
+    }
+}
+
+/// "다음에 해 볼 것"을 큐에 저장: 같은 날 두 문제를 해도 안 덮임 (D14)
+final class CueNextTests: XCTestCase {
+    func testSameDayTwoProblemsKeepOwnNotes() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json"); s.data = PData()
+        let a = s.addProblem(club: "드라이버", miss: "슬라이스"), b = s.addProblem(club: "아이언", miss: "푸시")
+        s.createExp(text: "왼손", parent: nil, fromDay: nil, problem: a); let ca = s.activeExp!.id
+        s.finishExp(verdict: nil, memo: ""); s.setCueNext(ca, "템포 빠르게")
+        s.createExp(text: "체중", parent: nil, fromDay: nil, problem: b); let cb = s.activeExp!.id
+        s.finishExp(verdict: nil, memo: ""); s.setCueNext(cb, "공 왼쪽 보기")
+        XCTAssertEqual(s.nextNote(for: a)?.text, "템포 빠르게")
+        XCTAssertEqual(s.nextNote(for: b)?.text, "공 왼쪽 보기")
+        // 제안으로 새 큐를 시작하면 다시 제안하지 않음
+        let n = s.nextNote(for: a)!
+        s.createExp(text: n.text, parent: nil, fromDay: nil, problem: a, fromCue: n.cue)
+        XCTAssertNil(s.nextNote(for: a))
+        // 날짜에 적은 예전 것도 여전히 제안
+        s.setNext(day: "2026-11-01", "예전 것")
+        XCTAssertEqual(s.nextNote(for: a)?.text, "예전 것")
     }
 }

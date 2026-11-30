@@ -87,6 +87,10 @@ struct PExp: Codable, Identifiable, Equatable {
     var problem: String?
     /// 내 별점 1~5 (예전 판단 좋았음·모르겠음·아님 대신, 레오 11/30)
     var stars: Int?
+    /// 이 큐 연습을 마치며 적은 "다음에 해 볼 것" (D14: 날짜 대신 큐에. 같은 날 두 문제를 해도 안 덮임)
+    var next: String?
+    /// 그 "다음에 해 볼 것"으로 새 큐를 시작했으면 true (다시 제안하지 않음)
+    var nextUsed: Bool?
 
     init(id: String, text: String, start: Double, ended: Double? = nil, verdict: String? = nil, memo: String = "", parent: String? = nil,
          problem: String? = nil, stars: Int? = nil) {
@@ -113,6 +117,8 @@ struct PExp: Codable, Identifiable, Equatable {
         rounds = try c.decodeIfPresent([Double].self, forKey: .rounds) ?? []
         problem = try c.decodeIfPresent(String.self, forKey: .problem)
         stars = try c.decodeIfPresent(Int.self, forKey: .stars)
+        next = try c.decodeIfPresent(String.self, forKey: .next)
+        nextUsed = try c.decodeIfPresent(Bool.self, forKey: .nextUsed)
     }
 }
 
@@ -143,7 +149,7 @@ struct PProblem: Codable, Identifiable, Equatable {
 struct PDay: Codable, Equatable {
     var next: String?
     var used: Bool?
-    /// "다음에 해 볼 것"을 적은 연습의 문제. 그 문제로 새 연습할 때만 제안 (D13). nil = 예전 기록 · 어디서나
+    /// "다음에 해 볼 것"을 적은 연습의 문제 (D13). nil = 예전 기록 · 어디서나. 12/1부터 새로 적는 것은 큐에 (PExp.next, D14)
     var nextProblem: String?
     /// 그날 자유 연습 메모 (실험 메모와 같은 자리, 레오 11/30)
     var memo: String?

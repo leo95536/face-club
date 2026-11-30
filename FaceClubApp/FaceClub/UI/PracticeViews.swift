@@ -106,7 +106,7 @@ struct NewExpView: View {
     /// 고른 큐 (있는 큐 id). nil이면 새 큐 글
     @State private var cueId: String?
     @State private var text = ""
-    @State private var fromDay: String?
+    @State private var fromNote: PracticeStore.NextNote?
     @State private var empty = false
     @State private var ready = false
 
@@ -179,7 +179,7 @@ struct NewExpView: View {
                         }
                     }
                     if let nx = store.nextNote(for: problemId), text.isEmpty, cueId == nil {
-                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromDay = nx.day }
+                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromNote = nx }
                     }
                     InputBox(placeholder: empty ? "큐를 고르거나 한 가지만 적어 주세요" : "새 큐 적기  예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
                         .onChange(of: text) { _, t in if !t.isEmpty { cueId = nil } }
@@ -234,7 +234,8 @@ struct NewExpView: View {
         }
         guard !t.isEmpty else { empty = true; return }
         let pid = problemId ?? store.addProblem(club: club, miss: miss, custom: showCustom ? custom : nil)
-        store.createExp(text: t, parent: nil, fromDay: fromDay, problem: pid)
+        let note = fromNote?.text == t ? fromNote : nil   // 제안을 고친 뒤 시작해도 제안은 쓴 것으로
+        store.createExp(text: t, parent: nil, fromDay: note?.cue == nil ? note?.day : nil, problem: pid, fromCue: note?.cue)
         path.removeLast()
         path.append(.hit)
     }
@@ -513,9 +514,7 @@ struct ConfirmView: View {
                     Button("저장") {
                         store.finishExp(verdict: nil, memo: memo)
                         store.setStars(e.id, stars == 0 ? nil : stars)
-                        if !next.trimmingCharacters(in: .whitespaces).isEmpty || store.data.days[PracticeStore.today]?.next != nil {
-                            store.setNext(day: PracticeStore.today, next, problem: e.problem)
-                        }
+                        store.setCueNext(e.id, next)   // 큐에 저장 (D14)
                         if let pid = e.problem {
                             path = [.problem(pid)]   // 그 문제 화면으로 (흐름도)
                         } else {
@@ -527,7 +526,7 @@ struct ConfirmView: View {
                 }
                 .padding(Space.screen)
                 .onAppear {
-                    if next.isEmpty { next = store.data.days[PracticeStore.today]?.next ?? "" }
+                    if next.isEmpty { next = e.next ?? "" }   // 이 큐에 전에 적은 것 (다른 연습 것을 가져오지 않음)
                     if memo.isEmpty { memo = e.memo }
                     if stars == 0 { stars = e.stars ?? 0 }   // 다시 한 큐는 지난 별점을 미리 채움
                 }

@@ -122,9 +122,8 @@ enum DemoData {
         // 다음에 해 볼 것 (하나는 아직 안 씀 → 새 연습에 제안)
         d.days[PracticeStore.day(dayStart(3, hour: 8)), default: PDay()].next = "백스윙을 짧게 해도 드라이버에서 되는지"
         d.days[PracticeStore.day(dayStart(3, hour: 8))]?.used = true
-        d.days[PracticeStore.day(dayStart(0, hour: 8)), default: PDay()].next = "템포를 빠르게 해도 유지되는지 본다"
-        d.days[PracticeStore.day(dayStart(0, hour: 8))]?.used = false
-        d.days[PracticeStore.day(dayStart(0, hour: 8))]?.nextProblem = "p_demo0"   // 드라이버 · 슬라이스 연습 뒤에 적음
+        // 오늘 드라이버 · 슬라이스 큐를 마치며 적음 (D14: 큐에)
+        if let i = d.exps.firstIndex(where: { $0.id == "e_demo3" }) { d.exps[i].next = "템포를 빠르게 해도 유지되는지 본다" }
         d.set.base = d.swings.last { $0.star && $0.exp != nil }?.id ?? d.swings.last { $0.star }?.id
         return d
     }

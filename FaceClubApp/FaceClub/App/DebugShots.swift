@@ -47,10 +47,10 @@ enum DebugShots {
             s.inHit = false
             path = [.hit]
         case "hitwait":   // 연습 중, 아직 스윙 전
-            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
+            s.createExp(text: s.nextNote(for: "p_demo0")?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: nil, problem: "p_demo0", fromCue: s.nextNote(for: "p_demo0")?.cue)
             path = [.hit]
         case "predict", "result", "hidden", "confirm":
-            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
+            s.createExp(text: s.nextNote(for: "p_demo0")?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: nil, problem: "p_demo0", fromCue: s.nextNote(for: "p_demo0")?.cue)
             s.inHit = true
             if shot == "predict" { swing(2.7, pred: nil) }
             if shot == "result" || shot == "confirm" { swing(2.7, pred: .s) }

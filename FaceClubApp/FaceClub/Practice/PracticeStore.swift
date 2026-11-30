@@ -428,11 +428,12 @@ final class PracticeStore {
 
     // MARK: - 큐 연습 (예전 이름 "실험")
 
-    func createExp(text: String, parent: String?, fromDay: String?, problem: String? = nil) {
+    func createExp(text: String, parent: String?, fromDay: String?, problem: String? = nil, fromCue: String? = nil) {
         let now = Self.nowMs()
         for i in data.exps.indices where data.exps[i].ended == nil { data.exps[i].ended = now }   // 끝나지 않은 실험은 판단 없이 닫음
         data.exps.append(PExp(id: Self.newId("e"), text: text, start: now, parent: parent, problem: problem))
         if let d = fromDay { data.days[d, default: PDay()].used = true }
+        if let c = fromCue, let i = data.exps.firstIndex(where: { $0.id == c }) { data.exps[i].nextUsed = true }
         free = nil
         hit = Hit()
         save()
@@ -470,13 +471,36 @@ final class PracticeStore {
         return nil
     }
 
-    /// 이 문제로 새 연습할 때 제안할 "다음에 해 볼 것": 같은 문제에서 적은 것(또는 문제 없이 적은 예전 것)
-    func nextNote(for problem: String?) -> (day: String, text: String)? {
-        for d in data.days.keys.sorted(by: >) {
-            guard let day = data.days[d], let n = day.next, !n.isEmpty, day.used != true else { continue }
-            if day.nextProblem == nil || day.nextProblem == problem { return (d, n) }
+    /// 새 연습 화면에 제안하는 "다음에 해 볼 것"
+    struct NextNote: Equatable {
+        let text: String
+        let day: String
+        /// 큐에 적은 것이면 그 큐 (아니면 예전처럼 날짜에 적은 것)
+        let cue: String?
+    }
+
+    /// 이 문제로 새 연습할 때 제안할 것: 이 문제 큐에 적은 것 + 날짜에 적은 예전 것(문제가 같거나 없는 것) 중 가장 최근, 아직 안 쓴 것
+    func nextNote(for problem: String?) -> NextNote? {
+        var all: [(t: Double, n: NextNote)] = []
+        for e in data.exps where e.problem != nil && e.problem == problem {
+            if let n = e.next, !n.isEmpty, e.nextUsed != true {
+                let t = e.ended ?? e.lastStart
+                all.append((t, NextNote(text: n, day: Self.day(t), cue: e.id)))
+            }
         }
-        return nil
+        for (d, day) in data.days {
+            guard let n = day.next, !n.isEmpty, day.used != true, day.nextProblem == nil || day.nextProblem == problem else { continue }
+            all.append((Fmt.date(d).timeIntervalSince1970 * 1000, NextNote(text: n, day: d, cue: nil)))
+        }
+        return all.max { $0.t < $1.t }?.n
+    }
+
+    func setCueNext(_ id: String, _ text: String) {
+        guard let i = data.exps.firstIndex(where: { $0.id == id }) else { return }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        data.exps[i].next = t.isEmpty ? nil : t
+        data.exps[i].nextUsed = nil
+        save()
     }
 
     func setNext(day: String, _ text: String, problem: String? = nil) {
