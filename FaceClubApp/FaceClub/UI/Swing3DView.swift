@@ -1,6 +1,7 @@
 import SceneKit
 import simd
 import SwiftUI
+import Combine   // Timer.publish(...).autoconnect() 타입 (경고 없앰)
 
 /// 3D 장면: 실시간 헤드 + 잔상 (레오 아이디어 11/29: 그립 끝을 한 점(손)에 고정하고 8컷 클럽을 겹쳐 그림)
 final class Scene3D {
