@@ -484,6 +484,22 @@ struct ConfirmView: View {
                 }()
                 VStack(alignment: .leading, spacing: Space.section) {
                     PracticeHeader(exp: e, problem: store.problem(e.problem)?.title)
+                    if during.isEmpty {
+                        // 스윙 없이 마침: 빈 큐·빈 회차를 남기지 않음 (D17)
+                        VStack(alignment: .leading, spacing: Space.tight) {
+                            Text("이번엔 스윙이 없어요").font(T.title)
+                            Text(all.isEmpty ? "이 큐는 저장하지 않고 닫아요." : "이번 회차는 기록하지 않고, 지난 회차는 그대로 둬요.")
+                                .font(T.sub).foregroundStyle(C.gray)
+                        }
+                        VStack(spacing: Space.inner) {
+                            Button("기록 없이 닫기") {
+                                let pid = store.dropEmptyRound()
+                                path = pid.map { [.problem($0)] } ?? []
+                            }
+                            .buttonStyle(.big)
+                            Button("계속 치기") { path.removeLast() }.buttonStyle(.bigGhost)
+                        }
+                    } else {
                     if let pid = e.problem { RankChange(cue: e, problem: pid, round: Set(during.map(\.id))) }
                     if !during.isEmpty {
                         let md = during.imps.mean
@@ -525,6 +541,7 @@ struct ConfirmView: View {
                         }
                     }
                     .buttonStyle(.big)
+                    }
                 }
                 .padding(Space.screen)
                 .onAppear {

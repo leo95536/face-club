@@ -451,6 +451,24 @@ final class PracticeStore {
         return true
     }
 
+    /// 스윙 없이 마친 회차는 기록하지 않음 (D17): 처음 친 큐면 큐째, 다시 한 큐면 이번 회차만 지움. 돌아갈 문제 id
+    @discardableResult
+    func dropEmptyRound() -> String? {
+        guard let e = activeExp, let i = data.exps.firstIndex(where: { $0.id == e.id }) else { return nil }
+        let all = swings(ofExp: e.id)
+        guard !all.contains(where: { $0.t >= e.roundStart }) else { return nil }
+        if all.isEmpty {
+            data.exps.remove(at: i)
+            for k in data.problems.indices { data.problems[k].order?.removeAll { $0 == e.id } }
+        } else {
+            if !data.exps[i].rounds.isEmpty { data.exps[i].rounds.removeLast() }
+            data.exps[i].ended = all.map(\.t).max()
+        }
+        hit = Hit()
+        save()
+        return e.problem
+    }
+
     func finishExp(verdict: Verdict?, memo: String) {
         guard let e = activeExp, let i = data.exps.firstIndex(where: { $0.id == e.id }) else { return }
         data.exps[i].ended = Self.nowMs()

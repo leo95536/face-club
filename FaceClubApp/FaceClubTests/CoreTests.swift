@@ -547,3 +547,24 @@ final class CueNextTests: XCTestCase {
         XCTAssertEqual(s.nextNote(for: a)?.text, "예전 것")
     }
 }
+
+/// 스윙 없이 마친 회차는 남기지 않음 (D17)
+final class EmptyRoundTests: XCTestCase {
+    func testDropEmptyRound() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json"); s.data = PData()
+        let a = s.addProblem(club: "드라이버", miss: "슬라이스")
+        // 처음 친 큐에 스윙이 없으면 큐째 지움
+        s.createExp(text: "빈 큐", parent: nil, fromDay: nil, problem: a)
+        XCTAssertEqual(s.dropEmptyRound(), a)
+        XCTAssertTrue(s.cues(of: a).isEmpty)
+        // 스윙이 있는 큐를 다시 하고 스윙 없이 마치면 이번 회차만 지움
+        s.data.exps.append(PExp(id: "c1", text: "왼손", start: 1_000, ended: 2_000, problem: a))
+        s.data.swings = [PSwing(id: "s1", t: 1_500, exp: "c1", imp: 0.3, loft: nil, lie: nil, peak: 0, curve: [], ti: 0.7)]
+        XCTAssertTrue(s.resumeExp("c1"))
+        XCTAssertEqual(s.exp("c1")?.roundCount, 2)
+        s.dropEmptyRound()
+        XCTAssertEqual(s.exp("c1")?.roundCount, 1)
+        XCTAssertEqual(s.exp("c1")?.ended, 1_500)
+        XCTAssertNil(s.activeExp)
+    }
+}

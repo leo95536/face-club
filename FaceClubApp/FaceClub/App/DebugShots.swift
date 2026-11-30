@@ -47,6 +47,9 @@ enum DebugShots {
             for v in vals { swing(v, pred: .s) }
             s.inHit = false
             path = [.hit]
+        case "confirmempty":   // 스윙 없이 연습 마치기 (D17)
+            s.createExp(text: "공 뒤를 끝까지 본다", parent: nil, fromDay: nil, problem: "p_demo0")
+            path = [.hit, .confirm]
         case "hitnosensor":   // 연습 중 센서 없음 (못 찾음)
             s.createExp(text: "임팩트 직전에 왼손 등을 덜 돌린다", parent: nil, fromDay: nil, problem: "p_demo0")
             m.sim?.stop()

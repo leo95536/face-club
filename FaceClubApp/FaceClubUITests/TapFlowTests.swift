@@ -287,6 +287,17 @@ final class TapFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["스윙하세요"].exists)
         XCTAssertFalse(app.buttons["데모 스윙"].exists)
     }
+
+    /// 스윙 없이 연습 마치기 → 기록 없이 닫기 → 문제 화면에 빈 큐가 안 생김 (D17)
+    func testFinishWithoutSwingsLeavesNoCue() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "confirmempty"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["이번엔 스윙이 없어요"].waitForExistence(timeout: 8))
+        app.buttons["기록 없이 닫기"].tap()
+        XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["공 뒤를 끝까지 본다"].exists, "빈 큐가 남음")
+    }
 }
 
 extension XCUIElement {
