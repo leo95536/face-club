@@ -466,3 +466,26 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(s.stat(s.exp("e_demo0")!).avg, -0.3, accuracy: 0.8)
     }
 }
+
+/// 큐 · 문제 고치기 · 지우기 (D6: 스윙은 자유 연습으로 남김)
+final class EditTests: XCTestCase {
+    func testEditMoveDelete() {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json"); s.data = PData()
+        let a = s.addProblem(club: "드라이버", miss: "슬라이스"), b = s.addProblem(club: "아이언", miss: "푸시")
+        s.data.exps = [PExp(id: "c1", text: "왼손", start: 1, ended: 2, problem: a), PExp(id: "c2", text: "템포", start: 1, ended: 2, problem: a)]
+        s.data.swings = [PSwing(id: "s1", t: 1_764_500_000_000, exp: "c1", imp: 0.3, loft: nil, lie: nil, peak: 0, curve: [], ti: 0.7)]
+        s.setOrder(a, ["c1", "c2"])
+        s.renameCue("c1", "  왼손 등  "); XCTAssertEqual(s.exp("c1")?.text, "왼손 등")
+        s.moveCue("c2", to: b); XCTAssertEqual(s.exp("c2")?.problem, b); XCTAssertEqual(s.problem(a)?.order, ["c1"])
+        XCTAssertFalse(s.updateProblem(b, club: "드라이버", miss: "슬라이스", custom: nil), "같은 이름은 안 됨")
+        XCTAssertTrue(s.updateProblem(b, club: "아이언", miss: "풀", custom: nil)); XCTAssertEqual(s.problem(b)?.title, "아이언 · 풀")
+        XCTAssertTrue(s.deleteCue("c1"))
+        XCTAssertNil(s.exp("c1")); XCTAssertNil(s.data.swings[0].exp, "스윙은 자유 연습으로 남음")
+        XCTAssertTrue((s.data.days[PracticeStore.day(1_764_500_000_000)]?.memo ?? "").contains("왼손 등"))
+        XCTAssertNil(s.problem(a)?.order)
+        XCTAssertTrue(s.deleteProblem(b)); XCTAssertNil(s.problem(b)); XCTAssertNil(s.exp("c2"))
+        // 진행 중인 큐는 못 지움
+        s.createExp(text: "진행", parent: nil, fromDay: nil, problem: a)
+        XCTAssertFalse(s.deleteCue(s.activeExp!.id)); XCTAssertFalse(s.deleteProblem(a))
+    }
+}

@@ -205,4 +205,27 @@ final class TapFlowTests: XCTestCase {
         app.buttons.matching(identifier: "새 연습").element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["어떤 문제를 고칠까요?"].waitForExistence(timeout: 5))
     }
+
+    /// 큐 화면 ⋯ → 문장 고치기 → 저장하면 제목이 바뀜 (D6)
+    func testRenameCueFromMenu() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "cue"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["큐"].waitForExistence(timeout: 8))
+        app.buttons["cueMenu"].tap()
+        app.buttons["문장 고치기"].tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.clearAndType("왼손 등을 덜 돌린다 (고침)")
+        app.alerts.buttons["저장"].tap()
+        XCTAssertTrue(app.staticTexts["왼손 등을 덜 돌린다 (고침)"].waitForExistence(timeout: 3), "문장이 안 바뀜")
+    }
+}
+
+extension XCUIElement {
+    func clearAndType(_ text: String) {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()   // 커서를 글 끝으로
+        if let v = value as? String, !v.isEmpty { typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
+        typeText(text)
+    }
 }

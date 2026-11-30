@@ -205,6 +205,8 @@ struct ProblemView: View {
     let id: String
     @State private var sort = "avg"
     @State private var dragging: String?
+    @State private var renaming = false
+    @State private var confirmDelete = false
 
     var body: some View {
         let store = m.store
@@ -272,6 +274,26 @@ struct ProblemView: View {
             .navigationTitle("문제")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom, spacing: 0) { PracticeDock(path: $path, problem: p.id) }
+            // ⋯ 메뉴: 이름 바꾸기 · 해결됨 · 지우기 (D6)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { renaming = true } label: { Label("이름 바꾸기", systemImage: "pencil") }
+                        Button { store.setSolved(p.id, p.solved == nil) } label: {
+                            Label(p.solved == nil ? "해결됨으로 표시" : "다시 열기", systemImage: p.solved == nil ? "checkmark.circle" : "arrow.uturn.backward")
+                        }
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("문제 지우기", systemImage: "trash") }
+                            .disabled(cues.contains { $0.ended == nil })
+                    } label: { Image(systemName: "ellipsis") }
+                    .accessibilityIdentifier("problemMenu")
+                }
+            }
+            .sheet(isPresented: $renaming) { ProblemEditSheet(problem: p) }
+            .confirmationDialog("이 문제를 지울까요?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("문제 지우기", role: .destructive) { if store.deleteProblem(p.id) { path.removeLast() } }
+            } message: {
+                Text("큐 \(cues.count)개도 지워져요. 스윙 \(swings)개는 지우지 않고 자유 연습으로 남아요.")
+            }
         } else {
             Text("문제를 찾을 수 없어요").foregroundStyle(C.gray)
         }
@@ -409,6 +431,9 @@ struct CueDetailView: View {
     @Binding var path: [Route]
     let id: String
     @State private var sheet: SwingSheet?
+    @State private var editing = false
+    @State private var newText = ""
+    @State private var confirmDelete = false
 
     var body: some View {
         let store = m.store
@@ -447,6 +472,33 @@ struct CueDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom, spacing: 0) { PracticeDock(path: $path, resume: e.ended == nil ? nil : e) }
             .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
+            // ⋯ 메뉴: 문장 고치기 · 다른 문제로 옮기기 · 지우기 (D6, 미리 알림·메모 앱의 상세 화면 메뉴)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { newText = e.text; editing = true } label: { Label("문장 고치기", systemImage: "pencil") }
+                        let others = store.openProblems.filter { $0.id != e.problem }
+                        if !others.isEmpty {
+                            Menu {
+                                ForEach(others) { p in Button(p.title) { store.moveCue(e.id, to: p.id) } }
+                            } label: { Label("다른 문제로 옮기기", systemImage: "arrow.right.arrow.left") }
+                        }
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("큐 지우기", systemImage: "trash") }
+                            .disabled(e.ended == nil)
+                    } label: { Image(systemName: "ellipsis") }
+                    .accessibilityIdentifier("cueMenu")
+                }
+            }
+            .alert("문장 고치기", isPresented: $editing) {
+                TextField("큐", text: $newText)
+                Button("저장") { store.renameCue(e.id, newText) }
+                Button("취소", role: .cancel) {}
+            }
+            .confirmationDialog("이 큐를 지울까요?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("큐 지우기", role: .destructive) { if store.deleteCue(e.id) { path.removeLast() } }
+            } message: {
+                Text("스윙 \(st.n)개는 지우지 않고 자유 연습으로 남아요.")
+            }
         } else {
             Text("큐를 찾을 수 없어요").foregroundStyle(C.gray)
         }
@@ -512,5 +564,49 @@ struct GettingStarted: View {
             }
             .cardStyle()
         }
+    }
+}
+
+
+/// 문제 이름 바꾸기: 클럽 × 증상 또는 직접 이름 (새 연습 화면과 같은 고르기, D6)
+struct ProblemEditSheet: View {
+    @Environment(AppModel.self) private var m
+    @Environment(\.dismiss) private var dismiss
+    let problem: PProblem
+    @State private var club = ""
+    @State private var miss = ""
+    @State private var custom = ""
+    @State private var clash = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: Space.section) {
+                VStack(alignment: .leading, spacing: Space.card) {
+                    SectionHeader("클럽과 증상")
+                    Toggles(items: PProblem.clubs.map { ($0, $0) }, sel: $club)
+                    Toggles(items: PProblem.misses.map { ($0, $0) }, sel: $miss)
+                }
+                VStack(alignment: .leading, spacing: Space.card) {
+                    SectionHeader("또는 직접 적기")
+                    InputBox(placeholder: "예) 아이언 생크", text: $custom, lines: 1...2)
+                }
+                if clash { Text("같은 이름의 문제가 이미 있어요").font(T.sub).foregroundStyle(C.red) }
+                Spacer()
+            }
+            .padding(Space.screen)
+            .screenBackground()
+            .navigationTitle("이름 바꾸기")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("저장") {
+                        if m.store.updateProblem(problem.id, club: club, miss: miss, custom: custom) { dismiss() } else { clash = true }
+                    }
+                }
+            }
+        }
+        .onAppear { club = problem.club; miss = problem.miss; custom = problem.custom ?? "" }
+        .presentationDetents([.medium])
     }
 }

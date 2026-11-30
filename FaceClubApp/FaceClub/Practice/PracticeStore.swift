@@ -298,6 +298,71 @@ final class PracticeStore {
         save()
     }
 
+    // MARK: - 큐 · 문제 고치기 (D6: 지워도 스윙은 남김 → 자유 연습으로)
+
+    func renameCue(_ id: String, _ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, let i = data.exps.firstIndex(where: { $0.id == id }) else { return }
+        data.exps[i].text = t
+        save()
+    }
+
+    /// 다른 문제로 옮김 (한 큐 = 한 문제). 옛 문제의 내 순서에서 빠짐
+    func moveCue(_ id: String, to problem: String) {
+        guard let i = data.exps.firstIndex(where: { $0.id == id }), self.problem(problem) != nil else { return }
+        dropFromOrders(id)
+        data.exps[i].problem = problem
+        save()
+    }
+
+    /// 큐를 지움: 그 큐 스윙은 자유 연습으로 남기고, 문장은 그날 메모에 한 줄 남김. 진행 중인 큐는 못 지움
+    @discardableResult
+    func deleteCue(_ id: String) -> Bool {
+        guard let e = exp(id), e.ended != nil else { return false }
+        let days = Set(swings(ofExp: id).map { Self.day($0.t) })
+        for d in days {
+            let old = data.days[d]?.memo ?? ""
+            let line = "지운 큐: " + e.text
+            data.days[d, default: PDay()].memo = old.isEmpty ? line : old + "\n" + line
+        }
+        for i in data.swings.indices where data.swings[i].exp == id { data.swings[i].exp = nil }
+        dropFromOrders(id)
+        data.exps.removeAll { $0.id == id }
+        save()
+        return true
+    }
+
+    /// 이름 바꾸기. 같은 이름의 문제가 이미 있으면 false
+    @discardableResult
+    func updateProblem(_ id: String, club: String, miss: String, custom: String?) -> Bool {
+        guard let i = data.problems.firstIndex(where: { $0.id == id }) else { return false }
+        var p = data.problems[i]
+        let c = custom?.trimmingCharacters(in: .whitespacesAndNewlines)
+        p.club = club; p.miss = miss; p.custom = (c?.isEmpty ?? true) ? nil : c
+        if data.problems.contains(where: { $0.id != id && $0.title == p.title }) { return false }
+        data.problems[i] = p
+        save()
+        return true
+    }
+
+    /// 문제를 지움: 큐들은 지우고(스윙은 자유 연습으로) 문제도 지움. 진행 중인 큐가 있으면 못 지움
+    @discardableResult
+    func deleteProblem(_ id: String) -> Bool {
+        let cs = cues(of: id)
+        guard !cs.contains(where: { $0.ended == nil }) else { return false }
+        for c in cs { deleteCue(c.id) }
+        data.problems.removeAll { $0.id == id }
+        save()
+        return true
+    }
+
+    private func dropFromOrders(_ cueId: String) {
+        for i in data.problems.indices where data.problems[i].order?.contains(cueId) == true {
+            data.problems[i].order?.removeAll { $0 == cueId }
+            if data.problems[i].order?.isEmpty == true { data.problems[i].order = nil }
+        }
+    }
+
     func setStars(_ cueId: String, _ n: Int?) {
         guard let i = data.exps.firstIndex(where: { $0.id == cueId }) else { return }
         data.exps[i].stars = n.map { max(1, min(5, $0)) }
