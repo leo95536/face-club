@@ -36,6 +36,14 @@ enum DebugShots {
         case "problem": path = [.problem("p_demo0")]
         case "problem1": path = [.problem("p_demo1")]   // 내 순서 + 더 좋은 큐 알림
         case "cue": path = [.problem("p_demo0"), .cue("e_demo0")]   // 큐 화면 (4회차)
+        case "revhidden", "revbundle", "revquiet", "revalert":   // 결과 보여주기 방식별 결과 카드 (D7)
+            s.data.set.fb = shot == "revhidden" || shot == "revbundle" ? "five" : "out"
+            s.createExp(text: "임팩트 직전에 왼손 등을 덜 돌린다", parent: nil, fromDay: nil, problem: "p_demo0")
+            s.inHit = true
+            let vals: [Double] = shot == "revbundle" ? [0.4, -1.1, 0.9, 2.6, -0.3] : [shot == "revalert" ? 3.6 : 0.7]
+            for v in vals { swing(v, pred: .s) }
+            s.inHit = false
+            path = [.hit]
         case "hitwait":   // 연습 중, 아직 스윙 전
             s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
             path = [.hit]

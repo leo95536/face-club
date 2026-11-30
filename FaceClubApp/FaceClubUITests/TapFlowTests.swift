@@ -220,6 +220,15 @@ final class TapFlowTests: XCTestCase {
         app.alerts.buttons["저장"].tap()
         XCTAssertTrue(app.staticTexts["왼손 등을 덜 돌린다 (고침)"].waitForExistence(timeout: 3), "문장이 안 바뀜")
     }
+
+    /// 숨긴 결과는 예측이 맞았는지도 숨김 (결과가 드러나지 않게, D7)
+    func testHiddenResultDoesNotLeak() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "revhidden"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["결과 숨김"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["예측 적중"].exists, "숨긴 결과인데 예측 적중을 보여줌")
+    }
 }
 
 extension XCUIElement {
@@ -228,4 +237,5 @@ extension XCUIElement {
         if let v = value as? String, !v.isEmpty { typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
         typeText(text)
     }
+
 }

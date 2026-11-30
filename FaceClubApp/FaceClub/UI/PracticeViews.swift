@@ -249,11 +249,11 @@ struct HitView: View {
                 } else {
                     PracticeHeader.free   // 자유 연습도 같은 자리에 머리 (11/30)
                 }
-                if !link.headReady {
+                if !link.headReady {   // 센서 끊김·보정 필요: 누르면 바로 다시 연결 / 보정 (탭 구조라 "홈에서"는 뺌, 12/1)
                     NoteRow(icon: link.connected ? "scope" : "dot.radiowaves.left.and.right",
-                            title: link.connected ? "보정이 필요해요" : "센서가 연결되지 않았어요",
-                            sub: link.connected ? "세 동작, 약 15초" : "홈에서 연결하세요", tint: C.gold) {
-                        if link.connected { path.append(.calibration) }
+                            title: link.connected ? "보정이 필요해요" : (link.conn == .off ? "센서가 끊겼어요" : "센서 연결 중…"),
+                            sub: link.connected ? "세 동작, 약 15초" : (link.conn == .off ? "눌러서 다시 연결" : "잠시만요"), tint: C.gold) {
+                        if link.connected { path.append(.calibration) } else if link.conn == .off { m.connectTapped() }
                     }
                 }
                 main.frame(maxWidth: .infinity)   // 위에서부터 차례로 (임의 여백 없이, 11/30 간격 규칙)
@@ -334,42 +334,63 @@ struct HitView: View {
     }
 }
 
+/// 결과 카드 한 틀 (D7): 공개 방식 칩 → 큰 자리(높이 고정) → 판정 줄 → 예측 줄 → 자세히. 방식이 바뀌어도 화면이 안 흔들림
 struct ResultView: View {
     @Environment(AppModel.self) private var m
     let s: PSwing
     let out: Reveal
+    private static let mainHeight: CGFloat = 88
 
     var body: some View {
         let store = m.store
         let k = FaceClass(s.imp)
+        let five = Array(store.sessionSwings.suffix(5))
+        let fiveMean = five.imps.mean
         VStack(spacing: Space.inner) {
-            switch out {
-            case .hidden:
-                Image(systemName: "eye.slash").font(.system(size: 48, weight: .light)).foregroundStyle(C.gray)
-                Text("결과 숨김").font(T.heading)
+            // 1. 공개 방식 칩 (결과 보여주기 설정이 지금 무엇을 했는지)
+            HStack(spacing: 6) {
+                Image(systemName: chipIcon)
+                Text(chipText(store))
+            }
+            .font(T.labelBold).foregroundStyle(C.gray)
+            .padding(.horizontal, 10).frame(height: 26)
+            .background(C.card, in: Capsule())
+            // 2. 큰 자리 (높이 고정)
+            Group {
+                switch out {
+                case .shown, .alert:
+                    Text(Fmt.deg(s.imp)).font(T.hero).foregroundStyle(k.color).minimumScaleFactor(0.5).lineLimit(1)
+                case .hidden:
+                    Image(systemName: "eye.slash").font(.system(size: 52, weight: .light)).foregroundStyle(C.gray)
+                case .quiet:
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(C.green)
+                case .bundle:
+                    Text(fiveMean.isFinite ? Fmt.deg(fiveMean) : "—").font(T.hero).foregroundStyle(fiveMean.isFinite ? FaceClass(fiveMean).color : C.gray)
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                }
+            }
+            .frame(height: Self.mainHeight)
+            // 3. 판정 줄
+            Group {
+                switch out {
+                case .shown, .alert: HStack(spacing: 6) { if out == .alert { Image(systemName: "bell.fill") }; Text(k.name) }.foregroundStyle(k.color)
+                case .hidden: Text("결과 숨김").foregroundStyle(C.text)
+                case .quiet: Text("±\(Fmt.int(store.data.set.range))° 안").foregroundStyle(C.green)
+                case .bundle: Text("최근 \(five.count)번 평균").foregroundStyle(C.text)
+                }
+            }
+            .font(T.heading)
+            // 4. 예측 줄 — 숨긴 결과는 맞았는지 말하면 결과가 드러나서 "무엇을 예측했나"만
+            if out == .hidden {
                 if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
-                    (Text("예측 ") + Text(p.name).foregroundColor(p.color) + Text(" 기록")).font(T.body).foregroundStyle(C.gray)
+                    (Text("예측 ") + Text(p.name).foregroundColor(p.color) + Text(" 기록")).font(T.cardTitle).foregroundStyle(C.gray)
                 }
-                Text(store.fbLabel).font(T.label).foregroundStyle(C.gray)
-            case .quiet:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 48)).foregroundStyle(C.green)
-                Text("±\(Fmt.int(store.data.set.range))° 안").font(T.heading).foregroundStyle(C.green)
+            } else {
                 predLine(k)
-            case .bundle:
-                let five = Array(store.sessionSwings.suffix(5))
-                let mean = five.imps.mean
-                SectionHeader("최근 5번", trailing: "평균 " + Fmt.deg(mean))
-                DotsChart(vals: five.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp) },
-                          means: [DotMean(from: 0, to: five.count - 1, v: mean)], height: 140)
+            }
+            // 5. 자세히
+            switch out {
             case .shown, .alert:
-                Text(Fmt.deg(s.imp)).font(T.hero).foregroundStyle(k.color)
-                    .minimumScaleFactor(0.5).lineLimit(1)
-                HStack(spacing: 6) {
-                    if out == .alert { Image(systemName: "bell.fill") }
-                    Text(k.name)
-                }
-                .font(T.heading).foregroundStyle(k.color)
-                predLine(k)
                 let base = store.baseSwing.flatMap { $0.id != s.id ? $0 : nil }
                 if let base {
                     HStack(spacing: 6) {
@@ -383,7 +404,27 @@ struct ResultView: View {
                 if let f = store.film(of: s) {
                     OpenCurve(film: f, pos: Double(f.impact?.i ?? f.samples.count - 1), base: base.flatMap { store.film(of: $0) }, title: "열림 곡선 · 임팩트 " + Fmt.deg(s.imp))
                 }
+            case .bundle:
+                DotsChart(vals: five.enumerated().map { DotVal(id: $0.offset, v: $0.element.imp) },
+                          means: [DotMean(from: 0, to: max(0, five.count - 1), v: fiveMean)], height: 140)
+            case .hidden, .quiet:
+                EmptyView()
             }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var chipIcon: String {
+        switch out { case .shown: "eye"; case .hidden: "eye.slash"; case .quiet: "speaker.slash"; case .alert: "bell"; case .bundle: "square.stack" }
+    }
+
+    private func chipText(_ store: PracticeStore) -> String {
+        switch out {
+        case .shown: return store.fbLabel
+        case .hidden: return store.fbLabel
+        case .quiet: return "범위 안이라 조용히"
+        case .alert: return "범위 밖이라 알림"
+        case .bundle: return "5번마다 모아서 공개"
         }
     }
 
