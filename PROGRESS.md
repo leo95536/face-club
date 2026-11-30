@@ -3,6 +3,13 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 07:52 — [자율 이후] 큐 화면에서 "다음에 해 볼 것" 보고 고치기
+- 한 일 (`UI/CueViews.swift`, `UI/HomeView.swift`, `App/DebugShots.swift`, `docs/design/names.md`) (D15):
+  - 큐 화면 내 별점 아래에 "다음에 해 볼 것" 카드 추가. 메모 칸과 같은 입력 부품이고, 바로 고칠 수 있음.
+  - 이 메모로 새 큐를 시작했으면 "새 큐로 시작함" 표시. 개발용 화면 `-shot cue3`.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): 단위 31개 + UI 18개 통과. 화면 `docs/ios_app/tour/cue_next_note.png`.
+- 커밋: `b935164` Show and edit a cue's next note on the cue screen. 이 기록은 아래 커밋.
+
 ## 2026-12-01 07:47 — [자율 이후] "다음에 해 볼 것"을 날짜 대신 큐에 저장
 - 한 일 (`Practice/PracticeData.swift`, `PracticeStore.swift`, `UI/PracticeViews.swift`, `DemoData.swift`) (D14):
   - 같은 날 두 문제를 연습하면 나중 것이 덮어쓰던 문제를 고침.
