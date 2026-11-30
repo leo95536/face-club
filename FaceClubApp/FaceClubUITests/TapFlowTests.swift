@@ -108,7 +108,7 @@ final class TapFlowTests: XCTestCase {
         app.launchArguments = ["-shot", "homeopen"]
         app.launch()
         XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 8))
-        let free = app.buttons.containing(NSPredicate(format: "label CONTAINS '자유 연습'")).firstMatch
+        let free = app.buttons.containing(NSPredicate(format: "label CONTAINS '자유 연습' AND label CONTAINS '스윙'")).firstMatch   // 보기 토글 [자유 연습]이 아니라 카드
         for _ in 0..<4 where !free.isHittable {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
         }

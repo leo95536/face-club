@@ -19,6 +19,8 @@ enum DebugShots {
         s.data = DemoData.make()
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
         UserDefaults.standard.set(0, forKey: "home.range")
+        UserDefaults.standard.set("all", forKey: "home.kind")
+        UserDefaults.standard.set("all", forKey: "home.verdict")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
         UserDefaults.standard.removeObject(forKey: "debug.openId")
 
