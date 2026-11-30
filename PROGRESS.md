@@ -3,6 +3,17 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 23:58 — [자율 6시간 3단계] 큐 · 문제 고치기 · 옮기기 · 지우기 (⋯ 메뉴)
+- 한 일 (`FaceClubApp/FaceClub/Practice/PracticeStore.swift`, `UI/CueViews.swift`): 4안 중 상세 화면 ⋯ 메뉴 (D6).
+  - 큐: 문장 고치기 · 다른 문제로 옮기기 · 지우기.
+  - 문제: 이름 바꾸기(시트) · 해결됨/다시 열기 · 지우기.
+  - 지워도 스윙은 자유 연습으로 남고, 그날 메모에 "지운 큐: 문장". 진행 중이면 못 지움.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - 단위 28개(고치기 · 옮기기 · 같은 이름 막기 · 지우기 · 진행 중 막기) + UI 14개(⋯ → 문장 고치기 추가) 통과.
+  - 화면 `docs/ios_app/tour/edit_menus.png`.
+- 다음: 4단계 연습 중 경험 (결과 보여주기 방식별 화면, 센서 끊김).
+- 커밋: `eb249a6` Edit, move and delete cues and problems from a ⋯ menu. 이 기록은 아래 커밋.
+
 ## 2026-11-30 23:51 — [자율 6시간 2단계] 첫 실행 "시작하기" 체크리스트
 - 한 일 (`FaceClubApp/FaceClub/UI/CueViews.swift`, `UI/HomeView.swift`, `App/DebugShots.swift`): 4안 중 큐 탭 체크리스트 카드 (D5).
   - 센서 연결 → 고칠 문제 정하기 → 큐 하나로 10번. 끝난 단계는 체크, 다음 단계에 버튼, 다 끝나면 사라짐.
