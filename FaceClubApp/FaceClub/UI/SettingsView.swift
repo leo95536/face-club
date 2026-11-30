@@ -5,13 +5,13 @@ import UniformTypeIdentifiers
 struct SettingsRow<Trailing: View>: View {
     let icon: String
     let title: String
-    var tint: Color = .white
+    var tint: Color = C.text
     var chevron = true
     @ViewBuilder var trailing: () -> Trailing
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 28)
-            Text(title).foregroundStyle(tint == C.red ? C.red : .white)
+            Text(title).foregroundStyle(tint == C.red ? C.red : C.text)
             Spacer()
             trailing()
             if chevron { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(C.gray) }
@@ -22,7 +22,7 @@ struct SettingsRow<Trailing: View>: View {
 }
 
 extension SettingsRow where Trailing == EmptyView {
-    init(icon: String, title: String, tint: Color = .white, chevron: Bool = true) {
+    init(icon: String, title: String, tint: Color = C.text, chevron: Bool = true) {
         self.init(icon: icon, title: title, tint: tint, chevron: chevron) { EmptyView() }
     }
 }
@@ -42,10 +42,17 @@ struct SettingsView: View {
         "out": "범위 안이면 조용히, 벗어나면 소리와 함께 보여줘요.",
     ]
 
+    @AppStorage("appearance") private var appearance = "light"
+
     var body: some View {
         @Bindable var store = m.store
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                group("화면") {   // 기본 라이트 (레오 11/30)
+                    Toggles(items: [("light", "라이트"), ("dark", "다크"), ("system", "시스템")], sel: $appearance)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                }
                 group("결과 공개") {
                     VStack(alignment: .leading, spacing: 10) {
                         Toggles(items: [("auto", "자동"), ("every", "매번"), ("five", "5번마다"), ("out", "범위 밖만")], sel: $store.data.set.fb)

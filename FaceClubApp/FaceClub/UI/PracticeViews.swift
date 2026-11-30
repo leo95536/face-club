@@ -19,7 +19,7 @@ struct PracticeHeader: View {
 struct BigStat: View {
     let label: String
     let value: String
-    var color: Color = .white
+    var color: Color = C.text
     var sub: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -254,11 +254,11 @@ struct ResultView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "pin.fill").font(.caption)
                         Text("기준 대비")
-                        Text(Fmt.deg(s.imp - base.imp)).font(.num(15, .semibold)).foregroundStyle(.white)
+                        Text(Fmt.deg(s.imp - base.imp)).font(.num(15, .semibold)).foregroundStyle(C.text)
                     }
                     .font(.subheadline).foregroundStyle(C.gray).padding(.top, 20)
                     CurveChart(lines: [CurveLine(id: "b", curve: base.curve, ti: base.ti, color: Color(hex: 0x8E8E93), dashed: true),
-                                       CurveLine(id: "s", curve: s.curve, ti: s.ti, color: .white)], height: 110)
+                                       CurveLine(id: "s", curve: s.curve, ti: s.ti, color: C.text)], height: 110)
                 }
             }
         }
@@ -320,7 +320,7 @@ struct ConfirmView: View {
                         .cardStyle()
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader("스윙별 페이스 각도 (임팩트)", trailing: "흰 선 = 평균")
+                        SectionHeader("스윙별 페이스 각도 (임팩트)", trailing: "가로선 = 평균")
                         // 점을 누르면 그 스윙 3D (11/30)
                         DotsChart(vals: vals, groups: groups, means: means, height: 180,
                                   onSelect: { i in let l = before + during; if i < l.count { sheet = SwingSheet(list: l, index: i) } })
@@ -330,7 +330,7 @@ struct ConfirmView: View {
                         HStack(spacing: 8) {
                             ForEach(Verdict.allCases, id: \.self) { v in
                                 Button(v.name) { verdict = verdict == v ? nil : v }
-                                    .buttonStyle(BigButtonStyle(color: verdict == v ? .white : C.raised, fg: verdict == v ? .black : .white))
+                                    .buttonStyle(BigButtonStyle(color: verdict == v ? C.text : C.raised, fg: verdict == v ? C.onText : C.text))
                             }
                         }
                         InputBox(placeholder: "느낀 점", text: $memo)
@@ -420,7 +420,7 @@ struct SwingListView: View {
         let pred = s.pred.flatMap(FaceClass.init(rawValue:))
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Group { if isBase { Image(systemName: "pin.fill").foregroundStyle(.white) } else { Text("\(n)").monospacedDigit() } }
+                Group { if isBase { Image(systemName: "pin.fill").foregroundStyle(C.text) } else { Text("\(n)").monospacedDigit() } }
                     .font(.caption).foregroundStyle(C.gray).frame(width: 30, alignment: .leading)
                 Text(Fmt.hm(s.t)).font(.caption).foregroundStyle(C.gray).frame(width: 40, alignment: .leading)
                 Text(pred.map { "예측 " + $0.name } ?? "").font(.caption).foregroundStyle(C.gray).frame(width: 70, alignment: .leading)
@@ -438,7 +438,7 @@ struct SwingListView: View {
                 Button {
                     if let i = checked.firstIndex(of: s.id) { checked.remove(at: i) } else { checked.append(s.id); if checked.count > 4 { checked.removeFirst() } }
                 } label: {
-                    Image(systemName: checked.contains(s.id) ? "chart.xyaxis.line" : "chart.xyaxis.line").foregroundStyle(masked ? .clear : checked.contains(s.id) ? .white : C.line)
+                    Image(systemName: checked.contains(s.id) ? "chart.xyaxis.line" : "chart.xyaxis.line").foregroundStyle(masked ? .clear : checked.contains(s.id) ? C.text : C.line)
                 }
                 .buttonStyle(.plain)
                 .disabled(masked)

@@ -39,18 +39,18 @@ struct DotsChart: View {
             ForEach(Array(groups.enumerated()), id: \.offset) { k, g in
                 RectangleMark(xStart: .value("x", Double(g.from) - 0.5), xEnd: .value("x", Double(g.to) + 0.5),
                               yStart: .value("y", -lim), yEnd: .value("y", lim))
-                    .foregroundStyle(Color.white.opacity(k % 2 == 0 ? 0.04 : 0.001))
+                    .foregroundStyle(C.text.opacity(k % 2 == 0 ? 0.04 : 0.001))
                     .annotation(position: .top, spacing: 2) { Text(g.label).font(.caption2).foregroundStyle(C.gray) }
             }
-            RuleMark(y: .value("0", 0)).foregroundStyle(Color.white.opacity(0.12))
+            RuleMark(y: .value("0", 0)).foregroundStyle(C.text.opacity(0.12))
             if let sel = selected, sel < vals.count {
-                RuleMark(x: .value("sel", Double(sel))).foregroundStyle(Color.white.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                RuleMark(x: .value("sel", Double(sel))).foregroundStyle(C.text.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
             ForEach(Array(means.enumerated()), id: \.offset) { _, m in
                 RuleMark(xStart: .value("x", Double(m.from) - 0.4), xEnd: .value("x", Double(m.to) + 0.4), y: .value("m", m.v))
-                    .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
+                    .foregroundStyle(C.text).lineStyle(StrokeStyle(lineWidth: 2))
                     .annotation(position: .trailing, spacing: 4) {
-                        if let l = m.label { Text(l).font(.caption.bold()).foregroundStyle(.white) }
+                        if let l = m.label { Text(l).font(.caption.bold()).foregroundStyle(C.text) }
                     }
             }
             ForEach(vals) { d in
@@ -63,7 +63,7 @@ struct DotsChart: View {
                     PointMark(x: .value("i", Double(d.id)), y: .value("v", max(-lim, min(lim, d.v))))
                         .symbol {
                             Circle().fill(FaceClass(d.v).color.opacity(d.dim ? 0.4 : 1))
-                                .overlay(Circle().stroke(Color.white.opacity(on ? 1 : 0.55), lineWidth: on ? 2.5 : 1))
+                                .overlay(Circle().stroke(C.text.opacity(on ? 1 : 0.55), lineWidth: on ? 2.5 : 1))
                                 .frame(width: size, height: size)
                         }
                         .annotation(position: .top, spacing: 1) {
@@ -133,10 +133,10 @@ struct GrowthChart: View {
             ForEach(Array(stats.enumerated()), id: \.offset) { i, s in
                 if stats.count == 1 {
                     RectangleMark(x: .value("i", Double(i)), yStart: .value("lo", s.mean - s.sd), yEnd: .value("hi", s.mean + s.sd), width: 20)
-                        .foregroundStyle(Color.white.opacity(0.18))
+                        .foregroundStyle(C.text.opacity(0.18))
                 } else {
                     AreaMark(x: .value("i", Double(i)), yStart: .value("lo", s.mean - s.sd), yEnd: .value("hi", s.mean + s.sd))
-                        .foregroundStyle(Color.white.opacity(0.16))
+                        .foregroundStyle(C.text.opacity(0.16))
                 }
             }
             ForEach(Array(stats.enumerated()).filter { $0.element.nPred >= 3 }, id: \.offset) { i, s in

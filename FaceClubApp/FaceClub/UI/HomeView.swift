@@ -7,8 +7,8 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .foregroundStyle(primary ? .black : .white)
-            .background((primary ? Color.white : C.raised).opacity(configuration.isPressed ? 0.7 : 1), in: Capsule())
+            .foregroundStyle(primary ? C.onText : C.text)
+            .background((primary ? C.text : C.raised).opacity(configuration.isPressed ? 0.7 : 1), in: Capsule())
     }
 }
 
@@ -23,7 +23,7 @@ struct SensorBar: View {
             HStack(spacing: 12) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(link.connected ? .white : C.gray)
+                    .foregroundStyle(link.connected ? C.text : C.gray)
                     .frame(width: 40, height: 40)
                     .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 3) {
@@ -58,7 +58,7 @@ struct SensorBar: View {
                     Button("스윙") { m.sim?.swing(); m.simWave = false }.disabled(!link.connected)
                     Button("종료") { m.setSim(false) }.foregroundStyle(C.gray)
                 }
-                .font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                .font(.footnote.weight(.semibold)).foregroundStyle(C.text)
                 .padding(.horizontal, 14).padding(.vertical, 10).padding(.leading, 52)
             }
         }
@@ -162,8 +162,8 @@ struct HomeView: View {
             Toggles(items: [(0, "전체"), (14, "2주"), (30, "1달")], sel: $range)
             Button { withAnimation(.snappy) { graph.toggle() } } label: {
                 Image(systemName: "chart.xyaxis.line").font(.footnote.weight(.semibold))
-                    .foregroundStyle(graph ? .white : C.gray).frame(width: 32, height: 30)
-                    .background(graph ? C.sel : C.card, in: RoundedRectangle(cornerRadius: 9))
+                    .foregroundStyle(graph ? C.text : C.gray).frame(width: 32, height: 30)
+                    .background(graph ? C.sel : C.track, in: RoundedRectangle(cornerRadius: 9))
             }
         }
     }
@@ -284,7 +284,7 @@ struct HomeView: View {
 struct Stat: View {
     let label: String
     let value: String
-    var color: Color = .white
+    var color: Color = C.text
     var body: some View {
         HStack(spacing: 4) {
             Text(label).font(.caption).foregroundStyle(C.gray)
@@ -299,14 +299,14 @@ struct NoteRow: View {
     let icon: String
     let title: String
     let sub: String
-    var tint: Color = .white
+    var tint: Color = C.text
     let tap: () -> Void
     var body: some View {
         Button(action: tap) {
             HStack(spacing: 12) {
                 Image(systemName: icon).font(.system(size: 20)).foregroundStyle(tint).frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
                     Text(sub).font(.caption).foregroundStyle(C.gray)
                 }
                 Spacer()
@@ -322,7 +322,7 @@ struct NoteRow: View {
 extension Image {
     /// 제목 옆 둥근 아이콘 버튼
     func roundIcon() -> some View {
-        font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 36, height: 36).background(C.card, in: Circle())
+        font(.system(size: 16, weight: .semibold)).foregroundStyle(C.text).frame(width: 36, height: 36).background(C.card, in: Circle())
     }
 }
 
@@ -358,7 +358,7 @@ struct ExpNode: View {
             VStack(alignment: .leading, spacing: 4) {
                 (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · " + meta.joined(separator: " · ")))
                     .font(.caption).foregroundStyle(C.gray)
-                Text(exp.text).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(exp.text).font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
                     .multilineTextAlignment(.leading).lineLimit(2)
                 if !open && !exp.memo.isEmpty {   // 펼치면 아래 메모 칸에서 전부 보이고 고침
                     Text(exp.memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
@@ -374,32 +374,16 @@ struct ExpNode: View {
     private func stats(_ n: [PSwing]) -> some View { StatRow(list: n) }
 }
 
-/// 펼친 카드 섹션 구분 (레오 11/30: 간격을 넓히고 섹션이 나뉘어 보이게)
-/// a = 넓은 간격 + 얇은 구분선, b = 섹션마다 옅은 바탕 — 비교용, 결정 후 하나로
+/// 펼친 카드 섹션 구분: 섹션마다 옅은 바탕 블록 + 넓은 간격 (레오 11/30 B). 메모 칸은 원래 바탕 그대로
 private struct DetailSection: ViewModifier {
     let first: Bool
     let plain: Bool
-    private var kind: String {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "debug.section") ?? "a"
-        #else
-        "a"
-        #endif
-    }
     func body(content: Content) -> some View {
-        if kind == "b" {
-            Group {
-                if plain { content }
-                else { content.padding(12).background(C.raised.opacity(0.4), in: RoundedRectangle(cornerRadius: 12)) }
-            }
-            .padding(.top, first ? 0 : 14)
-        } else {
-            VStack(alignment: .leading, spacing: 18) {
-                if !first { Divider().overlay(C.line) }
-                content
-            }
-            .padding(.top, first ? 0 : 18)
+        Group {
+            if plain { content }
+            else { content.padding(12).background(C.raised.opacity(0.4), in: RoundedRectangle(cornerRadius: 12)) }
         }
+        .padding(.top, first ? 0 : 14)
     }
 }
 
@@ -416,7 +400,7 @@ struct StatRow: View {
         let acc = n.contains { $0.pred != nil } ? Fmt.pct(n.predAccuracy) : "—"
         let sq = imps.filter { abs($0) <= 2 }.count
         HStack(spacing: 0) {
-            BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : .white)
+            BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : C.text)
             BigStat(label: "스퀘어", value: imps.isEmpty ? "—" : "\(sq)/\(imps.count)", color: C.green)
             BigStat(label: "예측 적중", value: acc)
         }
@@ -509,7 +493,7 @@ struct FreeNode: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("스윙 \(swings.count)").font(.caption).foregroundStyle(C.gray)
-                            Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                            Text("자유 연습").font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
                             if !open && !memo.isEmpty {
                                 Text(memo).font(.footnote).foregroundStyle(C.text2).lineLimit(1)
                             }
@@ -616,7 +600,7 @@ struct ExpMemoField: View {
                 .lineLimit(1...8)
                 .focused($focused)
             if focused {
-                Button("완료") { focused = false }.font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Button("완료") { focused = false }.font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
             } else {
                 Image(systemName: "pencil").font(.footnote.weight(.semibold)).foregroundStyle(C.gray).padding(.top, 2)
             }

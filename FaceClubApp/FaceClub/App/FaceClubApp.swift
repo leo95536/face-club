@@ -4,12 +4,13 @@ import SwiftUI
 struct FaceClubApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
+    @AppStorage("appearance") private var appearance = "light"
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(appearance == "dark" ? .dark : appearance == "system" ? nil : .light)   // 기본 라이트 (레오 11/30)
                 .tint(C.blue)
         }
         .onChange(of: phase) { _, p in if p != .active { model.store.saveNow() } }

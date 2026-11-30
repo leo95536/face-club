@@ -27,7 +27,7 @@ struct ReferenceView: View {
                         let z = LegacyModel.zones[L.refStep]
                         Text("\(L.refStep + 1). \(z.name)").font(.title2.bold())
                         Text("\"\(z.desc)\"").font(.subheadline).foregroundStyle(C.gray)
-                        Text(refStatus).font(.headline).foregroundStyle(L.refPhase == .captured ? C.green : .white)
+                        Text(refStatus).font(.headline).foregroundStyle(L.refPhase == .captured ? C.green : C.text)
                         if L.refPhase == .holding { ProgressView(timerInterval: Date()...Date().addingTimeInterval(LegacyModel.holdSec), countsDown: false) { EmptyView() }.tint(C.gold) }
                     } else {
                         Text(L.refPhase == .done ? "설정 완료" : "8구간 목표 각도").font(.title2.bold())
@@ -54,7 +54,7 @@ struct ReferenceView: View {
                         HStack {
                             Text("\(i + 1). \(LegacyModel.zones[i].name)")
                             Spacer()
-                            Text(show ? Fmt.deg(v ?? 0) : "미설정").foregroundStyle(show ? .white : C.gray).monospacedDigit()
+                            Text(show ? Fmt.deg(v ?? 0) : "미설정").foregroundStyle(show ? C.text : C.gray).monospacedDigit()
                         }
                         .font(.subheadline)
                     }
@@ -141,7 +141,7 @@ struct Practice8View: View {
         .onDisappear { L.practiceOn = false }
     }
 
-    private func chip(_ on: Bool) -> BigButtonStyle { BigButtonStyle(color: on ? C.blue : C.deep, fg: on ? .white : C.gray) }
+    private func chip(_ on: Bool) -> BigButtonStyle { BigButtonStyle(color: on ? C.blue : C.deep, fg: on ? C.onText : C.gray) }
 
     private func result(_ s: LegacyModel.Swing) -> some View {
         let L = m.legacy

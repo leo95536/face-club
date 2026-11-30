@@ -1,23 +1,37 @@
 import SwiftUI
 
-/// 디자인 규칙 (docs/design/research.md, 11/29): 검정 바탕 + iOS 다크 회색 단계, 색은 판정·데이터에만
+/// 디자인 규칙 (docs/design/research.md, 11/29): iOS 회색 단계, 색은 판정·데이터에만.
+/// 라이트 / 다크 둘 다 (레오 11/30: 기본은 라이트). dyn(다크, 라이트)
 enum C {
-    static let bg = Color(hex: 0x000000)
-    static let card = Color(hex: 0x1C1C1E)      // 그룹 상자
-    static let deep = Color(hex: 0x141416)      // 그룹 안 그래프 바탕 (아주 살짝만 다름)
-    static let line = Color(hex: 0x38383A)      // 구분선
-    static let raised = Color(hex: 0x2C2C2E)    // 보조 버튼·입력
-    static let sel = Color(hex: 0x48484A)       // 분할 버튼 선택
-    static let text2 = Color(hex: 0xEBEBF5, alpha: 0.86)
-    static let gray = Color(hex: 0x8E8E93)
-    // 판정색: 채도를 낮춘 세 가지 (열림·스퀘어·닫힘)
-    static let red = Color(hex: 0xFF7A59)
-    static let green = Color(hex: 0x34D399)
-    static let sky = Color(hex: 0x5AA9FF)
-    static let gold = Color(hex: 0xFFD60A)      // 임팩트·별
-    static let blue = Color.white               // (예전 파란 주 버튼 자리) 이제 주 버튼은 흰색
-    static let okGreen = Color.white
-    static let link = Color(hex: 0xEBEBF5, alpha: 0.9)
+    static let bg = dyn(0x000000, 0xF2F2F7)
+    static let card = dyn(0x1C1C1E, 0xFFFFFF)      // 그룹 상자
+    static let deep = dyn(0x141416, 0xF4F4F7)      // 그룹 안 그래프 바탕 (아주 살짝만 다름)
+    static let line = dyn(0x38383A, 0xE2E2E7)      // 구분선
+    static let raised = dyn(0x2C2C2E, 0xEDEDF1)    // 보조 버튼·입력·섹션 바탕
+    static let sel = dyn(0x48484A, 0xFFFFFF)       // 분할 버튼 선택
+    static let track = dyn(0x1C1C1E, 0xE3E3E8)     // 분할 버튼 바탕 (라이트에선 흰 상자 위에서도 보이게 회색)
+    static let text = dyn(0xFFFFFF, 0x1C1C1E)      // 본문 글자 (예전 .white)
+    static let onText = dyn(0x000000, 0xFFFFFF)    // 본문 색 바탕(주 버튼) 위 글자
+    static let text2 = dyn(0xEBEBF5, 0x3C3C43, alpha: 0.86)
+    static let gray = dyn(0x8E8E93, 0x8A8A8E)
+    // 판정색: 채도를 낮춘 세 가지 (열림·스퀘어·닫힘). 라이트에선 흰 바탕에서 읽히게 조금 진하게
+    static let red = dyn(0xFF7A59, 0xE5532F)
+    static let green = dyn(0x34D399, 0x0E9F6E)
+    static let sky = dyn(0x5AA9FF, 0x2B7BDA)
+    static let gold = dyn(0xFFD60A, 0xD9A100)      // 임팩트·별
+    static let blue = text                         // (예전 파란 주 버튼 자리) 주 버튼 = 본문 색
+    static let okGreen = text
+    static let link = dyn(0xEBEBF5, 0x3C3C43, alpha: 0.9)
+
+    static func dyn(_ dark: UInt32, _ light: UInt32, alpha: Double = 1) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: alpha) : UIColor(hex: light, alpha: alpha) })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: Double = 1) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
 }
 
 extension Color {
@@ -94,14 +108,15 @@ struct Toggles<T: Hashable>: View {
                 Button { withAnimation(.snappy(duration: 0.2)) { sel = item.0 } } label: {
                     Text(item.1).font(.footnote.weight(.semibold)).lineLimit(1).fixedSize()
                         .padding(.horizontal, 10).padding(.vertical, 6)
-                        .foregroundStyle(sel == item.0 ? .white : C.gray)
+                        .foregroundStyle(sel == item.0 ? C.text : C.gray)
                         .background(sel == item.0 ? C.sel : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .shadow(color: .black.opacity(sel == item.0 ? 0.08 : 0), radius: 2, y: 1)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(2)
-        .background(C.card, in: RoundedRectangle(cornerRadius: 9))
+        .background(C.track, in: RoundedRectangle(cornerRadius: 9))
     }
 }
 
@@ -112,7 +127,7 @@ struct ToggleChip: View {
         Button { on.toggle() } label: {
             Text(title).font(.footnote.weight(.semibold)).lineLimit(1).fixedSize()
                 .padding(.horizontal, 11).padding(.vertical, 8)
-                .foregroundStyle(on ? .white : C.gray)
+                .foregroundStyle(on ? C.text : C.gray)
                 .background(on ? C.sel : C.card, in: RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
@@ -121,8 +136,8 @@ struct ToggleChip: View {
 
 /// 주 버튼 = 흰 알약(검정 글자), 보조 = 회색 알약 (Nike·WHOOP)
 struct BigButtonStyle: ButtonStyle {
-    var color: Color = .white
-    var fg: Color = .black
+    var color: Color = C.text
+    var fg: Color = C.onText
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
@@ -135,7 +150,7 @@ struct BigButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == BigButtonStyle {
     static var big: BigButtonStyle { BigButtonStyle() }
-    static var bigGhost: BigButtonStyle { BigButtonStyle(color: C.raised, fg: .white) }
+    static var bigGhost: BigButtonStyle { BigButtonStyle(color: C.raised, fg: C.text) }
     static var bigGreen: BigButtonStyle { BigButtonStyle() }
 }
 
@@ -143,7 +158,7 @@ extension ButtonStyle where Self == BigButtonStyle {
 extension PExp {
     /// 판단 글자와 색 (진행 중 / 좋았음 / 모르겠음 / 아님 / 판단 없음)
     var verdictLook: (String, Color) {
-        if ended == nil { return ("진행 중", .white) }
+        if ended == nil { return ("진행 중", C.text) }
         switch Verdict(rawValue: verdict ?? "") {
         case .ok: return ("좋았음", C.green)
         case .unk: return ("모르겠음", C.gold)

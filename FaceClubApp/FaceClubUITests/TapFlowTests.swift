@@ -81,7 +81,7 @@ final class TapFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "confirm"]
         app.launch()
-        let header = app.staticTexts["흰 선 = 평균"].firstMatch
+        let header = app.staticTexts["가로선 = 평균"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 8), "실험 결과 그래프가 없음")
         let f = header.frame
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX - 60, dy: f.maxY + 90)).tap()

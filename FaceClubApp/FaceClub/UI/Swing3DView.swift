@@ -369,6 +369,7 @@ struct GhostPanel: View {
                     }
                     .font(.caption2).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
                 }
+                .environment(\.colorScheme, .dark)   // 3D 창은 라이트 모드에서도 어둡게 (장면 바탕이 어두움)
             HStack(spacing: 8) {
                 Toggles(items: Scene3D.GhostMode.allCases.map { ($0, $0.rawValue) }, sel: $mode)
                 Spacer()
@@ -477,6 +478,7 @@ struct Swing3DView: View {
                     .background(C.deep, in: RoundedRectangle(cornerRadius: 12))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(alignment: .topLeading) { liveInfo.padding(10) }
+                    .environment(\.colorScheme, .dark)
                 HStack(spacing: 6) {
                     Toggles(items: [(Scene3D.View.oblique, "사선"), (.golfer, "골퍼"), (.top, "위"), (.front, "정면")], sel: $view)
                     ToggleChip(title: "보조선", on: $helpers)
