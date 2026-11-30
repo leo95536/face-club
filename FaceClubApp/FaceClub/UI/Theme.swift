@@ -181,69 +181,9 @@ struct BigButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == BigButtonStyle {
     static var big: BigButtonStyle { BigButtonStyle() }
     static var bigGhost: BigButtonStyle { BigButtonStyle(color: C.raised, fg: C.text) }
-    static var bigGreen: BigButtonStyle { BigButtonStyle() }
 }
 
-/// 판단: 색 점 + 한 단어 (Flighty·Daylio)
-extension PExp {
-    /// 판단 글자와 색 (진행 중 / 좋았음 / 모르겠음 / 아님 / 판단 없음)
-    var verdictLook: (String, Color) {
-        if ended == nil { return ("진행 중", C.text) }
-        switch Verdict(rawValue: verdict ?? "") {
-        case .ok: return ("좋았음", C.green)
-        case .unk: return ("모르겠음", C.gold)
-        case .no: return ("아님", C.red)
-        case nil: return ("판단 없음", C.gray)
-        }
-    }
-}
-
-/// 날짜 블록: 큰 일 + "11월 일" (실험 목록 왼쪽, 레오 11/29 G1)
-struct DateBlock: View {
-    let day: String
-    var body: some View {
-        let d = Fmt.date(day)
-        let c = Calendar.current.dateComponents([.month, .day, .weekday], from: d)
-        VStack(spacing: 0) {
-            Text("\(c.day ?? 0)").font(T.date)
-            Text("\(c.month ?? 0)월 " + ["일", "월", "화", "수", "목", "금", "토"][(c.weekday ?? 1) - 1]).font(T.tiny).foregroundStyle(C.gray)
-        }
-        .frame(width: DateBlock.size, height: DateBlock.size)
-        .background(C.raised, in: RoundedRectangle(cornerRadius: 10))
-    }
-    static let size: CGFloat = 50
-    static let gap: CGFloat = 14
-}
-
-struct VerdictBadge: View {
-    let exp: PExp
-    var body: some View {
-        let (t, c) = exp.verdictLook
-        HStack(spacing: 5) {
-            Circle().fill(c).frame(width: 6, height: 6)
-            Text(t).font(T.labelBold).foregroundStyle(c)
-        }
-        .fixedSize()
-    }
-}
-
-/// 접힌 목록 열기 줄
-struct MoreRow: View {
-    let closed: String
-    @Binding var open: Bool
-    var body: some View {
-        Button { withAnimation(.snappy) { open.toggle() } } label: {
-            HStack {
-                Text(open ? "접기" : closed).font(T.cardTitle).foregroundStyle(C.link)
-                Spacer()
-                Image(systemName: open ? "chevron.up" : "chevron.down").font(T.section).foregroundStyle(C.gray)
-            }
-            .padding(.vertical, 12).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
+/// 입력 상자 (메모·문장)
 struct InputBox: View {
     let placeholder: String
     @Binding var text: String

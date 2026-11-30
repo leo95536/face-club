@@ -94,7 +94,7 @@ struct HomeView: View {
     /// 3D 시트: 목록과 고른 번호를 한 묶음으로 넘김 (따로 넘기면 시트가 빈 목록을 먼저 읽어 앱이 죽었음, 11/29 레오 아이폰)
     @State private var sheet: SwingSheet?
 
-    enum Item { case exp(PExp, Int), free(String, [PSwing]) }
+    enum Item { case exp(PExp), free(String, [PSwing]) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -163,10 +163,10 @@ struct HomeView: View {
         dayGroups(items, match: match)   // 날짜 상자 하나 = 그날 한 실험들 + 자유 연습 (레오 11/29 F3)
     }
 
-    private func freeNode(_ day: String, _ sw: [PSwing], block: Bool) -> FreeNode {
+    private func freeNode(_ day: String, _ sw: [PSwing]) -> FreeNode {
         FreeNode(day: day, swings: sw, open: opened.contains("free" + day),
                  tap: { toggle("free" + day) },
-                 onSwing: openSheet, block: block, gutter: false)
+                 onSwing: openSheet)
     }
 
     /// 날짜마다: 날짜 머리 → 그날 연습 카드들 → 자유 연습 카드 (카드마다 따로, 레오 11/30). 연습은 마지막으로 한 날 기준
@@ -174,7 +174,7 @@ struct HomeView: View {
         var exps: [String: [PExp]] = [:], frees: [String: [PSwing]] = [:]
         for it in items {
             switch it {
-            case .exp(let e, _): exps[PracticeStore.day(e.lastStart), default: []].append(e)
+            case .exp(let e): exps[PracticeStore.day(e.lastStart), default: []].append(e)
             case .free(let d, let sw): frees[d] = sw
             }
         }
@@ -184,7 +184,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     DayHeader(day: day)
                     ForEach(exps[day] ?? []) { e in
-                        ExpNode(exp: e, depth: 0, open: opened.contains(e.id), gutter: false,
+                        ExpNode(exp: e, open: opened.contains(e.id),
                                 tap: { toggle(e.id) },
                                 onSwing: openSheet)
                             .background(C.card, in: RoundedRectangle(cornerRadius: 14))
@@ -192,7 +192,7 @@ struct HomeView: View {
                             .id(e.id)
                     }
                     if let sw = frees[day] {
-                        freeNode(day, sw, block: false)
+                        freeNode(day, sw)
                             .background(C.card.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(C.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                             .id("free" + day)
@@ -219,7 +219,7 @@ struct HomeView: View {
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
         let v = "all"   // 판단 토글은 없앰 (큐 별점으로 바뀜, 11/30)
         let shown = list.filter { v == "all" || $0.verdict == v }.sorted { $0.lastStart > $1.lastStart }
-        var items = shown.map { Item.exp($0, 0) }
+        var items = shown.map { Item.exp($0) }
         if v == "all" {
             var byDay: [String: [PSwing]] = [:]
             for s in m.store.data.swings where s.exp == nil { byDay[PracticeStore.day(s.t), default: []].append(s) }
@@ -228,20 +228,6 @@ struct HomeView: View {
         return (Set(shown.map(\.id)), items)
     }
 
-}
-
-/// 숫자 한 쌍 (라벨 작게 회색 + 값 둥근 고정폭)
-struct Stat: View {
-    let label: String
-    let value: String
-    var color: Color = C.text
-    var body: some View {
-        HStack(spacing: 4) {
-            Text(label).font(T.label).foregroundStyle(C.gray)
-            Text(value).font(T.value).foregroundStyle(color)
-        }
-        .fixedSize()
-    }
 }
 
 /// 안내 한 줄 (아이콘 · 제목 · 부제 · ›)
@@ -281,12 +267,7 @@ extension Image {
 struct ExpNode: View {
     @Environment(AppModel.self) private var m
     let exp: PExp
-    let depth: Int
     let open: Bool
-    /// 그날 첫 실험이면 날짜 블록, 아니면 빈 자리
-    var day: String? = nil
-    /// false면 날짜 블록 자리 없이 카드 전체 폭 (카드마다 따로일 때)
-    var gutter = true
     /// false면 머리(접힘 줄) 없이 펼친 내용만 (큐 화면에서 같은 내용을 그대로 씀)
     var showHeader = true
     let tap: () -> Void
@@ -297,10 +278,7 @@ struct ExpNode: View {
         let n = m.store.swings(ofExp: exp.id)
         VStack(alignment: .leading, spacing: Space.inner) {
             if showHeader {
-                HStack(alignment: .top, spacing: DateBlock.gap) {
-                    if let day { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
-                    Button(action: tap) { header(n) }.buttonStyle(.plain)
-                }
+                Button(action: tap) { header(n) }.buttonStyle(.plain)
             }
             if open { detail(n) }   // 펼친 내용은 상자 전체 폭 (레오 11/29 X1)
         }
@@ -453,16 +431,12 @@ struct FreeNode: View {
     let open: Bool
     let tap: () -> Void
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
-    /// 그날 첫 줄이면 날짜 블록, 아니면 빈 자리 (실험 카드와 같은 모양)
-    var block = true
-    var gutter = true
 
     // 실험 카드와 같은 형태: 머리말 → 제목 → 메모 / 펼치면 메모 칸 → 숫자 → 그래프 → 스윙 목록 (레오 11/30)
     var body: some View {
         let memo = m.store.data.days[day]?.memo ?? ""
         return VStack(alignment: .leading, spacing: Space.inner) {
-            HStack(alignment: .top, spacing: DateBlock.gap) {
-                if block { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
+            HStack(alignment: .top, spacing: Space.inner) {
                 Button(action: tap) {
                     HStack(spacing: 10) {
                         Image(systemName: "figure.golf").font(T.body).foregroundStyle(C.gray)

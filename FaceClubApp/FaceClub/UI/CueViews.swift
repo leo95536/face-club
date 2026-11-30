@@ -462,7 +462,7 @@ struct CueDetailView: View {
                     }
                     .cardStyle()
                     // 3. 기록 탭 카드를 펼친 것과 같은 내용 (메모 · 숫자 · 회차 · 그래프 · 스윙 목록)
-                    ExpNode(exp: e, depth: 0, open: true, gutter: false, showHeader: false, tap: {}, onSwing: { l, i in sheet = SwingSheet(list: l, index: i) })
+                    ExpNode(exp: e, open: true, showHeader: false, tap: {}, onSwing: { l, i in sheet = SwingSheet(list: l, index: i) })
                         .background(C.card, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(Space.screen)
