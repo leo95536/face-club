@@ -3,6 +3,25 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 04:00 — [범위 밖, 레오 승인] 간격·글자 규칙(디자인 시스템) + 연습 중 화면에 적용
+- 레오:
+  - 디자인할 때 섹션별 위아래·좌우 간격 통일. 연습 마치기는 맨 끝, "방금 페이스는?"은 위에서 한참 떨어져 있음.
+  - 텍스트 크기도 디자인 시스템처럼 정책이 있어야지.
+- 한 일 (`FaceClubApp/FaceClub/UI/Theme.swift`, `UI/PracticeViews.swift`, `docs/design/system.md`):
+  - 규칙 `Space`: 화면 16 · 섹션 24 · 섹션 안 12 · 글자 줄 4 · 카드 8.
+  - 규칙 `T`: 글자 8단계 (title 22 · heading 20 · cardTitle 15 · body 15 · sub 13 · label 12 · labelBold 12 · tiny 11) + 숫자 4단계 (hero 72 · stat 26 · date 24 · value 15).
+  - 문서 `docs/design/system.md`.
+  - 연습 중 화면에 적용.
+    - 임의 여백(위 24/36/56, minHeight 300) 없앰. 위에서부터 섹션 24 간격으로 쌓음.
+    - [연습 마치기]는 맨 아래 고정을 풀고 내용 바로 다음.
+    - 결과 숫자 88 → 72, 판정 이름 22 → 20.
+  - 조사: 앱 전체 글자 스타일 37가지 (`.font(` 173곳).
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - UI 9개 통과.
+  - 화면 `docs/ios_app/parts/hit_spacing_predict.png` (왼쪽 전 · 오른쪽 후), `hit_spacing_states.png`.
+- 남은 일 / 레오에게 필요한 것: 규칙 확인 후 홈 · 새 연습 · 연습 결과 · 스윙 3D · 설정에 적용.
+- 커밋: `548ddbe` Add spacing and type tokens and apply them to the practice screen. 이 기록은 아래 커밋.
+
 ## 2026-11-30 03:45 — [범위 밖, 레오 승인] 연습 중 화면 정리 (지금과 나란히)
 - 레오: 제안대로 나란히 그려서 보여줘.
 - 한 일 (`FaceClubApp/FaceClub/UI/PracticeViews.swift`, `UI/FaceFilm.swift`, `UI/SwingViewer.swift`):
