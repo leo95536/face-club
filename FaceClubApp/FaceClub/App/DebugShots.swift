@@ -33,6 +33,7 @@ enum DebugShots {
         switch shot {
         case "newexp": path = [.newExp]
         case "empty": s.data = PData(); s.saveNow()   // 첫 실행 (센서는 데모로 연결된 상태)
+        case "backups": s.saveNow(); s.autoBackup(); path = [.settings, .backups]
         case "problem": path = [.problem("p_demo0")]
         case "problem1": path = [.problem("p_demo1")]   // 내 순서 + 더 좋은 큐 알림
         case "cue": path = [.problem("p_demo0"), .cue("e_demo0")]   // 큐 화면 (4회차)

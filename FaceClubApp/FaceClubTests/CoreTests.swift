@@ -489,3 +489,28 @@ final class EditTests: XCTestCase {
         XCTAssertFalse(s.deleteCue(s.activeExp!.id)); XCTAssertFalse(s.deleteProblem(a))
     }
 }
+
+/// 자동 백업 · 되돌리기 · 내보내기에 문제 포함 (D10)
+final class BackupTests: XCTestCase {
+    func testAutoBackupAndRestore() throws {
+        let name = "test-\(UUID().uuidString).json"
+        let s = PracticeStore(fileName: name)
+        s.data = DemoData.make(); s.saveNow()
+        s.load()                                         // 열 때 오늘 자동 백업
+        var list = s.backups()
+        XCTAssertEqual(list.filter { $0.kind == "auto" }.count, 1)
+        XCTAssertEqual(list.first?.problems, 4)
+        let before = s.data.swings.count
+        s.data = PData(); s.saveNow()                    // 기록이 날아간 상황
+        XCTAssertTrue(s.restore(list.first { $0.kind == "auto" }!))
+        XCTAssertEqual(s.data.swings.count, before)
+        list = s.backups()
+        XCTAssertTrue(list.contains { $0.kind == "before-restore" }, "되돌리기 전 기록도 남김")
+        // 내보내기 → 불러오기에 문제·큐·별점이 그대로
+        let t = PracticeStore(fileName: "test-\(UUID().uuidString).json"); t.data = PData()
+        _ = try t.importJSON(s.exportJSON())
+        XCTAssertEqual(t.data.problems.count, 4)
+        XCTAssertEqual(t.exp("e_demo0")?.stars, s.exp("e_demo0")?.stars)   // 불러오면 시작 순으로 정렬돼 id로 비교
+        for b in s.backups() { try? FileManager.default.removeItem(at: b.url) }
+    }
+}

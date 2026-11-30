@@ -103,6 +103,8 @@ struct SettingsView: View {
                     }
                     Button { importing = true } label: { SettingsRow(icon: "square.and.arrow.down", title: "불러오기 (웹 백업도 가능)") }.buttonStyle(.plain)
                     divider
+                    Button { path.append(.backups) } label: { SettingsRow(icon: "clock.arrow.circlepath", title: "백업에서 되돌리기") }.buttonStyle(.plain)
+                    divider
                     Button { confirmWipe = true } label: { SettingsRow(icon: "trash", title: "모두 지우기", tint: C.red, chevron: false) }.buttonStyle(.plain)
                 }
                 if let note { Text(note).font(T.sub).foregroundStyle(C.gold).padding(.horizontal, 4) }
@@ -292,5 +294,59 @@ struct CalibrationView: View {
             }
         }
         .cardStyle()
+    }
+}
+
+
+/// 백업에서 되돌리기 (D10): 하루 한 번 자동 7일치 · 새 구조 옮기기 전 · 되돌리기 전
+struct BackupView: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+    @State private var pick: PracticeStore.Backup?
+    @State private var done = false
+
+    private static let kindName = ["auto": "자동 백업", "before-v2": "새 구조로 옮기기 전", "before-restore": "되돌리기 전"]
+
+    var body: some View {
+        let list = m.store.backups()
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.section) {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text("설정 · 기록").font(T.label).foregroundStyle(C.gray)
+                    Text("백업에서 되돌리기").font(T.title)
+                    Text("하루 한 번 자동으로 \(PracticeStore.keepBackups)일치를 남겨요. 되돌리면 지금 기록도 먼저 백업돼요.").font(T.sub).foregroundStyle(C.gray)
+                }
+                if list.isEmpty {
+                    Text("아직 백업이 없어요").font(T.body).foregroundStyle(C.gray).cardStyle()
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(list.enumerated()), id: \.element.id) { i, b in
+                            if i > 0 { Divider().overlay(C.line) }
+                            HStack(spacing: Space.inner) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(Fmt.dayLabel(PracticeStore.day(b.date.timeIntervalSince1970 * 1000)) + " " + Fmt.hm(b.date.timeIntervalSince1970 * 1000)).font(T.cardTitle)
+                                    Text((Self.kindName[b.kind] ?? b.kind) + " · 스윙 \(b.swings) · 문제 \(b.problems)").font(T.label).foregroundStyle(C.gray)
+                                }
+                                Spacer()
+                                Button("되돌리기") { pick = b }.buttonStyle(PillButtonStyle())
+                            }
+                            .padding(.vertical, 10)
+                        }
+                    }
+                    .padding(.horizontal, Space.screen)
+                    .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+                }
+                if done { Label("되돌렸어요", systemImage: "checkmark.circle.fill").font(T.cardTitle).foregroundStyle(C.green) }
+            }
+            .padding(Space.screen)
+        }
+        .screenBackground()
+        .navigationTitle("백업")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("이 백업으로 되돌릴까요?", isPresented: Binding(get: { pick != nil }, set: { if !$0 { pick = nil } }), titleVisibility: .visible) {
+            Button("되돌리기", role: .destructive) { if let b = pick, m.store.restore(b) { done = true }; pick = nil }
+        } message: {
+            Text("지금 기록(스윙 \(m.store.data.swings.count))은 먼저 백업돼서 다시 돌아올 수 있어요.")
+        }
     }
 }

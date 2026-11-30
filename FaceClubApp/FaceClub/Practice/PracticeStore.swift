@@ -59,7 +59,64 @@ final class PracticeStore {
         if let d = try? Data(contentsOf: fileURL), let p = try? JSONDecoder().decode(PData.self, from: d) {
             data = p
             if data.v < 2 { migrateToProblems(backup: d) }
+            autoBackup()
         } else { data = PData() }
+    }
+
+    // MARK: - 백업 · 되돌리기 (D10: 하루 한 번 자동, 7일치)
+
+    static let keepBackups = 7
+    struct Backup: Identifiable {
+        let url: URL
+        let date: Date
+        let kind: String        // auto · before-v2 · before-restore
+        let swings: Int
+        let problems: Int
+        var id: URL { url }
+    }
+
+    private var stem: String { fileURL.deletingPathExtension().lastPathComponent }
+    private var dir: URL { fileURL.deletingLastPathComponent() }
+
+    /// 오늘 자동 백업이 없으면 지금 기록을 저장, 7개 넘으면 오래된 것부터 지움
+    func autoBackup() {
+        guard !data.swings.isEmpty || !data.exps.isEmpty else { return }
+        let today = dir.appendingPathComponent(stem + "-auto-" + Self.today + ".json")
+        if !FileManager.default.fileExists(atPath: today.path), let d = try? JSONEncoder().encode(data) {
+            try? d.write(to: today, options: .atomic)
+        }
+        let autos = backups().filter { $0.kind == "auto" }
+        for b in autos.dropFirst(Self.keepBackups) { try? FileManager.default.removeItem(at: b.url) }
+    }
+
+    /// 이 기록 파일의 백업들 (최근이 위)
+    func backups() -> [Backup] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        return files.compactMap { u -> Backup? in
+            let n = u.deletingPathExtension().lastPathComponent
+            guard n.hasPrefix(stem + "-"), u.pathExtension == "json" else { return nil }
+            let rest = String(n.dropFirst(stem.count + 1))
+            let kind = rest.hasPrefix("auto-") ? "auto" : rest.hasPrefix("before-v2") ? "before-v2" : rest.hasPrefix("before-restore") ? "before-restore" : ""
+            guard !kind.isEmpty, let d = try? Data(contentsOf: u), let p = try? JSONDecoder().decode(PData.self, from: d) else { return nil }
+            let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return Backup(url: u, date: date, kind: kind, swings: p.swings.count, problems: p.problems.count)
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    /// 백업으로 되돌리기. 되돌리기 전 지금 기록을 먼저 백업 (되돌리기도 되돌릴 수 있게)
+    @discardableResult
+    func restore(_ b: Backup) -> Bool {
+        guard let d = try? Data(contentsOf: b.url), let p = try? JSONDecoder().decode(PData.self, from: d) else { return false }
+        if let now = try? JSONEncoder().encode(data) {
+            let stamp = String(Int(Self.nowMs() / 1000))
+            try? now.write(to: dir.appendingPathComponent(stem + "-before-restore-" + stamp + ".json"), options: .atomic)
+        }
+        data = p
+        free = nil
+        hit = Hit()
+        if data.v < 2 { migrateToProblems(backup: nil) } else { saveNow() }
+        return true
     }
 
     /// 예전(v1) 기록 → 문제·큐 구조 (레오 11/30 결정 13): 예전 연습은 문제가 없으니 자유 연습으로.
