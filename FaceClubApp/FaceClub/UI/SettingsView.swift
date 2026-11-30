@@ -94,7 +94,7 @@ struct SettingsView: View {
                 }
                 group("기록", footer: m.simOn ? "데모 기록은 실제 기록과 따로 저장돼요" : "앱을 지우면 기록도 지워져요. 가끔 내보내 두세요.") {
                     SettingsRow(icon: "internaldrive", title: "이 폰", chevron: false) {
-                        Text("스윙 \(store.data.swings.count) · 연습 \(store.data.exps.count)").foregroundStyle(C.gray).monospacedDigit()
+                        Text("스윙 \(store.data.swings.count) · 큐 \(store.data.exps.count) · 문제 \(store.data.problems.count)").foregroundStyle(C.gray).monospacedDigit()
                     }
                     divider
                     if let u = exportURL {

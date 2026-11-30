@@ -234,8 +234,7 @@ struct ProblemView: View {
                     }
                     VStack(alignment: .leading, spacing: Space.inner) {
                         HStack {
-                            Text("큐 \(Ranking.topCount)").font(T.cardTitle)
-                            if r.manual { Text("내 순서").font(T.labelBold).foregroundStyle(C.gray) }
+                            Text("큐 \(Ranking.topCount)").font(T.cardTitle)   // "내 순서"는 오른쪽 토글에만 (중복 표시 뺌)
                             Spacer()
                             Toggles(items: [("avg", r.manual ? "내 순서" : "평균순"), ("star", "별점순")], sel: $sort)
                         }
