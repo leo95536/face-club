@@ -3,6 +3,13 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 03:10 — [범위 밖, 레오 승인] 토글 줄 F1 확정
+- 레오: F1로.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`): [전체 | 연습 | 자유 연습] 한 줄 + "연습"일 때만 판단 토글. F2·F3 코드와 `debug.filters` 지움.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**): UI 9개 통과. 부분 화면 `docs/ios_app/parts/filters.png`.
+- 남은 논의 후보: 1 연습 중 화면, 2 새 연습 화면 구성, 3 센서 줄, 4 그래프 버튼, 5 설정 화면.
+- 커밋: `021d154` Keep the view toggle with verdicts shown only for 연습. 이 기록은 아래 커밋.
+
 ## 2026-11-30 03:05 — [범위 밖, 레오 승인] 시작 버튼 하나로 합침 + 토글 줄 정리 시안
 - 레오: 버튼 합치기로. 토글 줄 정리도 같이 보여줘.
 - 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`, `UI/PracticeViews.swift`):
