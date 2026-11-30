@@ -20,6 +20,7 @@ enum DebugShots {
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
         UserDefaults.standard.set(0, forKey: "home.range")
         UserDefaults.standard.set("all", forKey: "home.kind")
+        UserDefaults.standard.set(shot == "cuetab" || shot == "problem" ? "cue" : "rec", forKey: "main.tab")   // 기록 탭 화면들은 rec
         UserDefaults.standard.set("all", forKey: "home.verdict")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
         UserDefaults.standard.removeObject(forKey: "debug.openId")
@@ -30,6 +31,7 @@ enum DebugShots {
         }
         switch shot {
         case "newexp": path = [.newExp]
+        case "problem": path = [.problem("p_demo0")]
         case "flowcue": path = [.concept("cue")]
         case "flowproblem": path = [.concept("problem")]
         case "flownew": path = [.concept("new")]

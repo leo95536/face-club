@@ -28,6 +28,8 @@ final class AppModel {
     var simWave = false
     /// 일지에서 누른 실험(또는 "free"+날짜)을 홈에서 펼치고 그 자리로 (11/30 J3)
     var homeFocus: String?
+    /// 새 연습 화면에 미리 골라 둘 문제 (문제 화면 [이 문제로 연습] 등)
+    var draftProblem: String?
 
     func toggleWave() { simWave.toggle(); sim?.wave = simWave }
 
@@ -76,7 +78,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, concept(String)
+    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, concept(String), problem(String)
 }
 
 struct RootView: View {
@@ -86,7 +88,7 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            HomeView(path: $path)
+            MainTabs(path: $path)
                 .navigationDestination(for: Route.self) { r in
                     Group {
                         switch r {
@@ -98,6 +100,7 @@ struct RootView: View {
                         case .view3d: Swing3DView()
                         case .reference: ReferenceView()
                         case .practice8: Practice8View()
+                        case .problem(let id): ProblemView(path: $path, id: id)
                         case .concept(let c):
                             #if DEBUG
                             FlowConceptView(screen: c)

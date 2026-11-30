@@ -102,7 +102,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 10) {
-                    Text("FaceClub").font(.largeTitle.weight(.bold))
+                    Text("기록").font(.largeTitle.weight(.bold))   // 탭 [큐 | 기록]의 기록 (11/30)
                     Spacer()
                     Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
                 }
@@ -120,8 +120,9 @@ struct HomeView: View {
             .padding(.bottom, 90)
         }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .bottom) { dock }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PracticeDock(path: $path, resume: opened.last.flatMap { id in m.store.data.exps.first { $0.id == id } })
+        }
         .onAppear {
             #if DEBUG
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
@@ -159,7 +160,7 @@ struct HomeView: View {
     /// 연습 기록 · [전체 | 2주 | 1달] · 그래프 ("날짜" 글자는 뺌: 기간인 게 보여서, 레오 11/29)
     private var filterBar: some View {
         HStack(spacing: 8) {
-            Text("연습 기록").font(.title2.weight(.bold))   // 실험 + 자유 연습을 함께 담아서 (레오 11/29)
+            Text("날짜별").font(T.cardTitle).foregroundStyle(C.gray)
             Spacer(minLength: 4)
             Toggles(items: [(0, "모든 날"), (14, "2주"), (30, "1달")], sel: $range)
             Button { withAnimation(.snappy) { graph.toggle() } } label: {
@@ -174,12 +175,8 @@ struct HomeView: View {
         let store = m.store
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
-        let count = { (v: String) in list.filter { $0.verdict == v }.count }
-        // 보기 한 줄, 판단 토글은 "연습"을 골랐을 때만 (레오 11/30 F1)
+        // 보기 한 줄 (판단은 큐 별점으로 바뀌어 판단 토글은 뺌, 11/30)
         Toggles(items: [("all", "전체"), ("exp", "연습"), ("free", "자유 연습")], sel: $kind)
-        if kind == "exp" {
-            Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
-        }
         if graph {
             let stats = store.dayStats(range: range)
             if !stats.isEmpty {
@@ -261,7 +258,7 @@ struct HomeView: View {
     /// 실험은 한 단계로만 (레오 11/29: 위아래 실험으로 나누지 않음). 판단 필터에 맞는 실험만, 최근이 위
     /// + 자유 연습(날짜별, 필터가 '모두'일 때만)
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
-        let v = kind == "exp" ? verdict : "all"   // 판단은 "연습" 보기에서만 (11/30)
+        let v = "all"   // 판단 토글은 없앰 (큐 별점으로 바뀜, 11/30)
         let shown = list.filter { v == "all" || $0.verdict == v }.sorted { $0.lastStart > $1.lastStart }
         var items = shown.map { Item.exp($0, 0) }
         if v == "all" {
@@ -272,23 +269,6 @@ struct HomeView: View {
         return (Set(shown.map(\.id)), items)
     }
 
-    private var dock: some View {
-        HStack(spacing: 8) {
-            if m.store.activeExp != nil {
-                Button("이어서 치기") { m.store.resetHit(); path.append(.hit) }.buttonStyle(.big)
-                Button("연습 마치기") { path.append(.confirm) }.buttonStyle(.bigGhost)
-            } else if let last = opened.last, let e = m.store.data.exps.first(where: { $0.id == last }) {   // 마지막으로 펼친 게 실험일 때
-                // 마친 실험을 펼치면 아래 버튼이 그 실험에 맞춰 바뀜 (레오 11/29 Q4). 접으면 원래대로
-                Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
-                Button("새 연습") { path.append(.newExp) }.buttonStyle(.bigGhost)
-            } else {
-                // 새 연습 하나로 (자유 연습은 새 연습 화면에서 고름, 레오 11/30)
-                Button("새 연습") { path.append(.newExp) }.buttonStyle(.big)
-            }
-        }
-        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
-        .background(LinearGradient(colors: [C.bg.opacity(0), C.bg, C.bg], startPoint: .top, endPoint: .bottom))
-    }
 }
 
 /// 숫자 한 쌍 (라벨 작게 회색 + 값 둥근 고정폭)
@@ -365,12 +345,15 @@ struct ExpNode: View {
     }
 
     private func header(_ n: [PSwing]) -> some View {
-        let (vt, vc) = exp.verdictLook
-        let meta = ["스윙 \(n.count)"] + (exp.roundCount > 1 ? ["\(exp.roundCount)회"] : [])
+        // 머리말: 문제 · 스윙 수 · 회차 + 별점 (판단 대신, 11/30)
+        let meta = (m.store.problem(exp.problem).map { [$0.title] } ?? []) + ["스윙 \(n.count)"] + (exp.roundCount > 1 ? ["\(exp.roundCount)회"] : [])
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                (Text(vt).foregroundColor(vc).fontWeight(.semibold) + Text(" · " + meta.joined(separator: " · ")))
-                    .font(.caption).foregroundStyle(C.gray)
+                HStack(spacing: 6) {
+                    Text(meta.joined(separator: " · ")).font(.caption).foregroundStyle(C.gray).lineLimit(1)
+                    if exp.ended == nil { Text("진행 중").font(T.labelBold).foregroundStyle(C.text) }
+                    else if let st = exp.stars { Stars(n: st, size: 9) }
+                }
                 Text(exp.text).font(.subheadline.weight(.semibold)).foregroundStyle(C.text)
                     .multilineTextAlignment(.leading).lineLimit(2)
                 if !open && !exp.memo.isEmpty {   // 펼치면 아래 메모 칸에서 전부 보이고 고침

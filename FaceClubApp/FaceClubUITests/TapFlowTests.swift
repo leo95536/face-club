@@ -141,4 +141,18 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 3))
         XCTAssertTrue((again.value as? String ?? "").contains("왼손 느낌 좋음"), "다시 열었을 때 메모가 없음: \(String(describing: again.value))")
     }
+
+    /// 큐 탭: 문제 카드 → 문제 화면, 탭 바로 기록 탭 (11/30 새 흐름)
+    func testCueTabProblemAndTabs() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "cuetab"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["드라이버 · 슬라이스"].firstMatch.waitForExistence(timeout: 8), "큐 탭 문제 카드가 없음")
+        app.staticTexts["드라이버 · 슬라이스"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 5), "문제 화면이 안 열림")
+        XCTAssertTrue(app.buttons["이 문제로 연습"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["tab.rec"].tap()
+        XCTAssertTrue(app.staticTexts["기록"].firstMatch.waitForExistence(timeout: 3), "기록 탭으로 안 바뀜")
+    }
 }

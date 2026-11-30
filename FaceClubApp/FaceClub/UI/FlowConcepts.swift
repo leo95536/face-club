@@ -46,7 +46,7 @@ private enum Mock {
 }
 
 /// 별점 (1~5), 0이면 아직 없음
-private struct Stars: View {
+private struct MockStars: View {
     let n: Int
     var size: CGFloat = 11
     var body: some View {
@@ -164,7 +164,7 @@ private struct CueTab: View {
             Text(c.text).font(T.body).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: Space.tight) {
                 Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
-                Stars(n: c.stars, size: 9)
+                MockStars(n: c.stars, size: 9)
             }
         }
         .padding(.vertical, 10)
@@ -247,7 +247,7 @@ private struct ProblemScreen: View {
                     Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
                     Text("스윙 \(c.n) · ±" + String(format: "%.1f°", c.sd)).font(T.label).foregroundStyle(C.gray)
                     Spacer()
-                    Stars(n: c.stars)
+                    MockStars(n: c.stars)
                 }
             }
             Image(systemName: "line.3.horizontal").font(T.body).foregroundStyle(C.line).padding(.top, 2)
