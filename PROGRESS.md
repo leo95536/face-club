@@ -3,6 +3,16 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 23:51 — [자율 6시간 2단계] 첫 실행 "시작하기" 체크리스트
+- 한 일 (`FaceClubApp/FaceClub/UI/CueViews.swift`, `UI/HomeView.swift`, `App/DebugShots.swift`): 4안 중 큐 탭 체크리스트 카드 (D5).
+  - 센서 연결 → 고칠 문제 정하기 → 큐 하나로 10번. 끝난 단계는 체크, 다음 단계에 버튼, 다 끝나면 사라짐.
+  - 데모 둘러보기는 카드 아래 한 줄. 기록 탭 빈 화면은 카드로 안내.
+- 테스트 결과 (**시뮬레이터 + 레오 아이폰 와이파이 설치**):
+  - UI 13개 통과 (빈 앱 → 시작하기 → 새 연습 추가).
+  - 화면 `docs/ios_app/tour/getting_started.png`.
+- 다음: 3단계 큐 · 문제 관리 (고치기 · 지우기).
+- 커밋: `87db184` Guide first use with a getting started checklist on the cue tab. 이 기록은 아래 커밋.
+
 ## 2026-11-30 23:46 — [범위 밖, 레오 승인 · 자율 6시간 1단계] 디자인 시스템 v2를 전 화면에 적용
 - 레오: 6시간 동안 묻지 말고 3~4안 중 최선을 골라 진행 (`docs/plan_6h.md`, 결정 기록 `docs/decisions.md`).
 - 한 일 (`FaceClubApp/FaceClub/UI/*.swift`, `docs/design/system.md`):
