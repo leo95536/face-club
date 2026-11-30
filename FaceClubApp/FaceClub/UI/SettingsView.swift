@@ -47,13 +47,13 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var store = m.store
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: Space.section) {   // 섹션 사이 규칙 (docs/design/system.md)
                 group("화면") {   // 기본 라이트 (레오 11/30)
                     Toggles(items: [("light", "라이트"), ("dark", "다크"), ("system", "시스템")], sel: $appearance)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
                 }
-                group("결과 공개") {
+                group("결과 보여주기") {   // 예전 "결과 공개" (12/1 말 정리)
                     VStack(alignment: .leading, spacing: 10) {
                         Toggles(items: [("auto", "자동"), ("every", "매번"), ("five", "5번마다"), ("out", "범위 밖만")], sel: $store.data.set.fb)
                         Text(Self.fbText[store.data.set.fb] ?? "").font(.footnote).foregroundStyle(C.gray)
@@ -66,7 +66,7 @@ struct SettingsView: View {
                     }
                     .padding(16)
                 }
-                group("예측") {
+                group("예측", footer: "\"방금 페이스는?\"에 답할 때 확실 / 애매도 고르게 해요. 예측 적중률은 결과를 얼마나 자주 보여줄지(자동)에 쓰여요.") {
                     HStack {
                         Text("확신도도 묻기")
                         Spacer()
@@ -74,7 +74,7 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16).padding(.vertical, 11)
                 }
-                group("기준 스윙") {
+                group("기준 스윙", footer: "스윙 3D에서 📌로 고른 스윙이에요. 연습 중 결과에 '기준 대비' 각도와 점선 곡선으로 비교돼요.") {
                     if let b = store.baseSwing {
                         HStack(spacing: 12) {
                             Image(systemName: "pin.fill").font(.system(size: 15, weight: .semibold)).frame(width: 28)

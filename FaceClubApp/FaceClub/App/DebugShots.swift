@@ -20,7 +20,7 @@ enum DebugShots {
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
         UserDefaults.standard.set(0, forKey: "home.range")
         UserDefaults.standard.set("all", forKey: "home.kind")
-        UserDefaults.standard.set(shot == "cuetab" || shot.hasPrefix("problem") ? "cue" : "rec", forKey: "main.tab")   // 기록 탭 화면들은 rec
+        UserDefaults.standard.set(shot == "cuetab" || shot == "cue" || shot.hasPrefix("problem") ? "cue" : "rec", forKey: "main.tab")   // 기록 탭 화면들은 rec
         UserDefaults.standard.set("all", forKey: "home.verdict")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
         UserDefaults.standard.removeObject(forKey: "debug.openId")
@@ -34,6 +34,7 @@ enum DebugShots {
         case "newexp": path = [.newExp]
         case "problem": path = [.problem("p_demo0")]
         case "problem1": path = [.problem("p_demo1")]   // 내 순서 + 더 좋은 큐 알림
+        case "cue": path = [.problem("p_demo0"), .cue("e_demo0")]   // 큐 화면 (4회차)
         case "hitwait":   // 연습 중, 아직 스윙 전
             s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
             path = [.hit]

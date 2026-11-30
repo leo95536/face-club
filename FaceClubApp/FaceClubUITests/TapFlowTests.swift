@@ -177,4 +177,21 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["연습 중"].waitForExistence(timeout: 5), "연습 중 화면으로 가지 않음")
         XCTAssertTrue(app.staticTexts["공 오른쪽을 본다"].exists)
     }
+
+    /// 문제 화면의 큐를 누르면 큐 화면 (기록·숫자·회차, 다시 연습하기). 센서 칩을 누르면 센서 조작 (12/1)
+    func testCueDetailAndSensorChip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "problem"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 8))
+        app.staticTexts["임팩트 직전에 왼손 등을 덜 돌린다"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["큐"].waitForExistence(timeout: 5), "큐 화면이 안 열림")
+        XCTAssertTrue(app.staticTexts["내 별점"].exists)
+        XCTAssertTrue(app.buttons["다시 연습하기"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["sensorChip"].waitForExistence(timeout: 5))
+        app.buttons["sensorChip"].tap()
+        XCTAssertTrue(app.staticTexts["센서"].waitForExistence(timeout: 3), "센서 시트가 안 열림")
+    }
 }

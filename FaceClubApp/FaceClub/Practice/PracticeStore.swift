@@ -385,6 +385,14 @@ final class PracticeStore {
         return days.map { DayStat(day: $0, list: by[$0]!) }
     }
 
+    /// 한 문제의 큐들로 친 스윙을 날마다 묶음 (문제 화면 "흐름")
+    func dayStats(problem: String) -> [DayStat] {
+        let ids = Set(cues(of: problem).map(\.id))
+        var by: [String: [PSwing]] = [:]
+        for s in data.swings where s.exp.map(ids.contains) ?? false { by[Self.day(s.t), default: []].append(s) }
+        return by.keys.sorted().map { DayStat(day: $0, list: by[$0]!) }
+    }
+
     // MARK: - 백업
 
     func exportJSON() -> Data { (try? JSONEncoder().encode(data)) ?? Data() }

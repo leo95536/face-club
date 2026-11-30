@@ -80,7 +80,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, problem(String)
+    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, problem(String), cue(String)
 }
 
 struct RootView: View {
@@ -103,6 +103,7 @@ struct RootView: View {
                         case .reference: ReferenceView()
                         case .practice8: Practice8View()
                         case .problem(let id): ProblemView(path: $path, id: id)
+                        case .cue(let id): CueDetailView(path: $path, id: id)
                         }
                     }
                     .screenBackground()

@@ -86,7 +86,6 @@ struct HomeView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
     @AppStorage("home.range") private var range = 0
-    @AppStorage("home.graph") private var graph = false
     @AppStorage("home.verdict") private var verdict = "all"
     /// 보기: 전체 / 연습 / 자유 연습 (레오 11/30)
     @AppStorage("home.kind") private var kind = "all"
@@ -101,16 +100,7 @@ struct HomeView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 10) {
-                    Text("기록").font(.largeTitle.weight(.bold))   // 탭 [큐 | 기록]의 기록 (11/30)
-                    Spacer()
-                    Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
-                }
-                .padding(.top, 4)
-                VStack(spacing: 10) {
-                    SensorBar()
-                    calNote
-                }
+                TabHeader(title: "기록", path: $path)   // 탭 첫 화면 머리 (계층 0, docs/design/system.md)
                 VStack(alignment: .leading, spacing: 12) {
                     filterBar
                     expList
@@ -146,28 +136,12 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private var calNote: some View {
-        let link = m.link
-        if !link.connected && link.conn == .off && !m.simOn {
-            NoteRow(icon: "play.circle", title: "센서 없이 둘러보기", sub: "데모 기록으로 모든 화면 보기") { m.startTour() }
-        } else if link.connected && !link.hasHead {
-            NoteRow(icon: "exclamationmark.circle", title: "예전 펌웨어", sub: "연습 기록은 FaceBLE02가 필요해요", tint: C.gold) { path.append(.calibration) }
-        } else if link.connected && !link.headReady {
-            NoteRow(icon: "scope", title: "보정이 필요해요", sub: "세 동작, 약 15초", tint: C.gold) { path.append(.calibration) }
-        }
-    }
-
     /// 연습 기록 · [전체 | 2주 | 1달] · 그래프 ("날짜" 글자는 뺌: 기간인 게 보여서, 레오 11/29)
     private var filterBar: some View {
         HStack(spacing: 8) {
             Text("날짜별").font(T.cardTitle).foregroundStyle(C.gray)
             Spacer(minLength: 4)
-            Toggles(items: [(0, "모든 날"), (14, "2주"), (30, "1달")], sel: $range)
-            Button { withAnimation(.snappy) { graph.toggle() } } label: {
-                Image(systemName: "chart.xyaxis.line").font(.footnote.weight(.semibold))
-                    .foregroundStyle(graph ? C.text : C.gray).frame(width: 32, height: 30)
-                    .background(graph ? C.sel : C.track, in: RoundedRectangle(cornerRadius: 9))
-            }
+            Toggles(items: [(0, "모든 날"), (14, "2주"), (30, "1달")], sel: $range)   // 그래프는 문제 화면 "흐름"으로 옮김 (12/1)
         }
     }
 
@@ -177,21 +151,6 @@ struct HomeView: View {
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
         // 보기 한 줄 (판단은 큐 별점으로 바뀌어 판단 토글은 뺌, 11/30)
         Toggles(items: [("all", "전체"), ("exp", "연습"), ("free", "자유 연습")], sel: $kind)
-        if graph {
-            let stats = store.dayStats(range: range)
-            if !stats.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 14) {
-                        Text("하루 평균").font(.footnote.weight(.semibold))
-                        Label("흩어짐", systemImage: "square.fill").foregroundStyle(C.gray)
-                        Label("적중률", systemImage: "line.diagonal").foregroundStyle(C.gold)
-                    }
-                    .font(.caption).labelStyle(.titleAndIcon)
-                    GrowthChart(stats: stats)
-                }
-                .cardStyle()
-            }
-        }
         let (match, all) = buildItems(list, cut: cut)
         let items = kind == "all" ? all : all.filter {
             if case .free = $0 { return kind == "free" } else { return kind == "exp" }
@@ -328,6 +287,8 @@ struct ExpNode: View {
     var day: String? = nil
     /// false면 날짜 블록 자리 없이 카드 전체 폭 (카드마다 따로일 때)
     var gutter = true
+    /// false면 머리(접힘 줄) 없이 펼친 내용만 (큐 화면에서 같은 내용을 그대로 씀)
+    var showHeader = true
     let tap: () -> Void
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     @State private var pick = 0   // 고른 회차 (0 = 최근)
@@ -335,9 +296,11 @@ struct ExpNode: View {
     var body: some View {
         let n = m.store.swings(ofExp: exp.id)
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: DateBlock.gap) {
-                if let day { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
-                Button(action: tap) { header(n) }.buttonStyle(.plain)
+            if showHeader {
+                HStack(alignment: .top, spacing: DateBlock.gap) {
+                    if let day { DateBlock(day: day) } else if gutter { Color.clear.frame(width: DateBlock.size, height: 1) }
+                    Button(action: tap) { header(n) }.buttonStyle(.plain)
+                }
             }
             if open { detail(n) }   // 펼친 내용은 상자 전체 폭 (레오 11/29 X1)
         }

@@ -103,13 +103,7 @@ struct CueTabView: View {
         let open = store.openProblems.sorted { lastActive($0) > lastActive($1) }
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
-                HStack {
-                    Text("큐").font(.largeTitle.weight(.bold))
-                    Spacer()
-                    Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
-                }
-                .padding(.top, Space.tight)
-                SensorBar()
+                TabHeader(title: "큐", path: $path)
                 if open.isEmpty && store.solvedProblems.isEmpty {
                     VStack(alignment: .leading, spacing: Space.inner) {
                         Text("고칠 문제를 정하고, 큐로 연습해 보세요").font(T.heading)
@@ -255,6 +249,14 @@ struct ProblemView: View {
                             }
                         }
                     }
+                    // 흐름: 이 문제 큐들로 친 스윙의 날마다 평균 (기록 탭 그래프를 여기로, 12/1)
+                    let days = store.dayStats(problem: p.id)
+                    if days.count >= 2 {
+                        VStack(alignment: .leading, spacing: Space.card) {
+                            SectionHeader("흐름", trailing: "날마다 평균 · 흩어짐 · 예측 적중")
+                            GrowthChart(stats: days, height: 190).cardStyle()
+                        }
+                    }
                     if !r.waiting.isEmpty {
                         VStack(alignment: .leading, spacing: Space.card) {
                             SectionHeader("순위 대기", trailing: "\(Ranking.minSwings)번 넘게 치면 순위에 들어가요")
@@ -298,6 +300,8 @@ struct ProblemView: View {
             }
         }
         .cardStyle()
+        .contentShape(Rectangle())
+        .onTapGesture { path.append(.cue(c.id)) }   // 큐 화면 (12/1)
         .opacity(dragging == c.id ? 0.4 : 1)
         // 길게 눌러 끌어 놓으면 그 자리로 (레오 11/30: 카드를 위아래로 움직이기 → '내 순서')
         .draggable(c.id) { Text(c.exp.text).font(T.cardTitle).padding(Space.inner).background(C.card, in: RoundedRectangle(cornerRadius: 10)).onAppear { dragging = c.id } }
@@ -317,14 +321,142 @@ struct ProblemView: View {
         VStack(spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
                 if i > 0 { Divider().overlay(C.line) }
-                HStack(spacing: Space.inner) {
-                    Text(c.exp.text).font(T.body).foregroundStyle(C.text2).frame(maxWidth: .infinity, alignment: .leading)
-                    trailing(c)
+                Button { path.append(.cue(c.id)) } label: {
+                    HStack(spacing: Space.inner) {
+                        Text(c.exp.text).font(T.body).foregroundStyle(C.text2).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                        trailing(c)
+                        Image(systemName: "chevron.right").font(T.label).foregroundStyle(C.gray)
+                    }
+                    .padding(.vertical, 10).contentShape(Rectangle())
                 }
-                .padding(.vertical, 10)
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, Space.screen)
         .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+
+// MARK: - 탭 머리 · 센서 칩 (계층 0, 레오 12/1: 센서 줄을 작게)
+
+/// 탭 첫 화면 머리: 큰 제목 + 센서 칩 + 설정. 아래에 필요할 때만 안내 한 줄 (보정·예전 펌웨어·둘러보기)
+struct TabHeader: View {
+    @Environment(AppModel.self) private var m
+    let title: String
+    @Binding var path: [Route]
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.inner) {
+            HStack(spacing: Space.card) {
+                Text(title).font(.largeTitle.weight(.bold))
+                Spacer()
+                SensorChip(path: $path)
+                Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
+            }
+            .padding(.top, Space.tight)
+            SensorNote(path: $path)
+        }
+    }
+}
+
+/// 센서 상태 칩: 점 · 연결 상태 · 배터리. 누르면 아래에서 센서 조작(연결·영점·데모)
+struct SensorChip: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+    @State private var open = false
+    var body: some View {
+        let link = m.link
+        Button { open = true } label: {
+            HStack(spacing: 6) {
+                Circle().fill(link.connected ? C.green : (link.conn == .off ? C.gray : C.gold)).frame(width: 7, height: 7)
+                Text(m.simOn ? "데모" : (link.connected ? "센서" : (link.conn == .off ? "센서 연결" : "연결 중"))).font(T.labelBold)
+                if let b = link.battery, link.connected { Text(String(format: "%.1fV", b)).font(T.label).monospacedDigit().foregroundStyle(b < 3.5 ? C.gold : C.gray) }
+            }
+            .foregroundStyle(C.text)
+            .padding(.horizontal, 12).frame(height: 36)
+            .background(C.card, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("sensorChip")
+        .sheet(isPresented: $open) {
+            VStack(alignment: .leading, spacing: Space.inner) {
+                Text("센서").font(T.title)
+                SensorBar()
+                SensorNote(path: $path)
+                Spacer(minLength: 0)
+            }
+            .padding(Space.screen)
+            .padding(.top, Space.card)
+            .presentationDetents([.height(m.simOn ? 250 : 240)])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(C.bg)
+        }
+    }
+}
+
+/// 센서 안내 한 줄 (필요할 때만): 둘러보기 · 예전 펌웨어 · 보정 필요
+struct SensorNote: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+    var body: some View {
+        let link = m.link
+        if !link.connected && link.conn == .off && !m.simOn {
+            NoteRow(icon: "play.circle", title: "센서 없이 둘러보기", sub: "데모 기록으로 모든 화면 보기") { m.startTour() }
+        } else if link.connected && !link.hasHead {
+            NoteRow(icon: "exclamationmark.circle", title: "예전 펌웨어", sub: "연습 기록은 FaceBLE02가 필요해요", tint: C.gold) { path.append(.calibration) }
+        } else if link.connected && !link.headReady {
+            NoteRow(icon: "scope", title: "보정이 필요해요", sub: "세 동작, 약 15초", tint: C.gold) { path.append(.calibration) }
+        }
+    }
+}
+
+// MARK: - 큐 화면 (레오 12/1: 큐를 누르면 그 큐의 기록 · 그래프 · 메모, 이 큐로 연습)
+
+struct CueDetailView: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+    let id: String
+    @State private var sheet: SwingSheet?
+
+    var body: some View {
+        let store = m.store
+        if let e = store.exp(id) {
+            let p = store.problem(e.problem)
+            let r = p.map { store.ranking($0.id) }
+            let st = store.stat(e)
+            let place: String = {
+                guard let r else { return "" }
+                if let k = store.rank(of: e.id, in: r) { return "\(k)위" }
+                return st.ranked ? "기록" : "순위 대기 \(st.n)/\(Ranking.minSwings)"
+            }()
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.section) {
+                    // 1. 머리: 소속 → 이름 → 숫자 요약
+                    VStack(alignment: .leading, spacing: Space.tight) {
+                        Text(([p?.title, place].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · ")).font(T.label).foregroundStyle(C.gray)
+                        Text(e.text).font(T.heading)
+                        Text("스윙 \(st.n) · \(e.roundCount)회 · 마지막 " + Fmt.md(PracticeStore.day(e.lastStart))).font(T.sub).foregroundStyle(C.gray)
+                    }
+                    // 2. 내 별점
+                    HStack {
+                        Text("내 별점").font(T.cardTitle)
+                        Spacer()
+                        Stars(n: e.stars ?? 0, size: 22) { store.setStars(e.id, $0 == 0 ? nil : $0) }
+                    }
+                    .cardStyle()
+                    // 3. 기록 탭 카드를 펼친 것과 같은 내용 (메모 · 숫자 · 회차 · 그래프 · 스윙 목록)
+                    ExpNode(exp: e, depth: 0, open: true, gutter: false, showHeader: false, tap: {}, onSwing: { l, i in sheet = SwingSheet(list: l, index: i) })
+                        .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .padding(Space.screen)
+            }
+            .screenBackground()
+            .navigationTitle("큐")
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom, spacing: 0) { PracticeDock(path: $path, resume: e.ended == nil ? nil : e) }
+            .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
+        } else {
+            Text("큐를 찾을 수 없어요").foregroundStyle(C.gray)
+        }
     }
 }
