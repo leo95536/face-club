@@ -183,7 +183,7 @@ struct CueRow: View {
                 Stars(n: stat.stars, size: 9)
             }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.row)
     }
 }
 
@@ -195,7 +195,7 @@ struct EmptySlot: View {
             Text("빈 자리 · \(Ranking.minSwings)번 넘게 친 큐가 들어와요").font(T.sub).foregroundStyle(C.gray)
             Spacer()
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.row)
     }
 }
 
@@ -359,7 +359,7 @@ struct ProblemView: View {
                         trailing(c)
                         Image(systemName: "chevron.right").font(T.label).foregroundStyle(C.gray)
                     }
-                    .padding(.vertical, 10).contentShape(Rectangle())
+                    .padding(.vertical, Space.row).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -578,7 +578,7 @@ struct GettingStarted: View {
                                 Button(st.action, action: st.run).buttonStyle(PillButtonStyle(primary: true))
                             }
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, Space.row)
                     }
                 }
                 if !m.simOn {

@@ -35,6 +35,8 @@ enum Space {
     static let inner: CGFloat = 12     // 섹션 안 요소 사이
     static let tight: CGFloat = 4      // 붙어 다니는 글자 줄 사이 (라벨 ↔ 제목)
     static let card: CGFloat = 8       // 목록의 카드 사이
+    static let row: CGFloat = 11       // 카드 안 한 줄 위아래 (본문 한 줄이면 약 44pt, Apple 최소 누름 높이) (D19)
+    static let rowDense: CGFloat = 8   // 여러 줄이 빽빽한 목록 (스윙 줄, 순위 줄)
 }
 
 /// 글자 규칙 (레오 11/30: 디자인 시스템처럼). 이 8단계 + 숫자 4단계만 쓴다. docs/design/system.md

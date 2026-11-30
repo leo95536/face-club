@@ -47,7 +47,7 @@ struct SensorBar: View {
             if !link.message.isEmpty {
                 Divider().overlay(C.line).padding(.leading, 66)
                 Text(link.message).font(T.sub).foregroundStyle(C.gray)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 10).padding(.leading, 52)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, Space.row).padding(.leading, 52)
             }
             if m.simOn {
                 Divider().overlay(C.line).padding(.leading, 66)
@@ -59,7 +59,7 @@ struct SensorBar: View {
                     Button("종료") { m.setSim(false) }.foregroundStyle(C.gray)
                 }
                 .font(T.section).foregroundStyle(C.text)
-                .padding(.horizontal, 14).padding(.vertical, 10).padding(.leading, 52)
+                .padding(.horizontal, 14).padding(.vertical, Space.row).padding(.leading, 52)
             }
         }
         .background(C.card, in: RoundedRectangle(cornerRadius: 14))
@@ -282,7 +282,7 @@ struct ExpNode: View {
             }
             if open { detail(n) }   // 펼친 내용은 상자 전체 폭 (레오 11/29 X1)
         }
-        .padding(.horizontal, Space.screen).padding(.vertical, 14)
+        .padding(.horizontal, Space.screen).padding(.vertical, Space.screen)
     }
 
     private func header(_ n: [PSwing]) -> some View {
@@ -392,7 +392,7 @@ extension ExpNode {
                         }
                         Image(systemName: on ? "chevron.up" : "chevron.down").font(T.tinyBold).foregroundStyle(C.gray)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 11)
+                    .padding(.horizontal, 12).padding(.vertical, Space.row)
                     .background(on ? C.raised : .clear)
                     .contentShape(Rectangle())
                 }
@@ -465,7 +465,7 @@ struct FreeNode: View {
                 }
             }
         }
-        .padding(.horizontal, Space.screen).padding(.vertical, 14)
+        .padding(.horizontal, Space.screen).padding(.vertical, Space.screen)
     }
 }
 
@@ -610,7 +610,7 @@ struct SwingRows: View {
                             Image(systemName: all ? "chevron.up" : "chevron.down").font(T.tinyBold)
                         }
                         .font(T.section).foregroundStyle(C.link)
-                        .frame(maxWidth: .infinity).padding(.vertical, 10).contentShape(Rectangle())
+                        .frame(maxWidth: .infinity).padding(.vertical, Space.row).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -651,7 +651,7 @@ struct SwingRows: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32)
                 }
             }
-            .padding(.vertical, 9)
+            .padding(.vertical, Space.rowDense)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

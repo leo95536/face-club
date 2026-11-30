@@ -16,7 +16,7 @@ struct SettingsRow<Trailing: View>: View {
             trailing()
             if chevron { Image(systemName: "chevron.right").font(T.section).foregroundStyle(C.gray) }
         }
-        .padding(.horizontal, Space.screen).padding(.vertical, 13)
+        .padding(.horizontal, Space.screen).padding(.vertical, Space.row)
         .contentShape(Rectangle())
     }
 }
@@ -72,7 +72,7 @@ struct SettingsView: View {
                         Spacer()
                         Toggle("", isOn: $store.data.set.conf).labelsHidden().tint(C.green)
                     }
-                    .padding(.horizontal, Space.screen).padding(.vertical, 11)
+                    .padding(.horizontal, Space.screen).padding(.vertical, Space.row)
                 }
                 group("기준 스윙", footer: "스윙 3D에서 📌로 고른 스윙이에요. 연습 중 결과에 '기준 대비' 각도와 점선 곡선으로 비교돼요.") {
                     if let b = store.baseSwing {
@@ -85,7 +85,7 @@ struct SettingsView: View {
                             Spacer()
                             Text(Fmt.deg(b.imp)).font(T.value).foregroundStyle(FaceClass(b.imp).color)
                         }
-                        .padding(.horizontal, Space.screen).padding(.vertical, 12)
+                        .padding(.horizontal, Space.screen).padding(.vertical, Space.row)
                         divider
                         Button { store.setBase(b.id) } label: { SettingsRow(icon: "pin.slash", title: "기준 해제", chevron: false) }.buttonStyle(.plain)
                     } else {
@@ -119,7 +119,7 @@ struct SettingsView: View {
                         Spacer()
                         Toggle("", isOn: Binding(get: { m.simOn }, set: { m.setSim($0); refreshExport() })).labelsHidden().tint(C.green)
                     }
-                    .padding(.horizontal, Space.screen).padding(.vertical, 11)
+                    .padding(.horizontal, Space.screen).padding(.vertical, Space.row)
                     if m.simOn {
                         divider
                         Button { store.data = DemoData.make(); store.saveNow(); refreshExport() } label: {
@@ -330,7 +330,7 @@ struct BackupView: View {
                                 Spacer()
                                 Button("되돌리기") { pick = b }.buttonStyle(PillButtonStyle())
                             }
-                            .padding(.vertical, 10)
+                            .padding(.vertical, Space.row)
                         }
                     }
                     .padding(.horizontal, Space.screen)

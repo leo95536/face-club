@@ -45,7 +45,7 @@ struct RankChange: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
                     }
-                    .padding(.vertical, 9).padding(.horizontal, 10)
+                    .padding(.vertical, Space.rowDense).padding(.horizontal, 10)
                     .background(me ? C.raised : .clear, in: RoundedRectangle(cornerRadius: 8))
                 }
             }
@@ -169,7 +169,7 @@ struct NewExpView: View {
                                             Text(store.rank(of: c.id, in: r).map { "\($0)위" } ?? (c.ranked ? "기록" : "\(c.n)/\(Ranking.minSwings)"))
                                                 .font(T.label).foregroundStyle(C.gray)
                                         }
-                                        .padding(.vertical, 11).contentShape(Rectangle())
+                                        .padding(.vertical, Space.row).contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                 }
