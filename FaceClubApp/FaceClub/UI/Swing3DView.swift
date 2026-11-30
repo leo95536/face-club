@@ -374,10 +374,10 @@ struct GhostPanel: View {
             HStack(spacing: 8) {
                 Toggles(items: Scene3D.GhostMode.allCases.map { ($0, $0.rawValue) }, sel: $mode)
                 Spacer()
-                Button { playStart = nil; step = max(Scene3D.range(mode).lowerBound, step - 1) } label: { Image(systemName: "backward.frame.fill") }
+                Button { playStart = nil; step = max(Scene3D.range(mode).lowerBound, step - 1) } label: { Image(systemName: "backward.frame.fill").accessibilityLabel("한 컷 뒤로") }
                     .buttonStyle(.bordered)
-                Button { startPlay() } label: { Image(systemName: "play.fill") }.buttonStyle(PillButtonStyle(primary: true))
-                Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill") }
+                Button { startPlay() } label: { Image(systemName: "play.fill").accessibilityLabel("재생") }.buttonStyle(PillButtonStyle(primary: true))
+                Button { playStart = nil; step = min(Scene3D.range(mode).upperBound, step + 1) } label: { Image(systemName: "forward.frame.fill").accessibilityLabel("한 컷 앞으로") }
                     .buttonStyle(.bordered)
             }
             // 8컷 / 곡선 중 하나만 (레오 11/30 한 화면)

@@ -286,7 +286,7 @@ struct ProblemView: View {
                         }
                         Button(role: .destructive) { confirmDelete = true } label: { Label("문제 지우기", systemImage: "trash") }
                             .disabled(cues.contains { $0.ended == nil })
-                    } label: { Image(systemName: "ellipsis") }
+                    } label: { Image(systemName: "ellipsis").accessibilityLabel("문제 메뉴") }
                     .accessibilityIdentifier("problemMenu")
                 }
             }
@@ -383,7 +383,7 @@ struct TabHeader: View {
                 Text(title).font(T.screen)
                 Spacer()
                 SensorChip(path: $path)
-                Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }
+                Button { path.append(.settings) } label: { Image(systemName: "gearshape").roundIcon() }.accessibilityLabel("설정")
             }
             .padding(.top, Space.tight)
             SensorNote(path: $path)
@@ -511,7 +511,7 @@ struct CueDetailView: View {
                         }
                         Button(role: .destructive) { confirmDelete = true } label: { Label("큐 지우기", systemImage: "trash") }
                             .disabled(e.ended == nil)
-                    } label: { Image(systemName: "ellipsis") }
+                    } label: { Image(systemName: "ellipsis").accessibilityLabel("큐 메뉴") }
                     .accessibilityIdentifier("cueMenu")
                 }
             }

@@ -27,7 +27,7 @@ struct SwingViewer: View {
         VStack(spacing: Space.card) {
             Text(owner).font(T.label).foregroundStyle(C.gray).lineLimit(1).frame(maxWidth: .infinity)
             HStack(spacing: 10) {
-                Button { index = i - 1 } label: { Image(systemName: "chevron.left").roundIcon() }.disabled(i == 0).opacity(i == 0 ? 0.3 : 1)
+                Button { index = i - 1 } label: { Image(systemName: "chevron.left").roundIcon() }.accessibilityLabel("이전 스윙").disabled(i == 0).opacity(i == 0 ? 0.3 : 1)
                 Spacer()
                 VStack(spacing: 2) {
                     Text("\(i + 1) / \(list.count) · " + Fmt.md(PracticeStore.day(s.t)) + " " + Fmt.hm(s.t)).font(T.label).foregroundStyle(C.gray).monospacedDigit()
@@ -39,6 +39,7 @@ struct SwingViewer: View {
                             Text(k.name).font(T.cardTitle).foregroundStyle(k.color).fixedSize()
                             if let p = s.pred.flatMap(FaceClass.init(rawValue:)) {
                                 Image(systemName: p == k ? "checkmark.circle.fill" : "xmark.circle").font(T.label).foregroundStyle(p == k ? C.green : C.gray)
+                                    .accessibilityLabel(p == k ? "예측 맞음" : "예측 틀림")
                             }
                             if !masked {   // 별표 (연습 중 목록에서 옮김, 11/30)
                                 Button { store.toggleStar(s.id) } label: {
@@ -60,7 +61,7 @@ struct SwingViewer: View {
                     }
                 }
                 Spacer()
-                Button { index = i + 1 } label: { Image(systemName: "chevron.right").roundIcon() }.disabled(i >= list.count - 1).opacity(i >= list.count - 1 ? 0.3 : 1)
+                Button { index = i + 1 } label: { Image(systemName: "chevron.right").roundIcon() }.accessibilityLabel("다음 스윙").disabled(i >= list.count - 1).opacity(i >= list.count - 1 ? 0.3 : 1)
             }
             // 스윙 메모: 여기서 언제든 적고 고침 (레오 11/30 A). 넘길 때마다 그 스윙 것으로
             if masked {
