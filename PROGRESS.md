@@ -3,6 +3,16 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 08:05 — [자율 이후] 스윙 없이 연습 마치면 빈 큐·빈 회차를 남기지 않음
+- 한 일 (`Practice/PracticeStore.swift` `dropEmptyRound`, `UI/PracticeViews.swift`, `App/DebugShots.swift`) (D17):
+  - 전에는 스윙 0개로 마쳐도 저장됐음: 새 큐는 문제에 "순위 대기 0/10"으로, 다시 한 큐는 빈 회차로.
+  - 이제 연습 결과 화면에 "이번엔 스윙이 없어요" + [기록 없이 닫기] [계속 치기].
+  - 처음 친 큐면 큐째, 다시 한 큐면 이번 회차만 지움.
+- 테스트 결과 (**시뮬레이터만**):
+  - 단위 32개 + UI 20개 통과. 화면 `docs/ios_app/tour/finish_no_swings.png`.
+- 남은 것: **폰 설치 계속 실패** (아이폰이 와이파이로 안 보임, 잠김 추정). 폰을 열어 두면 다음 단계에서 설치.
+- 커밋: `9c0afad` Close a practice with no swings without saving an empty cue or round. 이 기록은 아래 커밋.
+
 ## 2026-12-01 07:59 — [자율 이후] 센서 없을 때 연습 화면 문구
 - 한 일 (`UI/PracticeViews.swift`, `App/DebugShots.swift`, UI 테스트) (D16):
   - 한 번도 연결 안 했는데 "센서가 끊겼어요"라고 하던 것 → "센서가 연결되지 않았어요" + 실제 이유(못 찾음 · 블루투스 꺼짐 · 끊어짐).
