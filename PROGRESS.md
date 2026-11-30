@@ -3,6 +3,15 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-12-01 07:59 — [자율 이후] 센서 없을 때 연습 화면 문구
+- 한 일 (`UI/PracticeViews.swift`, `App/DebugShots.swift`, UI 테스트) (D16):
+  - 한 번도 연결 안 했는데 "센서가 끊겼어요"라고 하던 것 → "센서가 연결되지 않았어요" + 실제 이유(못 찾음 · 블루투스 꺼짐 · 끊어짐).
+  - 가운데 "스윙하세요" → 센서가 준비 안 됐으면 "센서가 준비되면 시작해요". 데모 스윙 버튼도 숨김.
+  - 개발용 화면 `-shot hitnosensor`.
+- 테스트 결과 (**시뮬레이터만**): UI 19개 통과. 화면 `docs/ios_app/tour/practice_no_sensor.png`.
+- 남은 것: **폰 설치 실패**. 아이폰이 와이파이로 안 보임(잠김 추정). 다음 단계에서 다시 설치. 이 항목과 직전 큐 화면 "다음에 해 볼 것"(설치됨) 사이 변경분만 빠짐.
+- 커밋: `bc133d7` Say what the practice screen is waiting for when no sensor is ready. 이 기록은 아래 커밋.
+
 ## 2026-12-01 07:52 — [자율 이후] 큐 화면에서 "다음에 해 볼 것" 보고 고치기
 - 한 일 (`UI/CueViews.swift`, `UI/HomeView.swift`, `App/DebugShots.swift`, `docs/design/names.md`) (D15):
   - 큐 화면 내 별점 아래에 "다음에 해 볼 것" 카드 추가. 메모 칸과 같은 입력 부품이고, 바로 고칠 수 있음.
