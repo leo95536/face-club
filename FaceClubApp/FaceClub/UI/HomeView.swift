@@ -88,6 +88,15 @@ struct HomeView: View {
     @AppStorage("home.range") private var range = 0
     @AppStorage("home.graph") private var graph = false
     @AppStorage("home.verdict") private var verdict = "all"
+    /// 자유 연습 배치 시안 (card 지금 / tab 따로 보기 / strip 날짜 상자 아래 띠) — 비교용, 결정 후 지움
+    private var freeLayout: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.freeLayout") ?? "card"
+        #else
+        "card"
+        #endif
+    }
+    @State private var tab = "exp"
     /// 펼친 카드들 (펼친 순서). 다른 카드를 펼쳐도 앞 카드는 그대로라 화면이 튀지 않음 (레오 11/30)
     @State private var opened: [String] = []
     /// 3D 시트: 목록과 고른 번호를 한 묶음으로 넘김 (따로 넘기면 시트가 빈 목록을 먼저 읽어 앱이 죽었음, 11/29 레오 아이폰)
@@ -173,7 +182,12 @@ struct HomeView: View {
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
         let count = { (v: String) in list.filter { $0.verdict == v }.count }
-        Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
+        if freeLayout == "tab" {
+            Toggles(items: [("exp", "연습"), ("free", "자유 연습")], sel: $tab)
+        }
+        if freeLayout != "tab" || tab == "exp" {
+            Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
+        }
         if graph {
             let stats = store.dayStats(range: range)
             if !stats.isEmpty {
@@ -189,7 +203,10 @@ struct HomeView: View {
                 .cardStyle()
             }
         }
-        let (match, items) = buildItems(list, cut: cut)
+        let (match, all) = buildItems(list, cut: cut)
+        let items = freeLayout != "tab" ? all : all.filter {
+            if case .free = $0 { return tab == "free" } else { return tab == "exp" }
+        }
         if items.isEmpty {
             Text(store.data.swings.isEmpty && store.data.exps.isEmpty ? "첫 연습을 시작해 보세요.\n바꿔 볼 것 하나를 적고, 쳐 보면서 느껴요."
                  : "조건에 맞는 연습이 없어요")
@@ -201,7 +218,7 @@ struct HomeView: View {
     private func freeNode(_ day: String, _ sw: [PSwing], block: Bool) -> FreeNode {
         FreeNode(day: day, swings: sw, open: opened.contains("free" + day),
                  tap: { toggle("free" + day) },
-                 onSwing: openSheet, block: block)
+                 onSwing: openSheet, block: block, strip: freeLayout == "strip")
     }
 
     /// 날짜 상자 하나에 그날 한 실험들 + 자유 연습 (날짜 블록은 첫 줄에만, 실험은 마지막으로 한 날 기준). 레오 11/29 G1 + F3
@@ -227,7 +244,7 @@ struct HomeView: View {
                             .id(e.id)
                     }
                     if let sw = frees[day] {
-                        if !es.isEmpty { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
+                        if !es.isEmpty && freeLayout != "strip" { Divider().overlay(C.line).padding(.leading, 16 + DateBlock.size + DateBlock.gap) }
                         freeNode(day, sw, block: es.isEmpty).id("free" + day)
                     }
                 }
@@ -482,11 +499,14 @@ struct FreeNode: View {
     var onSwing: ([PSwing], Int) -> Void = { _, _ in }
     /// 그날 첫 줄이면 날짜 블록, 아니면 빈 자리 (실험 카드와 같은 모양)
     var block = true
+    /// 시안: 날짜 상자 아래 띠 (연습 카드와 다른 모양)
+    var strip = false
 
     // 실험 카드와 같은 형태: 머리말 → 제목 → 메모 / 펼치면 메모 칸 → 숫자 → 그래프 → 스윙 목록 (레오 11/30)
     var body: some View {
         let memo = m.store.data.days[day]?.memo ?? ""
         return VStack(alignment: .leading, spacing: 14) {
+            if strip { stripHeader(memo) } else {
             HStack(alignment: .top, spacing: DateBlock.gap) {
                 if block { DateBlock(day: day) } else { Color.clear.frame(width: DateBlock.size, height: 1) }
                 Button(action: tap) {
@@ -506,6 +526,7 @@ struct FreeNode: View {
                 }
                 .buttonStyle(.plain)
             }
+            }
             if open {
                 VStack(alignment: .leading, spacing: 0) {
                     ExpMemoField(freeDay: day, initial: memo).detailSection(first: true, plain: true)
@@ -518,6 +539,32 @@ struct FreeNode: View {
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
 
+
+    /// 띠 시안: 아이콘 + "자유 연습" + 스윙 수 · 평균, 옅은 바탕 (연습 카드와 구분)
+    private func stripHeader(_ memo: String) -> some View {
+        let v = swings.filter { !m.store.masked($0) }.imps
+        return HStack(alignment: .top, spacing: DateBlock.gap) {
+            if block { DateBlock(day: day) }
+            Button(action: tap) {
+                HStack(spacing: 10) {
+                    Image(systemName: "figure.golf").font(.subheadline).foregroundStyle(C.gray)
+                        .frame(width: 30, height: 30).background(C.card, in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("자유 연습").font(.footnote.weight(.semibold)).foregroundStyle(C.text)
+                        (Text("스윙 \(swings.count)") + (v.isEmpty ? Text("") : Text(" · 평균 ") + Text(Fmt.deg(v.mean)).foregroundColor(FaceClass(v.mean).color)))
+                            .font(.caption).foregroundStyle(C.gray)
+                        if !open && !memo.isEmpty { Text(memo).font(.caption).foregroundStyle(C.text2).lineLimit(1) }
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(C.gray)
+                }
+                .padding(10)
+                .background(C.raised.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
 /// 임팩트 흐름 (순서대로 점). 점을 누르면 그 스윙 3D
