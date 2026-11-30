@@ -27,14 +27,14 @@ struct RankChange: View {
                         Text("그대로").font(T.labelBold).foregroundStyle(C.gray)
                     }
                 } else if !st.ranked {
-                    Text("순위 대기").font(T.heading)
+                    Text("순위 대기").font(T.heading).fixedSize()
                     Text("\(Ranking.minSwings)번까지 \(Ranking.minSwings - st.n)번").font(T.labelBold).foregroundStyle(C.gray)
                 } else {
-                    Text("기록").font(T.heading)
+                    Text("기록").font(T.heading).fixedSize()
                     Text("순위 밖").font(T.labelBold).foregroundStyle(C.gray)
                 }
-                Spacer()
-                Text("평균 " + Fmt.deg(st.avg) + " · 스윙 \(st.n)").font(T.label).foregroundStyle(C.gray)
+                Spacer(minLength: Space.card)
+                Text("평균 " + Fmt.deg(st.avg) + " · 스윙 \(st.n)").font(T.label).foregroundStyle(C.gray).multilineTextAlignment(.trailing)
             }
             VStack(spacing: 0) {
                 ForEach(Array(now.top.enumerated()), id: \.element.id) { i, c in
@@ -85,7 +85,8 @@ struct BigStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(T.label).foregroundStyle(C.gray)
-            Text(value).font(T.stat).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(T.stat).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)   // 칸 폭 안에서 줄어들게 (큰 글자 설정에서 옆 칸과 겹쳤음)
             if let sub { Text(sub).font(T.tiny).foregroundStyle(C.gray).monospacedDigit() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

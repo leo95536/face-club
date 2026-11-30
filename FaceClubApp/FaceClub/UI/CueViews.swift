@@ -11,7 +11,7 @@ struct Stars: View {
     var body: some View {
         HStack(spacing: tap == nil ? 1 : 3) {
             ForEach(1...5, id: \.self) { i in
-                Image(systemName: i <= n ? "star.fill" : "star").font(.system(size: size))
+                Image(systemName: i <= n ? "star.fill" : "star").font(.system(size: Scale.s(size)))
                     .foregroundStyle(i <= n ? C.gold : C.line)
                     .contentShape(Rectangle())
                     .onTapGesture { tap?(i == n ? 0 : i) }   // 같은 별을 다시 누르면 지움
@@ -177,7 +177,7 @@ struct CueRow: View {
             Text(stat.exp.text).font(T.body).foregroundStyle(C.text).lineLimit(2).multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: Space.tight) {
-                Text(Fmt.deg(stat.avg)).font(T.value).foregroundStyle(FaceClass(stat.avg).color)
+                Text(Fmt.deg(stat.avg)).font(T.value).foregroundStyle(FaceClass(stat.avg).color).fixedSize()
                 Stars(n: stat.stars, size: 9)
             }
         }
@@ -299,16 +299,30 @@ struct ProblemView: View {
         }
     }
 
+    private func topValue(_ c: CueStat) -> some View {
+        HStack(spacing: Space.card) {
+            Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
+            Text("스윙 \(c.n) · ±" + String(format: "%.1f°", c.sd)).font(T.label).foregroundStyle(C.gray)
+        }
+        .fixedSize()   // 숫자는 안 끊김
+    }
+
     private func topCard(_ rank: Int, _ c: CueStat, _ r: Ranking) -> some View {
         HStack(alignment: .top, spacing: Space.inner) {
             Text("\(rank)").font(T.date).foregroundStyle(rank == 1 ? C.text : C.gray).frame(width: 24)
             VStack(alignment: .leading, spacing: Space.tight + 2) {
                 Text(c.exp.text).font(T.cardTitle).foregroundStyle(C.text)
-                HStack(spacing: Space.card) {
-                    Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
-                    Text("스윙 \(c.n) · ±" + String(format: "%.1f°", c.sd)).font(T.label).foregroundStyle(C.gray)
-                    Spacer()
-                    Stars(n: c.stars, size: 12) { m.store.setStars(c.id, $0 == 0 ? nil : $0) }
+                // 한 줄에 안 들어가면(큰 글자 설정) 별을 아래 줄로
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.card) {
+                        topValue(c)
+                        Spacer(minLength: Space.card)
+                        Stars(n: c.stars, size: 12) { m.store.setStars(c.id, $0 == 0 ? nil : $0) }
+                    }
+                    VStack(alignment: .leading, spacing: Space.tight) {
+                        topValue(c)
+                        Stars(n: c.stars, size: 12) { m.store.setStars(c.id, $0 == 0 ? nil : $0) }
+                    }
                 }
             }
             if sort == "avg" {

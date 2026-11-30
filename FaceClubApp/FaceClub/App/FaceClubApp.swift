@@ -10,7 +10,8 @@ struct FaceClubApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(appearance == "dark" ? .dark : appearance == "system" ? nil : .light)   // 기본 라이트 (레오 11/30)
+                .preferredColorScheme(appearance == "dark" ? .dark : appearance == "system" ? nil : .light)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)   // 그 이상은 숫자 칸·그래프가 깨짐 (D11)   // 기본 라이트 (레오 11/30)
                 .tint(C.blue)
         }
         .onChange(of: phase) { _, p in if p != .active { model.store.saveNow() } }

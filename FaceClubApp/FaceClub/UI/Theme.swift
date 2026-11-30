@@ -51,11 +51,18 @@ enum T {
     static let section = Font.footnote.weight(.semibold)  // 13 섹션 머리 · 토글 글자 (12/1 v2)
     static let button = Font.body.weight(.semibold)       // 17 큰 버튼 글자
     static let screen = Font.largeTitle.weight(.bold)     // 34 탭 첫 화면 큰 제목
-    // 숫자 (둥근 고정폭)
-    static let hero = Font.num(72, .heavy)    // 결과 큰 숫자
-    static let stat = Font.num(26, .bold)     // 숫자 칸 (평균 / 스퀘어 / 예측 적중)
-    static let date = Font.num(24, .bold)     // 날짜 머리
-    static let value = Font.num(15, .semibold) // 목록 줄 값
+    // 숫자 (둥근 고정폭). 글자 크기 설정을 따라 커지되 상한을 둠 (D11: 본문만 커지고 숫자는 그대로라 어긋났음)
+    static var hero: Font { .num(Scale.s(72, max: 1.25), .heavy) }    // 결과 큰 숫자
+    static var stat: Font { .num(Scale.s(26, max: 1.5), .bold) }      // 숫자 칸 (평균 / 스퀘어 / 예측 적중)
+    static var date: Font { .num(Scale.s(24, max: 1.5), .bold) }      // 날짜 머리
+    static var value: Font { .num(Scale.s(15, max: 1.6), .semibold) } // 목록 줄 값
+}
+
+/// 글자 크기 설정 비율 (본문 기준). 숫자·별처럼 크기를 직접 정한 것에 씀
+enum Scale {
+    static func s(_ base: CGFloat, max: CGFloat = 1.6) -> CGFloat {
+        min(UIFontMetrics(forTextStyle: .body).scaledValue(for: base), base * max)
+    }
 }
 
 extension UIColor {
@@ -171,6 +178,7 @@ struct BigButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(T.button)
+            .lineLimit(1).minimumScaleFactor(0.7)   // 큰 글자 설정에서도 버튼 글자는 한 줄
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(fg)

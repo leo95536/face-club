@@ -336,7 +336,7 @@ struct StatRow: View {
         let imps = n.imps, mean = imps.mean
         let acc = n.contains { $0.pred != nil } ? Fmt.pct(n.predAccuracy) : "—"
         let sq = imps.filter { abs($0) <= 2 }.count
-        HStack(spacing: 0) {
+        HStack(spacing: Space.card) {
             BigStat(label: "평균", value: mean.isFinite ? Fmt.deg(mean) : "—", color: mean.isFinite ? FaceClass(mean).color : C.text)
             BigStat(label: "스퀘어", value: imps.isEmpty ? "—" : "\(sq)/\(imps.count)", color: C.green)
             BigStat(label: "예측 적중", value: acc)
@@ -381,14 +381,14 @@ extension ExpNode {
                 if p.k != ps.count { Divider().overlay(C.line) }
                 Button { withAnimation(.snappy) { pick = p.k } } label: {
                     HStack(spacing: 8) {
-                        Text("\(p.k)회차").font(T.cardTitle)
+                        Text("\(p.k)회차").font(T.cardTitle).fixedSize()
                         // 같은 날 회차가 둘 이상이면 시작 시각도 (11/30)
                         Text(Fmt.dayLabel(p.day) + (ps.filter { $0.day == p.day }.count > 1 ? " " + Fmt.hm(p.start) : ""))
-                            .font(T.sub).foregroundStyle(C.gray)
+                            .font(T.sub).foregroundStyle(C.gray).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer()
                         if !imps.isEmpty {
-                            Text(Fmt.deg(imps.mean)).font(T.value).foregroundStyle(FaceClass(imps.mean).color)
-                            Text("\(imps.filter { abs($0) <= 2 }.count)/\(imps.count)").font(T.sub.monospacedDigit()).foregroundStyle(C.gray)
+                            Text(Fmt.deg(imps.mean)).font(T.value).foregroundStyle(FaceClass(imps.mean).color).fixedSize()
+                            Text("\(imps.filter { abs($0) <= 2 }.count)/\(imps.count)").font(T.sub.monospacedDigit()).foregroundStyle(C.gray).fixedSize()
                         }
                         Image(systemName: on ? "chevron.up" : "chevron.down").font(T.tinyBold).foregroundStyle(C.gray)
                     }
