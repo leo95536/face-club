@@ -90,6 +90,14 @@ struct HomeView: View {
     @AppStorage("home.verdict") private var verdict = "all"
     /// 보기: 전체 / 연습 / 자유 연습 (레오 11/30)
     @AppStorage("home.kind") private var kind = "all"
+    /// 토글 줄 정리 시안 (f1 보기 한 줄 + 연습일 때만 판단 / f2 칩 한 줄 / f3 필터 메뉴) — 비교용, 결정 후 지움
+    private var filterKind: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debug.filters") ?? "f1"
+        #else
+        "f1"
+        #endif
+    }
     /// 펼친 카드들 (펼친 순서). 다른 카드를 펼쳐도 앞 카드는 그대로라 화면이 튀지 않음 (레오 11/30)
     @State private var opened: [String] = []
     /// 3D 시트: 목록과 고른 번호를 한 묶음으로 넘김 (따로 넘기면 시트가 빈 목록을 먼저 읽어 앱이 죽었음, 11/29 레오 아이폰)
@@ -161,7 +169,9 @@ struct HomeView: View {
         HStack(spacing: 8) {
             Text("연습 기록").font(.title2.weight(.bold))   // 실험 + 자유 연습을 함께 담아서 (레오 11/29)
             Spacer(minLength: 4)
-            Toggles(items: [(0, "전체"), (14, "2주"), (30, "1달")], sel: $range)
+            if filterKind == "f3" { filterMenu } else {
+                Toggles(items: [(0, "모든 날"), (14, "2주"), (30, "1달")], sel: $range)
+            }
             Button { withAnimation(.snappy) { graph.toggle() } } label: {
                 Image(systemName: "chart.xyaxis.line").font(.footnote.weight(.semibold))
                     .foregroundStyle(graph ? C.text : C.gray).frame(width: 32, height: 30)
@@ -175,9 +185,22 @@ struct HomeView: View {
         let cut = range > 0 ? PracticeStore.day(PracticeStore.nowMs() - Double(range - 1) * 86_400_000) : ""
         let list = store.data.exps.filter { cut.isEmpty || PracticeStore.day($0.lastStart) >= cut }
         let count = { (v: String) in list.filter { $0.verdict == v }.count }
-        Toggles(items: [("all", "전체"), ("exp", "연습"), ("free", "자유 연습")], sel: $kind)
-        if kind != "free" {
-            Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
+        switch filterKind {
+        case "f2":   // 칩 한 줄: 판단을 고르면 연습만
+            let sel = Binding<String>(get: { kind == "exp" && verdict != "all" ? verdict : kind },
+                                      set: { v in if ["ok", "unk", "no"].contains(v) { kind = "exp"; verdict = v } else { kind = v; verdict = "all" } })
+            ScrollView(.horizontal, showsIndicators: false) {
+                Toggles(items: [("all", "전체"), ("exp", "연습"), ("free", "자유 연습"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: sel)
+            }
+        case "f3":
+            if kind != "all" || verdict != "all" || range != 0 {   // 고른 필터만 한 줄로
+                Text(filterSummary).font(.footnote).foregroundStyle(C.gray)
+            }
+        default:   // f1: 보기 한 줄, 판단은 "연습"을 골랐을 때만
+            Toggles(items: [("all", "전체"), ("exp", "연습"), ("free", "자유 연습")], sel: $kind)
+            if kind == "exp" {
+                Toggles(items: [("all", "모두"), ("ok", "좋았음 \(count("ok"))"), ("unk", "모르겠음 \(count("unk"))"), ("no", "아님 \(count("no"))")], sel: $verdict)
+            }
         }
         if graph {
             let stats = store.dayStats(range: range)
@@ -245,6 +268,28 @@ struct HomeView: View {
         }
     }
 
+    /// f3: 오른쪽 위 필터 메뉴 (보기 · 판단 · 기간)
+    private var filterMenu: some View {
+        Menu {
+            Picker("보기", selection: $kind) { Text("전체").tag("all"); Text("연습").tag("exp"); Text("자유 연습").tag("free") }
+            if kind == "exp" {
+                Picker("판단", selection: $verdict) { Text("모두").tag("all"); Text("좋았음").tag("ok"); Text("모르겠음").tag("unk"); Text("아님").tag("no") }
+            }
+            Picker("기간", selection: $range) { Text("모든 날").tag(0); Text("2주").tag(14); Text("1달").tag(30) }
+        } label: {
+            Label("필터", systemImage: "line.3.horizontal.decrease").font(.footnote.weight(.semibold)).foregroundStyle(C.text)
+                .padding(.horizontal, 10).frame(height: 30).background(C.track, in: RoundedRectangle(cornerRadius: 9))
+        }
+    }
+
+    private var filterSummary: String {
+        var p: [String] = []
+        if kind == "exp" { p.append("연습") } else if kind == "free" { p.append("자유 연습") }
+        if kind == "exp", let v = Verdict(rawValue: verdict) { p.append(v.name) }
+        if range > 0 { p.append(range == 14 ? "2주" : "1달") }
+        return p.joined(separator: " · ")
+    }
+
     private func toggle(_ id: String) {
         withAnimation(.snappy) {
             if let i = opened.firstIndex(of: id) { opened.remove(at: i) } else { opened.append(id) }
@@ -260,9 +305,10 @@ struct HomeView: View {
     /// 실험은 한 단계로만 (레오 11/29: 위아래 실험으로 나누지 않음). 판단 필터에 맞는 실험만, 최근이 위
     /// + 자유 연습(날짜별, 필터가 '모두'일 때만)
     private func buildItems(_ list: [PExp], cut: String) -> (Set<String>, [Item]) {
-        let shown = list.filter { verdict == "all" || $0.verdict == verdict }.sorted { $0.lastStart > $1.lastStart }
+        let v = kind == "exp" ? verdict : "all"   // 판단은 "연습" 보기에서만 (11/30)
+        let shown = list.filter { v == "all" || $0.verdict == v }.sorted { $0.lastStart > $1.lastStart }
         var items = shown.map { Item.exp($0, 0) }
-        if verdict == "all" {
+        if v == "all" {
             var byDay: [String: [PSwing]] = [:]
             for s in m.store.data.swings where s.exp == nil { byDay[PracticeStore.day(s.t), default: []].append(s) }
             items += byDay.keys.filter { cut.isEmpty || $0 >= cut }.sorted(by: >).map { Item.free($0, byDay[$0]!) }
@@ -280,8 +326,8 @@ struct HomeView: View {
                 Button { if m.store.resumeExp(e.id) { path.append(.hit) } } label: { Label("다시 연습하기", systemImage: "arrow.clockwise") }.buttonStyle(.big)
                 Button("새 연습") { path.append(.newExp) }.buttonStyle(.bigGhost)
             } else {
+                // 새 연습 하나로 (자유 연습은 새 연습 화면에서 고름, 레오 11/30)
                 Button("새 연습") { path.append(.newExp) }.buttonStyle(.big)
-                Button("자유 연습") { m.store.startFree(); path.append(.hit) }.buttonStyle(.bigGhost)
             }
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)

@@ -65,6 +65,13 @@ struct NewExpView: View {
                     path.append(.hit)
                 }
                 .buttonStyle(.big)
+                // 홈 버튼을 하나로 합치며 자유 연습은 여기서 (레오 11/30)
+                Button("정하지 않고 치기 · 자유 연습") {
+                    store.startFree()
+                    path.removeLast()
+                    path.append(.hit)
+                }
+                .buttonStyle(.bigGhost)
 
                 let past = Array(store.data.exps.filter { $0.ended != nil }.suffix(8).reversed())
                 if !past.isEmpty {
