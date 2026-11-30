@@ -3,6 +3,19 @@
 Claude Code가 작업을 마칠 때마다 맨 위에 새 항목을 추가한다 (형식은 CLAUDE.md 3번).
 PM이 이 파일을 읽어 노션에 정리한다.
 
+## 2026-11-30 02:30 — [범위 밖, 레오 요청] 자유 연습 배치 시안: 따로 보기(탭) vs 날짜 상자 아래 띠
+- 레오: 자유 연습을 아예 따로 페이지로? 날짜 하나에 같이 넣는 건 좋지만 배치·디자인이 연습 하위에 붙은 느낌이라 별로.
+- 원인: 자유 연습 카드가 연습 카드와 같은 모양으로 바로 아래 같은 들여쓰기에 들어가 하위 항목처럼 보임.
+- 한 일 (`FaceClubApp/FaceClub/UI/HomeView.swift`): 개발 설정 `debug.freeLayout`로 비교 (기본 card = 지금, 결정 후 지움).
+  - 띠(strip): 날짜 상자 맨 아래 옅은 바탕 띠. 골프 아이콘 + "자유 연습" + "스윙 4 · 평균 −0.6°". 연습 카드와 모양이 달라 "그날 따로 한 것"으로 읽힘.
+  - 탭(tab): 판단 토글 위 [연습 | 자유 연습]. 자유 연습 탭은 날짜별 자유 연습만. 하루 한 일이 두 곳으로 갈라짐.
+  - 화면 `docs/ios_app/parts/free_now_vs_strip.png`(왼쪽 지금 · 오른쪽 띠), `free_tab.png`.
+- 테스트 결과: 시뮬레이터 화면만 (폰 설치 안 함).
+- 결정한 것 (Claude 추천, 레오 확인 전): 띠.
+  - 날짜 상자 = 그날 한 일 구조는 유지하면서 자유 연습이 하위로 안 보임.
+  - 탭이면 자유 연습 목록에 "자유 연습" 제목이 줄마다 반복돼 제목 자리를 평균 등으로 바꿔야 함.
+- 커밋: `8e2f74a` Prototype free practice as a separate tab or a tinted strip. 이 기록은 아래 커밋.
+
 ## 2026-11-30 02:15 — [범위 밖, 레오 승인] 기본 라이트 모드 + 펼친 카드 섹션 B
 - 레오: 섹션 구분은 B(옅은 바탕 블록)가 훨씬 좋음. 기본을 라이트 모드로.
 - 한 일 (`FaceClubApp/FaceClub/UI/Theme.swift`, `HomeView.swift`, `PracticeViews.swift`, `SettingsView.swift`, `Charts.swift`, `FaceFilm.swift`, `LegacyViews.swift`, `Swing3DView.swift`, `App/FaceClubApp.swift`):
