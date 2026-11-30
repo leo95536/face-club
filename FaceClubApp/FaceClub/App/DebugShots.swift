@@ -20,7 +20,7 @@ enum DebugShots {
         UserDefaults.standard.set(shot == "graph", forKey: "home.graph")
         UserDefaults.standard.set(0, forKey: "home.range")
         UserDefaults.standard.set("all", forKey: "home.kind")
-        UserDefaults.standard.set(shot == "cuetab" || shot == "cue" || shot.hasPrefix("problem") ? "cue" : "rec", forKey: "main.tab")   // 기록 탭 화면들은 rec
+        UserDefaults.standard.set(["cuetab", "cue", "empty"].contains(shot) || shot.hasPrefix("problem") ? "cue" : "rec", forKey: "main.tab")   // 기록 탭 화면들은 rec
         UserDefaults.standard.set("all", forKey: "home.verdict")
         UserDefaults.standard.set(shot == "homeopen", forKey: "debug.open")
         UserDefaults.standard.removeObject(forKey: "debug.openId")
@@ -32,6 +32,7 @@ enum DebugShots {
         }
         switch shot {
         case "newexp": path = [.newExp]
+        case "empty": s.data = PData(); s.saveNow()   // 첫 실행 (센서는 데모로 연결된 상태)
         case "problem": path = [.problem("p_demo0")]
         case "problem1": path = [.problem("p_demo1")]   // 내 순서 + 더 좋은 큐 알림
         case "cue": path = [.problem("p_demo0"), .cue("e_demo0")]   // 큐 화면 (4회차)

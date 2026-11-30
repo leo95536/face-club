@@ -156,7 +156,7 @@ struct HomeView: View {
             if case .free = $0 { return kind == "free" } else { return kind == "exp" }
         }
         if items.isEmpty {
-            Text(store.data.swings.isEmpty && store.data.exps.isEmpty ? "첫 연습을 시작해 보세요.\n바꿔 볼 것 하나를 적고, 쳐 보면서 느껴요."
+            Text(store.data.swings.isEmpty && store.data.exps.isEmpty ? "아직 기록이 없어요.\n큐 탭의 \"시작하기\"를 따라 첫 연습을 해 보세요."
                  : "조건에 맞는 연습이 없어요")
                 .multilineTextAlignment(.center).foregroundStyle(C.gray).frame(maxWidth: .infinity).padding(.vertical, 30)
         }

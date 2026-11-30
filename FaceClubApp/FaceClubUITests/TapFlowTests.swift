@@ -194,4 +194,15 @@ final class TapFlowTests: XCTestCase {
         app.buttons["sensorChip"].tap()
         XCTAssertTrue(app.staticTexts["센서"].waitForExistence(timeout: 3), "센서 시트가 안 열림")
     }
+
+    /// 첫 실행: 큐 탭에 "시작하기" 세 단계, 다음 단계 버튼 → 새 연습 (D5)
+    func testGettingStartedOnEmptyApp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "empty"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["시작하기"].waitForExistence(timeout: 8), "시작하기 카드가 없음")
+        XCTAssertTrue(app.staticTexts["고칠 문제 정하기"].exists)
+        app.buttons.matching(identifier: "새 연습").element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["어떤 문제를 고칠까요?"].waitForExistence(timeout: 5))
+    }
 }

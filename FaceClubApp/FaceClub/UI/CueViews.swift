@@ -104,13 +104,7 @@ struct CueTabView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
                 TabHeader(title: "큐", path: $path)
-                if open.isEmpty && store.solvedProblems.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.inner) {
-                        Text("고칠 문제를 정하고, 큐로 연습해 보세요").font(T.heading)
-                        Text("예) 드라이버 · 슬라이스 → \"임팩트 직전에 왼손 등을 덜 돌린다\"\n친 결과로 문제마다 큐 3개가 남아요.").font(T.sub).foregroundStyle(C.gray)
-                    }
-                    .cardStyle()
-                }
+                GettingStarted(path: $path)   // 첫 실행: 세 단계가 끝나면 사라짐 (D5)
                 ForEach(open) { p in
                     Button { path.append(.problem(p.id)) } label: { problemCard(p) }.buttonStyle(.plain)
                 }
@@ -400,9 +394,7 @@ struct SensorNote: View {
     @Binding var path: [Route]
     var body: some View {
         let link = m.link
-        if !link.connected && link.conn == .off && !m.simOn {
-            NoteRow(icon: "play.circle", title: "센서 없이 둘러보기", sub: "데모 기록으로 모든 화면 보기") { m.startTour() }
-        } else if link.connected && !link.hasHead {
+        if link.connected && !link.hasHead {   // 둘러보기는 큐 탭 "시작하기" 카드로 옮김 (D5)
             NoteRow(icon: "exclamationmark.circle", title: "예전 펌웨어", sub: "연습 기록은 FaceBLE02가 필요해요", tint: C.gold) { path.append(.calibration) }
         } else if link.connected && !link.headReady {
             NoteRow(icon: "scope", title: "보정이 필요해요", sub: "세 동작, 약 15초", tint: C.gold) { path.append(.calibration) }
@@ -457,6 +449,68 @@ struct CueDetailView: View {
             .sheet(item: $sheet) { item in SwingSheetView(item: item) { sheet = nil } }
         } else {
             Text("큐를 찾을 수 없어요").foregroundStyle(C.gray)
+        }
+    }
+}
+
+
+// MARK: - 시작하기 (첫 실행, D5: Apple 피트니스 설정 카드 · Notion 시작하기 체크리스트 참고)
+
+/// 앱의 고리(문제 → 큐 → 10번 → 순위)를 세 단계로. 다 끝나면 안 보임
+struct GettingStarted: View {
+    @Environment(AppModel.self) private var m
+    @Binding var path: [Route]
+
+    private struct Step { let title: String; let sub: String; let done: Bool; let action: String; let run: () -> Void }
+
+    var body: some View {
+        let s = m.store
+        let steps = [
+            Step(title: "센서 연결", sub: "클럽 헤드 센서를 켜고 연결해요", done: m.link.connected || !s.data.swings.isEmpty,
+                 action: "연결", run: { m.connectTapped() }),
+            Step(title: "고칠 문제 정하기", sub: "예) 드라이버 · 슬라이스", done: !s.data.problems.isEmpty,
+                 action: "새 연습", run: { path.append(.newExp) }),
+            Step(title: "큐 하나로 \(Ranking.minSwings)번 치기", sub: "\(Ranking.minSwings)번이 넘으면 그 큐가 순위에 들어가요", done: s.data.exps.contains { s.stat($0).ranked },
+                 action: "연습", run: { path.append(.newExp) }),
+        ]
+        let next = steps.firstIndex { !$0.done }
+        if let next {
+            VStack(alignment: .leading, spacing: Space.inner) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("시작하기").font(T.heading)
+                    Spacer()
+                    Text("\(steps.filter(\.done).count)/\(steps.count)").font(T.value).foregroundStyle(C.gray)
+                }
+                Text("잘 됐던 감각을 큐로 남기고, 페이스로 확인해요.").font(T.sub).foregroundStyle(C.gray)
+                VStack(spacing: 0) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { i, st in
+                        if i > 0 { Divider().overlay(C.line).padding(.leading, 36) }
+                        HStack(spacing: Space.inner) {
+                            ZStack {
+                                Circle().fill(st.done ? C.green : (i == next ? C.text : C.raised)).frame(width: 24, height: 24)
+                                if st.done { Image(systemName: "checkmark").font(T.tinyBold).foregroundStyle(C.onText) }
+                                else { Text("\(i + 1)").font(T.tinyBold).foregroundStyle(i == next ? C.onText : C.gray) }
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(st.title).font(T.cardTitle).foregroundStyle(st.done ? C.gray : C.text).strikethrough(st.done, color: C.gray)
+                                if !st.done { Text(st.sub).font(T.label).foregroundStyle(C.gray) }
+                            }
+                            Spacer(minLength: 4)
+                            if i == next {
+                                Button(st.action, action: st.run).buttonStyle(PillButtonStyle(primary: true))
+                            }
+                        }
+                        .padding(.vertical, 10)
+                    }
+                }
+                if !m.simOn {
+                    Button { m.startTour() } label: {
+                        Label("센서 없이 데모 기록으로 둘러보기", systemImage: "play.circle").font(T.sub)
+                    }
+                    .foregroundStyle(C.link)
+                }
+            }
+            .cardStyle()
         }
     }
 }
