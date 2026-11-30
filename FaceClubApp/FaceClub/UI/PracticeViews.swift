@@ -1,11 +1,67 @@
 import AudioToolbox
 import SwiftUI
 
+/// 연습 결과 맨 위 순위 카드: "2위 ↑1칸" + 위 3개 중 이 큐 강조 (시안 docs/flow/screens_new_result.png)
+struct RankChange: View {
+    @Environment(AppModel.self) private var m
+    let cue: PExp
+    let problem: String
+    /// 이번 회차 스윙 (빼고 계산하면 "연습 전" 순위)
+    let round: Set<String>
+
+    var body: some View {
+        let store = m.store
+        let now = store.ranking(problem), before = store.ranking(problem, excluding: round)
+        let rn = store.rank(of: cue.id, in: now), rb = store.rank(of: cue.id, in: before)
+        let st = store.stat(cue)
+        VStack(alignment: .leading, spacing: Space.inner) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.card) {
+                if let rn {
+                    Text("\(rn)위").font(T.stat)
+                    if let rb, rb != rn {
+                        Label(rb > rn ? "\(rb - rn)칸 올라감" : "\(rn - rb)칸 내려감", systemImage: rb > rn ? "arrow.up" : "arrow.down")
+                            .font(T.labelBold).foregroundStyle(rb > rn ? C.green : C.red)
+                    } else if rb == nil {
+                        Label("새로 들어옴", systemImage: "sparkles").font(T.labelBold).foregroundStyle(C.green)
+                    } else {
+                        Text("그대로").font(T.labelBold).foregroundStyle(C.gray)
+                    }
+                } else if !st.ranked {
+                    Text("순위 대기").font(T.heading)
+                    Text("\(Ranking.minSwings)번까지 \(Ranking.minSwings - st.n)번").font(T.labelBold).foregroundStyle(C.gray)
+                } else {
+                    Text("기록").font(T.heading)
+                    Text("순위 밖").font(T.labelBold).foregroundStyle(C.gray)
+                }
+                Spacer()
+                Text("평균 " + Fmt.deg(st.avg) + " · 스윙 \(st.n)").font(T.label).foregroundStyle(C.gray)
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(now.top.enumerated()), id: \.element.id) { i, c in
+                    let me = c.id == cue.id
+                    HStack(spacing: Space.inner) {
+                        Text("\(i + 1)").font(T.value).foregroundStyle(C.gray).frame(width: 18)
+                        Text(c.exp.text).font(me ? T.cardTitle : T.body).foregroundStyle(me ? C.text : C.text2).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Fmt.deg(c.avg)).font(T.value).foregroundStyle(FaceClass(c.avg).color)
+                    }
+                    .padding(.vertical, 9).padding(.horizontal, 10)
+                    .background(me ? C.raised : .clear, in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        }
+        .cardStyle()
+    }
+}
+
 /// "이번 연습 (· N회차)" + 연습 문장. 연습 중·연습 결과가 같은 틀이라 한 곳에서 (레오 11/30: 단계마다 글자 크기가 달랐음)
 struct PracticeHeader: View {
     let label: String
     let text: String
-    init(exp: PExp) { label = exp.roundCount > 1 ? "이번 연습 · \(exp.roundCount)회차" : "이번 연습"; text = exp.text }
+    init(exp: PExp, problem: String? = nil) {
+        label = ([problem].compactMap { $0 } + [exp.roundCount > 1 ? "이번 연습 · \(exp.roundCount)회차" : "이번 연습"]).joined(separator: " · ")
+        text = exp.text
+    }
     private init(label: String, text: String) { self.label = label; self.text = text }
     /// 자유 연습일 때
     static var free: PracticeHeader { PracticeHeader(label: "자유 연습", text: "정하지 않고 치는 중") }
@@ -36,92 +92,142 @@ struct BigStat: View {
     }
 }
 
+/// 새 연습: 문제 고르기 + 큐 고르기/적기 한 화면 (레오 11/30 결정 23, 시안 docs/flow/screens_new_result.png)
 struct NewExpView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
+    /// 고른 문제 (있는 문제 id). nil이면 아래 클럽 × 증상 또는 직접 적은 새 문제
+    @State private var problemId: String?
+    @State private var club = PProblem.clubs[0]
+    @State private var miss = PProblem.misses[0]
+    @State private var custom = ""
+    @State private var showCustom = false
+    /// 고른 큐 (있는 큐 id). nil이면 새 큐 글
+    @State private var cueId: String?
     @State private var text = ""
     @State private var fromDay: String?
-    @State private var showPast = false
     @State private var empty = false
+    @State private var ready = false
 
     var body: some View {
         let store = m.store
-        let rec = Array(store.data.swings.suffix(PracticeStore.recent))
+        let open = store.openProblems.sorted { last($0) > last($1) }
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("이번엔 무엇에 집중해 볼까요?").font(T.title)   // 레오 11/30: "무엇을 바꿔 볼까요?"에서
-                if rec.count >= 3 {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader("최근 \(rec.count)번")
-                        StatRow(list: rec).cardStyle()   // 홈·연습 결과와 같은 세 칸 (11/30 통일)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    if let nx = store.lastNext, text.isEmpty {
-                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromDay = nx.day }
-                    }
-                    InputBox(placeholder: empty ? "한 가지만 적어 주세요" : "예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
-                }
-                Button("시작") {
-                    let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !t.isEmpty else { empty = true; return }
-                    store.createExp(text: t, parent: nil, fromDay: fromDay)   // 실험은 한 단계 (위아래 연결 안 만듦)
-                    path.removeLast()
-                    path.append(.hit)
-                }
-                .buttonStyle(.big)
-                // 홈 버튼을 하나로 합치며 자유 연습은 여기서 (레오 11/30)
-                Button("정하지 않고 치기 · 자유 연습") {
-                    store.startFree()
-                    path.removeLast()
-                    path.append(.hit)
-                }
-                .buttonStyle(.bigGhost)
-
-                let past = Array(store.data.exps.filter { $0.ended != nil }.suffix(8).reversed())
-                if !past.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        MoreRow(closed: "지난 연습 가져오기", open: $showPast)
-                        if showPast {
-                            VStack(spacing: 0) {
-                                ForEach(Array(past.enumerated()), id: \.element.id) { k, e in
-                                    if k > 0 { Divider().overlay(C.line).padding(.leading, 16) }
-                                    Button { text = e.text } label: { PastExpRow(exp: e) }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: Space.section) {
+                // ① 문제
+                VStack(alignment: .leading, spacing: Space.inner) {
+                    Text("어떤 문제를 고칠까요?").font(T.title)
+                    if !open.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Space.card) {
+                                ForEach(open) { p in
+                                    let on = problemId == p.id
+                                    Button { choose(p) } label: {
+                                        Text(p.title).font(T.labelBold)
+                                            .padding(.horizontal, 12).padding(.vertical, 8)
+                                            .foregroundStyle(on ? C.onText : C.text)
+                                            .background(on ? C.text : C.card, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
-                            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: Space.card) {
+                        Text(open.isEmpty ? "클럽과 증상" : "또는 새로").font(T.label).foregroundStyle(C.gray)
+                        Toggles(items: PProblem.clubs.map { ($0, $0) }, sel: Binding(get: { club }, set: { club = $0; pickNew() }))
+                        Toggles(items: PProblem.misses.map { ($0, $0) }, sel: Binding(get: { miss }, set: { miss = $0; pickNew() }))
+                        if showCustom {
+                            InputBox(placeholder: "문제 이름 직접 적기  예) 아이언 생크", text: $custom, lines: 1...2)
+                                .onChange(of: custom) { _, _ in pickNew() }
+                        } else {
+                            Button("목록에 없으면 직접 적기") { showCustom = true; problemId = nil }.font(T.sub).foregroundStyle(C.link)
                         }
                     }
                 }
+                // ② 큐
+                VStack(alignment: .leading, spacing: Space.inner) {
+                    Text("이번엔 무엇에 집중해 볼까요?").font(T.title)   // 레오 11/30
+                    if let pid = problemId {
+                        let r = store.ranking(pid)
+                        let list = r.top + r.waiting + r.records
+                        if !list.isEmpty {
+                            VStack(spacing: 0) {
+                                ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
+                                    if i > 0 { Divider().overlay(C.line) }
+                                    Button { cueId = cueId == c.id ? nil : c.id; text = "" } label: {
+                                        HStack(spacing: Space.inner) {
+                                            Image(systemName: cueId == c.id ? "largecircle.fill.circle" : "circle").foregroundStyle(cueId == c.id ? C.text : C.line)
+                                            Text(c.exp.text).font(T.body).foregroundStyle(C.text).multilineTextAlignment(.leading)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            Text(store.rank(of: c.id, in: r).map { "\($0)위" } ?? (c.ranked ? "기록" : "\(c.n)/\(Ranking.minSwings)"))
+                                                .font(T.label).foregroundStyle(C.gray)
+                                        }
+                                        .padding(.vertical, 11).contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, Space.screen)
+                            .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
+                    if let nx = store.lastNext, text.isEmpty, cueId == nil {
+                        NoteRow(icon: "text.quote", title: nx.text, sub: "\(Fmt.md(nx.day))에 적어 둔 다음에 해 볼 것") { text = nx.text; fromDay = nx.day }
+                    }
+                    InputBox(placeholder: empty ? "큐를 고르거나 한 가지만 적어 주세요" : "새 큐 적기  예) 임팩트 직전에 왼손 등을 덜 돌린다", text: $text)
+                        .onChange(of: text) { _, t in if !t.isEmpty { cueId = nil } }
+                }
+                VStack(spacing: Space.inner) {
+                    Button("시작") { start() }.buttonStyle(.big)
+                    Button("정하지 않고 치기 · 자유 연습") {   // 자유 연습은 문제·큐 없이 (결정 4)
+                        store.startFree()
+                        path.removeLast()
+                        path.append(.hit)
+                    }
+                    .buttonStyle(.bigGhost)
+                }
             }
-            .padding(16)
+            .padding(Space.screen)
         }
         .navigationTitle("새 연습")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct PastExpRow: View {
-    @Environment(AppModel.self) private var m
-    let exp: PExp
-    var body: some View {
-        let n = m.store.swings(ofExp: exp.id)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(exp.text).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                Spacer(minLength: 6)
-                VerdictBadge(exp: exp)
-            }
-            HStack(spacing: 14) {
-                Text(Fmt.md(PracticeStore.day(exp.start))).font(.caption).foregroundStyle(C.gray)
-                if !n.isEmpty { Stat(label: "평균", value: Fmt.deg(n.imps.mean), color: FaceClass(n.imps.mean).color) }
-                Stat(label: "스윙", value: "\(n.count)")
-            }
-            if !exp.memo.isEmpty { Text(exp.memo).font(.caption).foregroundStyle(C.text2).lineLimit(2) }
+        .onAppear {
+            guard !ready else { return }
+            ready = true
+            // 문제 화면에서 왔으면 그 문제, 아니면 최근 문제
+            if let p = m.store.problem(m.draftProblem) ?? open.first { choose(p) }
+            m.draftProblem = nil
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+    }
+
+    private func last(_ p: PProblem) -> Double { m.store.cues(of: p.id).map(\.lastStart).max() ?? p.created }
+
+    /// 있는 문제를 고르면 아래 클럽·증상도 그 문제로 맞춤
+    private func choose(_ p: PProblem) {
+        problemId = p.id; cueId = nil
+        if p.custom == nil { club = p.club; miss = p.miss; showCustom = false } else { showCustom = true; custom = p.custom ?? "" }
+    }
+
+    /// 클럽 × 증상(또는 직접 적은 이름)이 있는 문제면 그걸, 아니면 새 문제로
+    private func pickNew() {
+        let title = showCustom && !custom.trimmingCharacters(in: .whitespaces).isEmpty ? custom.trimmingCharacters(in: .whitespaces) : club + " · " + miss
+        problemId = m.store.data.problems.first { $0.title == title }?.id
+        cueId = nil
+    }
+
+    private func start() {
+        let store = m.store
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id = cueId, store.exp(id) != nil {
+            if store.activeExp?.id == id || store.resumeExp(id) { path.removeLast(); path.append(.hit) }   // 고른 큐로 새 회차
+            return
+        }
+        guard !t.isEmpty else { empty = true; return }
+        let pid = problemId ?? store.addProblem(club: club, miss: miss, custom: showCustom ? custom : nil)
+        store.createExp(text: t, parent: nil, fromDay: fromDay, problem: pid)
+        path.removeLast()
+        path.append(.hit)
     }
 }
 
@@ -139,7 +245,7 @@ struct HitView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
                 if let e {
-                    PracticeHeader(exp: e)
+                    PracticeHeader(exp: e, problem: store.problem(e.problem)?.title)
                 } else {
                     PracticeHeader.free   // 자유 연습도 같은 자리에 머리 (11/30)
                 }
@@ -298,7 +404,7 @@ struct ResultView: View {
 struct ConfirmView: View {
     @Environment(AppModel.self) private var m
     @Binding var path: [Route]
-    @State private var verdict: Verdict?
+    @State private var stars = 0          // 판단 대신 별점 (레오 11/30 결정 11)
     @State private var memo = ""
     @State private var sheet: SwingSheet?
     @State private var next = ""
@@ -323,8 +429,9 @@ struct ConfirmView: View {
                         means.append(DotMean(from: nb, to: vals.count - 1, v: during.imps.mean))
                     }
                 }()
-                VStack(alignment: .leading, spacing: 24) {
-                    PracticeHeader(exp: e)
+                VStack(alignment: .leading, spacing: Space.section) {
+                    PracticeHeader(exp: e, problem: store.problem(e.problem)?.title)
+                    if let pid = e.problem { RankChange(cue: e, problem: pid, round: Set(during.map(\.id))) }
                     if !during.isEmpty {
                         let md = during.imps.mean
                         HStack(spacing: 0) {
@@ -342,36 +449,37 @@ struct ConfirmView: View {
                         DotsChart(vals: vals, groups: groups, means: means, height: 180,
                                   onSelect: { i in let l = before + during; if i < l.count { sheet = SwingSheet(list: l, index: i) } })
                     }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("어땠나요?").font(.headline)
-                        HStack(spacing: 8) {
-                            ForEach(Verdict.allCases, id: \.self) { v in
-                                Button(v.name) { verdict = verdict == v ? nil : v }
-                                    .buttonStyle(BigButtonStyle(color: verdict == v ? C.text : C.raised, fg: verdict == v ? C.onText : C.text))
-                            }
-                        }
-                        InputBox(placeholder: "느낀 점", text: $memo)
+                    // 이 큐, 어땠나요? 별점 + 느낌 메모 (판단 대신, 결정 7·11). 나중에 문제 화면에서도 고칠 수 있음
+                    VStack(alignment: .leading, spacing: Space.inner) {
+                        Text("이 큐, 어땠나요?").font(T.title)
+                        Stars(n: stars, size: 30) { stars = $0 }
+                        InputBox(placeholder: "느낌 메모", text: $memo)
                     }
-                    // 일지 화면을 없애며 여기로 옮김: 새 실험 화면 제안으로 이어짐 (레오 11/30)
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("다음에 해 볼 것").font(.headline)
+                    // 일지 화면을 없애며 여기로 옮김: 새 연습 화면 제안으로 이어짐 (레오 11/30)
+                    VStack(alignment: .leading, spacing: Space.inner) {
+                        Text("다음에 해 볼 것").font(T.title)
                         InputBox(placeholder: "다음 연습에서 확인할 것", text: $next)
                     }
                     Button("저장") {
-                        store.finishExp(verdict: verdict, memo: memo)
+                        store.finishExp(verdict: nil, memo: memo)
+                        store.setStars(e.id, stars == 0 ? nil : stars)
                         if !next.trimmingCharacters(in: .whitespaces).isEmpty || store.data.days[PracticeStore.today]?.next != nil {
                             store.setNext(day: PracticeStore.today, next)
                         }
-                        m.homeFocus = e.id   // 홈으로 가서 이 실험 카드를 펼침
-                        path = []
+                        if let pid = e.problem {
+                            path = [.problem(pid)]   // 그 문제 화면으로 (흐름도)
+                        } else {
+                            m.homeFocus = e.id
+                            path = []
+                        }
                     }
                     .buttonStyle(.big)
                 }
-                .padding(16)
+                .padding(Space.screen)
                 .onAppear {
                     if next.isEmpty { next = store.data.days[PracticeStore.today]?.next ?? "" }
                     if memo.isEmpty { memo = e.memo }
-                    if verdict == nil { verdict = Verdict(rawValue: e.verdict ?? "") }   // 다시 한 실험은 지난 판단을 미리 채움
+                    if stars == 0 { stars = e.stars ?? 0 }   // 다시 한 큐는 지난 별점을 미리 채움
                 }
             } else {
                 Text("진행 중인 연습이 없어요").foregroundStyle(C.gray).padding(30)

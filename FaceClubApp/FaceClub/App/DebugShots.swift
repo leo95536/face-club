@@ -32,15 +32,11 @@ enum DebugShots {
         switch shot {
         case "newexp": path = [.newExp]
         case "problem": path = [.problem("p_demo0")]
-        case "flowcue": path = [.concept("cue")]
-        case "flowproblem": path = [.concept("problem")]
-        case "flownew": path = [.concept("new")]
-        case "flowresult": path = [.concept("result")]
         case "hitwait":   // 연습 중, 아직 스윙 전
-            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day)
+            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
             path = [.hit]
         case "predict", "result", "hidden", "confirm":
-            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day)
+            s.createExp(text: s.lastNext?.text ?? "템포를 빠르게 해도 유지되는지 본다", parent: nil, fromDay: s.lastNext?.day, problem: "p_demo0")
             s.inHit = true
             if shot == "predict" { swing(2.7, pred: nil) }
             if shot == "result" || shot == "confirm" { swing(2.7, pred: .s) }

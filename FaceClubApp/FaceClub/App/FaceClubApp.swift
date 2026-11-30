@@ -78,7 +78,7 @@ final class AppModel {
 }
 
 enum Route: Hashable {
-    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, concept(String), problem(String)
+    case newExp, hit, confirm, settings, calibration, view3d, reference, practice8, problem(String)
 }
 
 struct RootView: View {
@@ -101,12 +101,6 @@ struct RootView: View {
                         case .reference: ReferenceView()
                         case .practice8: Practice8View()
                         case .problem(let id): ProblemView(path: $path, id: id)
-                        case .concept(let c):
-                            #if DEBUG
-                            FlowConceptView(screen: c)
-                            #else
-                            EmptyView()
-                            #endif
                         }
                     }
                     .screenBackground()

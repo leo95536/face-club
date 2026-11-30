@@ -38,11 +38,11 @@ struct SwingViewer: View {
                             }
                             if !masked {   // 별표 (연습 중 목록에서 옮김, 11/30)
                                 Button { store.toggleStar(s.id) } label: {
-                                    Image(systemName: (store.swing(s.id)?.star ?? s.star) ? "star.fill" : "star").font(.subheadline)
-                                        .foregroundStyle((store.swing(s.id)?.star ?? s.star) ? C.gold : C.gray)
+                                    Image(systemName: (store.swing(s.id)?.star ?? s.star) ? "flag.fill" : "flag").font(.subheadline)   // 스윙 표시 (11/30)
+                                        .foregroundStyle((store.swing(s.id)?.star ?? s.star) ? C.sky : C.gray)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("별표")
+                                .accessibilityLabel("표시")
                             }
                             if !masked {   // 기준 스윙 핀 (레오 11/30 한 화면)
                                 let isBase = store.data.set.base == s.id

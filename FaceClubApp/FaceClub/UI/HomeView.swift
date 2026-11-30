@@ -694,7 +694,7 @@ struct SwingRows: View {
                         else { Image(systemName: "xmark").foregroundStyle(C.gray) }
                     }
                     .font(.caption.weight(.bold)).frame(width: 14)
-                    if s.star { Image(systemName: "star.fill").font(.caption2).foregroundStyle(C.gold) }
+                    if s.star { Image(systemName: "flag.fill").font(.caption2).foregroundStyle(C.sky) }   // 스윙 표시 (11/30, 큐 별점과 구분)
                     Spacer(minLength: 6)
                     if masked {
                         Image(systemName: "eye.slash").font(.footnote).foregroundStyle(C.gray)

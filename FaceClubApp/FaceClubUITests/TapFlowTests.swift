@@ -90,7 +90,7 @@ final class TapFlowTests: XCTestCase {
         XCTAssertTrue(header.waitForExistence(timeout: 3))
     }
 
-    /// 실험 결과에서 저장하면 홈으로 가서 그 실험 카드가 펼쳐짐 (11/30: 일지 화면 없앰)
+    /// 연습 결과에서 저장하면 그 큐의 문제 화면으로 (11/30 새 흐름)
     func testSaveExperimentReturnsToHomeCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-shot", "confirm"]
@@ -99,7 +99,7 @@ final class TapFlowTests: XCTestCase {
         let save = app.buttons["저장"]
         for _ in 0..<3 where !save.isHittable { app.swipeUp() }
         save.tap()
-        XCTAssertTrue(app.staticTexts["swingFlowTitle"].firstMatch.waitForExistence(timeout: 5), "홈에서 실험 카드가 펼쳐지지 않음")
+        XCTAssertTrue(app.navigationBars["문제"].waitForExistence(timeout: 5), "저장 뒤 그 문제 화면으로 가지 않음")   // 11/30 새 흐름
     }
 
     /// 실험을 펼친 채 같은 날 자유 연습을 펼쳐도 실험은 닫히지 않음 (11/30: 앞 카드가 닫히며 화면이 튀던 문제)
@@ -154,5 +154,21 @@ final class TapFlowTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["tab.rec"].tap()
         XCTAssertTrue(app.staticTexts["기록"].firstMatch.waitForExistence(timeout: 3), "기록 탭으로 안 바뀜")
+    }
+
+    /// 큐 탭 → 새 연습: 문제 골라 새 큐 적고 시작 → 연습 중 (11/30 새 흐름)
+    func testNewPracticeWithProblemAndCue() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-shot", "cuetab"]
+        app.launch()
+        XCTAssertTrue(app.buttons["새 연습"].waitForExistence(timeout: 8))
+        app.buttons["새 연습"].tap()
+        XCTAssertTrue(app.staticTexts["어떤 문제를 고칠까요?"].waitForExistence(timeout: 5))
+        let input = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.element(boundBy: app.textFields.count - 1)
+        input.tap()
+        input.typeText("공 오른쪽을 본다")
+        app.buttons["시작"].tap()
+        XCTAssertTrue(app.navigationBars["연습 중"].waitForExistence(timeout: 5), "연습 중 화면으로 가지 않음")
+        XCTAssertTrue(app.staticTexts["공 오른쪽을 본다"].exists)
     }
 }

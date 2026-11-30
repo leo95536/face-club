@@ -67,14 +67,14 @@ struct DotsChart: View {
                                 .frame(width: size, height: size)
                         }
                         .annotation(position: .top, spacing: 1) {
-                            if d.star { Image(systemName: "star.fill").font(.system(size: 7)).foregroundStyle(C.gold) }
+                            if d.star { Image(systemName: "flag.fill").font(.system(size: 7)).foregroundStyle(C.sky) }
                         }
                 } else {
                     PointMark(x: .value("i", Double(d.id)), y: .value("v", max(-lim, min(lim, d.v))))
                         .foregroundStyle(FaceClass(d.v).color.opacity(d.dim ? 0.4 : 1))
                         .symbolSize(dot)
                         .annotation(position: .top, spacing: 1) {
-                            if d.star { Image(systemName: "star.fill").font(.system(size: 7)).foregroundStyle(C.gold) }
+                            if d.star { Image(systemName: "flag.fill").font(.system(size: 7)).foregroundStyle(C.sky) }
                         }
                 }
             }
