@@ -59,6 +59,7 @@ final class PracticeStore {
         if let d = try? Data(contentsOf: fileURL), let p = try? JSONDecoder().decode(PData.self, from: d) {
             data = p
             if data.v < 2 { migrateToProblems(backup: d) }
+            if data.swings.contains(where: { $0.film != nil }) { saveNow() }   // 자세 기록을 스윙별 파일로 옮김 (D18)
             autoBackup()
         } else { data = PData() }
     }
@@ -151,7 +152,33 @@ final class PracticeStore {
 
     func saveNow() {
         saveWork?.cancel()
+        spillFilms()
         if let d = try? JSONEncoder().encode(data) { try? d.write(to: fileURL, options: .atomic) }
+    }
+
+    // MARK: - 스윙 자세 기록(3D)은 스윙마다 따로 파일 (D18)
+    // 본 파일에 다 넣으면 5,000스윙에 36MB → 스윙마다 저장이 느리고 백업도 무거움. 본 파일엔 숫자만, 3D는 볼 때 읽음.
+
+    var filmDir: URL { fileURL.deletingLastPathComponent().appendingPathComponent(stem + "-films", isDirectory: true) }
+    private func filmURL(_ id: String) -> URL { filmDir.appendingPathComponent(id + ".json") }
+
+    /// 본 기록 안에 들어 있는 자세 기록을 파일로 빼냄 (새 스윙 · 예전 파일 · 불러오기 · 데모)
+    private func spillFilms() {
+        guard data.swings.contains(where: { $0.film != nil }) else { return }
+        try? FileManager.default.createDirectory(at: filmDir, withIntermediateDirectories: true)
+        let enc = JSONEncoder()
+        for i in data.swings.indices {
+            guard let f = data.swings[i].film else { continue }
+            let u = filmURL(data.swings[i].id)
+            if (try? enc.encode(f).write(to: u, options: .atomic)) != nil { data.swings[i].film = nil }
+        }
+    }
+
+    /// 그 스윙의 자세 기록 (본 기록 안 또는 파일)
+    func storedFilm(_ s: PSwing) -> PFilm? {
+        if let f = s.film { return f }
+        guard let d = try? Data(contentsOf: filmURL(s.id)) else { return nil }
+        return try? JSONDecoder().decode(PFilm.self, from: d)
     }
 
     // MARK: - 도구
@@ -191,7 +218,7 @@ final class PracticeStore {
     @ObservationIgnored private var filmCache: [String: Film] = [:]
     func film(of s: PSwing) -> Film? {
         if let f = filmCache[s.id] { return f }
-        guard let pf = s.film, let f = SwingAnalyzer.analyze(pf.samples) else { return nil }
+        guard let pf = storedFilm(s), let f = SwingAnalyzer.analyze(pf.samples) else { return nil }
         filmCache[s.id] = f
         return f
     }
@@ -569,7 +596,12 @@ final class PracticeStore {
 
     // MARK: - 백업
 
-    func exportJSON() -> Data { (try? JSONEncoder().encode(data)) ?? Data() }
+    /// 내보내기는 자세 기록까지 한 파일에 (다른 폰·웹에서 그대로 열리게)
+    func exportJSON() -> Data {
+        var out = data
+        for i in out.swings.indices where out.swings[i].film == nil { out.swings[i].film = storedFilm(out.swings[i]) }
+        return (try? JSONEncoder().encode(out)) ?? Data()
+    }
 
     /// 웹이나 앱의 백업을 합침 (같은 id는 건너뜀). 돌려주는 값: 추가된 스윙 수, 실험 수
     func importJSON(_ d: Data) throws -> (swings: Int, exps: Int) {
@@ -599,6 +631,8 @@ final class PracticeStore {
         data.set.base = nil
         free = nil
         hit = Hit()
+        try? FileManager.default.removeItem(at: filmDir)   // 스윙별 3D 파일도 (D18)
+        filmCache = [:]
         save()
     }
 }

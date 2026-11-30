@@ -568,3 +568,29 @@ final class EmptyRoundTests: XCTestCase {
         XCTAssertNil(s.activeExp)
     }
 }
+
+/// 자세 기록은 스윙별 파일로: 본 파일은 가볍게, 3D · 내보내기는 그대로 (D18)
+final class FilmFileTests: XCTestCase {
+    func testFilmsMoveOutAndComeBack() throws {
+        let s = PracticeStore(fileName: "test-\(UUID().uuidString).json")
+        s.data = DemoData.make()
+        let id = s.data.swings[0].id
+        XCTAssertNotNil(s.data.swings[0].film)
+        s.saveNow()
+        XCTAssertNil(s.data.swings[0].film, "본 기록에서 빠짐")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: s.filmDir.appendingPathComponent(id + ".json").path))
+        XCTAssertNotNil(s.film(of: s.data.swings[0]), "3D는 파일에서 읽음")
+        let size = try FileManager.default.attributesOfItem(atPath: s.fileURL.path)[.size] as! Int
+        XCTAssertLessThan(size, 200_000, "본 파일이 가벼움 (예전 557KB)")
+        // 내보내면 자세 기록이 들어 있고, 다른 곳에서 불러와도 3D가 보임
+        let t = PracticeStore(fileName: "test-\(UUID().uuidString).json"); t.data = PData()
+        _ = try t.importJSON(s.exportJSON())
+        XCTAssertNotNil(t.film(of: t.swing(id)!))
+        t.saveNow()
+        XCTAssertNil(t.swing(id)?.film)
+        // 다시 열어도 그대로
+        s.load()
+        XCTAssertNotNil(s.film(of: s.swing(id)!))
+        for x in [s, t] { try? FileManager.default.removeItem(at: x.filmDir); try? FileManager.default.removeItem(at: x.fileURL); for b in x.backups() { try? FileManager.default.removeItem(at: b.url) } }
+    }
+}
