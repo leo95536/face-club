@@ -118,6 +118,8 @@ const float STILL_EXIT_DPS    = 8.0f;
 const uint32_t STILL_ENTER_MS = 500;
 const float BIAS_TAU_S        = 10.0f;  // 정지 중 바이어스 따라가기 시간 상수 (11/28 레오 결정)
 const float DEADZONE_DPS      = 1.5f;
+const float ZERO_STILL_SD_DPS = 1.5f;  // 영점 잴 때 이보다 흔들리면 다시 (12/13, 정지 잡음 0.4~0.6)
+const int   ZERO_MAX_TRIES    = 10;    // 최대 약 20초
 
 // --- 자세 추적 ---
 const float TILT_KP      = 0.2f;   // 정지 중 기울기 보정 세기 [1/s] (시간 상수 5초)
@@ -771,19 +773,42 @@ void calibrateGyro() {
   setLed(false, false, true);
   delay(500);
 
+  // 12/13: 손으로 배터리를 꽂으면 켜지는 순간 보드가 흔들려 영점이 틀어지고
+  // (정지 때 초당 약 3° 흐름), 틀어진 값 때문에 정지 판정에도 못 들어가 스스로 못 고친다.
+  // → 영점 구간 동안 흔들림(표준편차)을 재서 흔들렸으면 다시 잰다.
   const int N = 800;
-  double s[3] = {0, 0, 0};
-  double sa[3] = {0, 0, 0};
+  double s[3], ss[3], sa[3];
   int na = 0;
   float raw[3], acc[3];
-  for (int n = 0; n < N; n++) {
-    readGyroBurst(raw);
-    for (int i = 0; i < 3; i++) s[i] += raw[i];
-    if ((n & 7) == 0 && readAccelBurst(acc)) {
-      for (int i = 0; i < 3; i++) sa[i] += acc[i];
-      na++;
+  float sdMax = 0;
+  for (int attempt = 1; attempt <= ZERO_MAX_TRIES; attempt++) {
+    for (int i = 0; i < 3; i++) { s[i] = 0; ss[i] = 0; sa[i] = 0; }
+    na = 0;
+    for (int n = 0; n < N; n++) {
+      readGyroBurst(raw);
+      for (int i = 0; i < 3; i++) { s[i] += raw[i]; ss[i] += (double)raw[i] * raw[i]; }
+      if ((n & 7) == 0 && readAccelBurst(acc)) {
+        for (int i = 0; i < 3; i++) sa[i] += acc[i];
+        na++;
+      }
+      delay(2);
     }
-    delay(2);
+    sdMax = 0;
+    for (int i = 0; i < 3; i++) {
+      double m = s[i] / N;
+      double v = ss[i] / N - m * m;
+      float sd = (v > 0) ? (float)sqrt(v) : 0.0f;
+      if (sd > sdMax) sdMax = sd;
+    }
+    Serial.print("# 영점 시도 "); Serial.print(attempt);
+    Serial.print(": 흔들림 "); Serial.print(sdMax, 2); Serial.println(" (초당 각도)");
+    if (sdMax <= ZERO_STILL_SD_DPS) break;
+    if (attempt < ZERO_MAX_TRIES) {
+      Serial.println("# 흔들려서 다시 잽니다. 가만히 두세요.");
+      setLed(false, false, false); delay(150); setLed(false, false, true); delay(150);
+    } else {
+      Serial.println("# 계속 흔들려서 마지막 값으로 씁니다. 가만히 두고 c 로 다시 잡으세요.");
+    }
   }
   for (int i = 0; i < 3; i++) {
     bias[i] = s[i] / N;
