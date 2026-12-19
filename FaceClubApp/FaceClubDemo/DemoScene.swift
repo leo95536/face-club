@@ -46,6 +46,17 @@ final class DemoScene {
     private var centerAt: ((Double) -> SIMD3<Double>)?
     private(set) var center = SIMD3<Double>(0, 0, 0), center2 = SIMD3<Double>(0, 0, 0)
 
+    // 재생: 화면 새로 그리는 주기(CADisplayLink)에 맞춰 메인 스레드에서 (예전 30Hz 타이머는 화면 60Hz와 어긋나 끊겨 보임)
+    weak var view: SCNView?
+    private var displayLink: CADisplayLink?
+    private var playT0: CFTimeInterval?
+    private var playSec = 2.4
+    private var playToken = 0
+    private(set) var isPlaying = false
+    #if DEBUG
+    private var lastStep: CFTimeInterval = 0, maxGap = 0.0, steps = 0, loadT0: CFTimeInterval = 0
+    #endif
+
     init() {
         scene.background.contents = UIColor(red: 0.055, green: 0.055, blue: 0.063, alpha: 1)
         scene.lightingEnvironment.contents = IronModel.environment()
@@ -251,6 +262,70 @@ final class DemoScene {
         g.addChildNode(mover)
         scene.rootNode.addChildNode(g)
         ghost = g
+        for a in arrows { updateArrow(a, pos: .infinity) }   // 화살표 모양을 미리 한 번 만들어 둠 (준비 대상에 들어가게)
+    }
+
+    /// 새 스윙 재생: 잔상을 미리 그래픽 준비(prepare)해 두고, 최소 minWait초 로딩을 준 뒤 살짝 나타나며 재생.
+    /// 첫 스윙 때 재질·그림자 계산(셰이더)을 처음 만드느라 끊기던 것을 로딩 시간 안에 끝냄.
+    func playGhost(sec: Double, minWait: Double, onStart: @escaping () -> Void) {
+        guard let g = ghost, let last = samples.indices.last else { onStart(); return }
+        stopPlay()
+        playToken += 1
+        let token = playToken, t0 = CACurrentMediaTime()
+        #if DEBUG
+        loadT0 = t0
+        #endif
+        isPlaying = true
+        // 로딩 동안 화면은 가림막(SwingView)이 덮고, 밑에서는 다 그려진 모습 + 움직이는 헤드를 실제로 그려 둠
+        // → 처음 쓰는 재질·투명 처리까지 이때 다 준비됨 (prepare만으로는 아이폰 첫 실행에서 69ms 끊김이 남았음)
+        applyGhost(pos: Double(last), playing: false)
+        mover.isHidden = false
+        let go: () -> Void = { [weak self] in
+            guard let self, self.playToken == token else { return }
+            let wait = max(0, minWait - (CACurrentMediaTime() - t0))
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                guard let self, self.playToken == token else { return }
+                self.applyGhost(pos: 0, playing: true)      // 준비 끝: 처음 모습에서 (가림막이 걷히며 나타남)
+                self.playSec = sec
+                self.playT0 = CACurrentMediaTime()
+                #if DEBUG
+                NSLog("%@", String(format: "[play] 로딩 %.0fms", (self.playT0! - self.loadT0) * 1000))
+                self.lastStep = self.playT0!; self.maxGap = 0; self.steps = 0
+                #endif
+                let l = CADisplayLink(target: LinkProxy { [weak self] in self?.step(last: Double(last)) }, selector: #selector(LinkProxy.fire))
+                l.add(to: .main, forMode: .common)
+                self.displayLink = l
+                onStart()
+            }
+        }
+        if let v = view {
+            v.prepare([g]) { _ in DispatchQueue.main.async(execute: go) }
+        } else {
+            go()
+        }
+    }
+
+    /// 재생 멈춤 (끝 모습으로)
+    func stopPlay() {
+        playToken += 1
+        displayLink?.invalidate(); displayLink = nil
+        playT0 = nil
+        isPlaying = false
+    }
+
+    private func step(last: Double) {
+        guard let t0 = playT0 else { return }
+        let u = (CACurrentMediaTime() - t0) / playSec
+        #if DEBUG
+        let now = CACurrentMediaTime(); if now - lastStep > 0.04 { NSLog("%@", String(format: "[play] 끊김 %.0fms u=%.2f", (now - lastStep) * 1000, u)) }; maxGap = max(maxGap, now - lastStep); lastStep = now; steps += 1
+        if u >= 1 { NSLog("%@", String(format: "[play] 프레임 %d개, 가장 긴 간격 %.1fms", steps, maxGap * 1000)) }
+        #endif
+        if u >= 1 {
+            stopPlay()
+            applyGhost(pos: last, playing: false)
+        } else {
+            applyGhost(pos: u * last, playing: true)
+        }
     }
 
     /// 재생 위치 반영. pos = 샘플 위치(0 ~ 샘플 수 − 1). playing이면 움직이는 헤드를 보임
@@ -449,10 +524,22 @@ final class DemoScene {
     }
 }
 
+/// CADisplayLink가 붙잡는 작은 대상 (장면을 붙잡지 않게)
+private final class LinkProxy: NSObject {
+    let f: () -> Void
+    init(_ f: @escaping () -> Void) { self.f = f }
+    @objc func fire() { f() }
+}
+
 struct DemoSceneView: UIViewRepresentable {
     let s: DemoScene
+    var resetKey = 0          // 바뀌면 손으로 돌려 놓은 시점을 처음으로 (뷰를 새로 만들지 않음 — 새로 만들면 첫 화면이 끊김)
+    final class Coordinator { var key = 0 }
+    func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> SCNView {
         let v = SCNView()
+        s.view = v
+        context.coordinator.key = resetKey
         v.scene = s.scene
         v.pointOfView = s.camera
         v.allowsCameraControl = true
@@ -461,5 +548,10 @@ struct DemoSceneView: UIViewRepresentable {
         v.rendersContinuously = true
         return v
     }
-    func updateUIView(_ v: SCNView, context: Context) {}
+    func updateUIView(_ v: SCNView, context: Context) {
+        if context.coordinator.key != resetKey {
+            context.coordinator.key = resetKey
+            v.pointOfView = s.camera
+        }
+    }
 }

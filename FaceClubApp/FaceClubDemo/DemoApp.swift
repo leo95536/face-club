@@ -51,6 +51,9 @@ enum DemoShots {
         return a[i + 1]
     }
 
+    /// `-holdLoading`: 새 스윙 로딩 가림막에서 멈춤 (캡처용)
+    static var holdLoading: Bool { ProcessInfo.processInfo.arguments.contains("-holdLoading") }
+
     /// `-freeze 0.6`: 잔상 재생을 그 위치(0~1)에 멈춤 (재생 중 모습 캡처용)
     static var freezeAt: Double? {
         let a = ProcessInfo.processInfo.arguments

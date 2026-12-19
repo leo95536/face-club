@@ -10,9 +10,10 @@ struct SwingView: View {
     @State private var s = DemoScene()
     @State private var resetKey = 0
     @State private var builtCount = -1
-    @State private var playStart: Date?
+    @State private var loading = false
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
     static let playSec = 2.4          // 잔상 재생 길이 (실제 스윙 약 1.5초를 천천히)
+    static let loadSec = 0.5          // 새 스윙 뒤 일부러 주는 로딩 (그래픽 준비 시간, 끊김 없이 시작, D31)
 
     var body: some View {
         let link = m.link
@@ -40,7 +41,7 @@ struct SwingView: View {
             rebuildIfNeeded(play: false)
             applyView()
         }
-        .onDisappear { m.setWave(false) }
+        .onDisappear { m.setWave(false); s.stopPlay() }
         .onChange(of: view) { _, _ in applyView() }
         .onChange(of: m.swingCount) { _, _ in
             view = "ghost"            // 새 스윙이 오면 결과(잔상)부터 (D24)
@@ -64,11 +65,23 @@ struct SwingView: View {
     // MARK: - 3D
 
     private var panel: some View {
-        DemoSceneView(s: s)
-            .id(resetKey)
+        DemoSceneView(s: s, resetKey: resetKey)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: 0x0E0E10), in: RoundedRectangle(cornerRadius: 14))   // 3D 상자는 라이트에서도 어둡게 (레오 12/19)
             .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay {
+                // 새 스윙 로딩: 3D 상자와 같은 색 가림막. 밑에서 미리 한 번 그려 두고, 걷히면서 재생이 나타남
+                if view == "ghost" && loading {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x0E0E10))
+                        VStack(spacing: Space.tight) {
+                            ProgressView().tint(C.gray)
+                            Text("스윙 그리는 중").font(T.sub).foregroundStyle(C.gray)
+                        }
+                    }
+                    .transition(.opacity)
+                }
+            }
             .overlay {
                 if view == "ghost" && m.film == nil {
                     Text("휘두르면 헤드가 지나간 길이 그려져요").font(T.body).foregroundStyle(C.gray)
@@ -96,6 +109,10 @@ struct SwingView: View {
 
     private func applyView() {
         if view == "live" {
+            if s.isPlaying, let f = m.film {   // 재생 중에 실시간으로 바꾸면 잔상은 끝 모습으로
+                s.stopPlay(); s.applyGhost(pos: Double(f.samples.count - 1), playing: false)
+            }
+            loading = false
             s.showLive()
             m.setWave(true)          // 시뮬레이션이면 페이스가 천천히 열리고 닫힘 (실제 클럽이면 아무 일 없음)
         } else {
@@ -108,9 +125,26 @@ struct SwingView: View {
     private func rebuildIfNeeded(play: Bool) {
         guard let f = m.film, builtCount != m.swingCount else { return }
         builtCount = m.swingCount
+        s.stopPlay()
         s.buildGhost(film: f)
-        playStart = play ? Date() : nil
-        s.applyGhost(pos: play ? 0 : Double(f.samples.count - 1), playing: false)
+        var play = play
+        #if DEBUG
+        if DemoShots.freezeAt != nil { play = false }
+        #endif
+        if play {
+            // 일부러 짧은 로딩(0.5초)을 두고, 그동안 그래픽 준비 → 살짝 나타나며 재생 (첫 스윙 끊김 없앰)
+            loading = true            // 바로 덮음 (덮기 전에 다 그려진 모습이 비치지 않게)
+            var wait = Self.loadSec
+            #if DEBUG
+            if DemoShots.holdLoading { wait = 60 }   // 캡처용: 로딩 가림막에서 멈춤
+            #endif
+            s.playGhost(sec: Self.playSec, minWait: wait) {
+                withAnimation(.easeOut(duration: 0.3)) { loading = false }
+            }
+        } else {
+            loading = false
+            s.applyGhost(pos: Double(f.samples.count - 1), playing: false)
+        }
     }
 
     private func frameTick() {
@@ -124,20 +158,10 @@ struct SwingView: View {
             if link.headReady { s.setLive(link.q); s.setFaceColor(link.open) }
             return
         }
-        guard let f = m.film else { return }
-        let last = Double(f.samples.count - 1)
         #if DEBUG
-        if let fr = DemoShots.freezeAt { s.applyGhost(pos: fr * last, playing: true); return }   // 캡처용: 재생 중간에 멈춤
+        if let fr = DemoShots.freezeAt, let f = m.film { s.applyGhost(pos: fr * Double(f.samples.count - 1), playing: true) }   // 캡처용: 재생 중간에 멈춤
         #endif
-        if let st = playStart {
-            let u = Date().timeIntervalSince(st) / Self.playSec
-            if u >= 1 {
-                playStart = nil
-                s.applyGhost(pos: last, playing: false)
-            } else {
-                s.applyGhost(pos: u * last, playing: true)
-            }
-        }
+        // 잔상 재생은 DemoScene이 화면 주기에 맞춰 직접 함
     }
 
     // MARK: - 연결
