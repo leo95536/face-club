@@ -54,6 +54,10 @@ final class DemoTests: XCTestCase {
         let f = try XCTUnwrap(Simulator.film(impact: 1.0))
         s.buildGhost(film: f)
         XCTAssertGreaterThan(s.ghostNodeCount, 20)
+        // 이동 방향 화살표: 백스윙은 위로, 다운스윙은 아래로
+        XCTAssertEqual(s.dirArrows.map(\.name), ["백스윙", "다운스윙"])
+        XCTAssertGreaterThan(s.dirArrows[0].to.y, s.dirArrows[0].from.y)
+        XCTAssertLessThan(s.dirArrows[1].to.y, s.dirArrows[1].from.y)
         var spheres = 0
         s.scene.rootNode.enumerateHierarchy { n, _ in
             if let g = n.geometry as? SCNSphere, g.radius > 0.1 { spheres += 1 }   // 본 앱 잔상의 손 공 (반지름 0.16)

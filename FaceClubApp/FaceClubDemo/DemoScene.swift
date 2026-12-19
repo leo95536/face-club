@@ -27,6 +27,8 @@ final class DemoScene {
     private var tubes: [(node: SCNNode, i: Int)] = []
     private var heads: [(node: SCNNode, s: Double)] = []
     private var impactParts: [SCNNode] = []
+    private var dirParts: [(node: SCNNode, s: Double)] = []   // 이동 방향 표시 (재생 위치를 지나면 보임)
+    private(set) var dirArrows: [(name: String, from: SIMD3<Double>, to: SIMD3<Double>)] = []   // 테스트용: 화살표 시작·끝
     private var mover = SCNNode()
     private var samples: [Quat] = []
     private var impactS = 0.0
@@ -170,7 +172,7 @@ final class DemoScene {
             let i0 = min(Int(s), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
             return Quat.slerp(sm[i0].q, sm[i1].q, s - Double(i0))
         }
-        heads = []; tubes = []; impactParts = []
+        heads = []; tubes = []; impactParts = []; dirParts = []; dirArrows = []
 
         // 단계 헤드 8개 (임팩트만 진하게) + 사이사이 연한 헤드
         for (k, c) in film.cuts.enumerated() {
@@ -231,6 +233,8 @@ final class DemoScene {
                 tubes.append((n, i))
             }
         }
+        addDirection(to: g, iTop: Double(iTopI), iEnd: Double(iEnd), impact: impactS, R0: R0,
+                     at: { s in headWorld(poseAt(s), ctrAt(s)) }, ctrAt: ctrAt)
         mover = SCNNode()
         mover.addChildNode(b.headOnly.clone())
         mover.isHidden = true
@@ -244,6 +248,7 @@ final class DemoScene {
         for t in tubes { t.node.isHidden = Double(t.i) >= pos }
         for h in heads { h.node.isHidden = h.s > pos + 1e-6 }
         for p in impactParts { p.isHidden = impactS > pos + 1e-6 }
+        for d in dirParts { d.node.isHidden = d.s > pos + 1e-6 }
         if playing, let cm = clubMatrix, let ca = centerAt, !samples.isEmpty {
             let i0 = min(Int(pos), samples.count - 1), i1 = min(i0 + 1, samples.count - 1)
             mover.isHidden = false
@@ -251,6 +256,87 @@ final class DemoScene {
         } else {
             mover.isHidden = true
         }
+    }
+
+    // MARK: - 이동 방향
+
+    /// 백스윙(뒤로 올라감)·다운스윙(아래로, 오른쪽 원) 이동 방향을 잔상 위에 표시
+    private func addDirection(to g: SCNNode, iTop: Double, iEnd: Double, impact: Double, R0: Double,
+                              at: (Double) -> SIMD3<Double>, ctrAt: (Double) -> SIMD3<Double>) {
+        // 구간을 촘촘히 샘플한 점 + 길이 누적
+        func path(_ a: Double, _ b: Double) -> [(s: Double, p: SIMD3<Double>, L: Double)] {
+            let n = max(8, Int((b - a) * 6))
+            var out: [(Double, SIMD3<Double>, Double)] = []
+            var L = 0.0
+            for k in 0...n {
+                let s = a + (b - a) * Double(k) / Double(n)
+                let p = at(s)
+                if let last = out.last { L += simd_distance(last.1, p) }
+                out.append((s, p, L))
+            }
+            return out
+        }
+        let back = path(0, iTop), down = path(iTop, impact > iTop ? impact : iEnd)
+        let backC = C3D.swingBack, downC = C3D.swingDown
+
+        // 원 안쪽에 길과 같은 모양의 큰 곡선 화살표 + 이름 (D29. 길 위 작은 화살촉·끝 화살촉은 작아서 안 보임)
+        func arc(_ pts: [(s: Double, p: SIMD3<Double>, L: Double)], from f0: Double, to f1: Double,
+                 color: UIColor, textColor: UIColor, name: String) {
+            guard let total = pts.last?.L, total > 1e-6 else { return }
+            let inset = 0.66
+            var sel = pts.filter { $0.L >= total * f0 && $0.L <= total * f1 }
+                .map { ($0.s, ctrAt($0.s) + ($0.p - ctrAt($0.s)) * inset) }
+            guard sel.count >= 3 else { return }
+            let headLen = 0.26 * R0
+            // 끝을 원뿔 길이만큼 줄여 관 끝이 원뿔 밑면에 닿게
+            let tipP = sel.last!.1, tipS = sel.last!.0
+            while sel.count > 2, simd_distance(sel[sel.count - 2].1, tipP) < headLen { sel.removeLast() }
+            let baseP = sel.last!.1
+        dirArrows.append((name, sel[0].1, tipP))
+            let pts3 = sel.map(\.1)
+            if let geo = IronModel.tube(pts3, radius: 0.045 * R0, color: color) {
+                let n = SCNNode(geometry: geo); g.addChildNode(n); dirParts.append((n, tipS))
+            }
+            let cone = Self.cone(from: baseP, to: tipP, r: 0.12 * R0, color: color)
+            g.addChildNode(cone); dirParts.append((cone, tipS))
+            let mid = sel[sel.count / 2]
+            let ctr = ctrAt(mid.0)
+            let lb = Self.text(name, color: textColor, height: 0.26 * R0)
+            lb.simdPosition = SIMD3<Float>(ctr + (mid.1 - ctr) * 0.22)
+            g.addChildNode(lb); dirParts.append((lb, tipS))
+        }
+        arc(back, from: 0.25, to: 0.85, color: backC, textColor: C3D.swingBackText, name: "백스윙")
+        arc(down, from: 0.12, to: 0.78, color: downC, textColor: downC, name: "다운스윙")
+    }
+
+    /// 원뿔 화살촉: from → to 방향. len을 주면 to 끝에서 그 길이만큼
+    static func cone(from a: SIMD3<Double>, to b: SIMD3<Double>, r: Double, color: UIColor, len: Double? = nil) -> SCNNode {
+        let d = simd_normalize(b - a)
+        let h = len ?? simd_distance(a, b)
+        let n = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: r, height: h))
+        n.geometry?.firstMaterial = IronModel.unlit(color)
+        let q = simd_quatd(from: SIMD3(0, 1, 0), to: d)
+        n.simdOrientation = simd_quatf(ix: Float(q.imag.x), iy: Float(q.imag.y), iz: Float(q.imag.z), r: Float(q.real))
+        n.simdPosition = SIMD3<Float>(b - d * (h / 2))
+        return n
+    }
+
+    /// 화면을 보는 글자판
+    static func text(_ s: String, color: UIColor, height: Double) -> SCNNode {
+        let font = UIFont.systemFont(ofSize: 34, weight: .bold)
+        let sz = (s as NSString).size(withAttributes: [.font: font])
+        let w = ceil(sz.width) + 8, h = ceil(sz.height) + 4
+        let img = UIGraphicsImageRenderer(size: CGSize(width: w, height: h)).image { _ in
+            (s as NSString).draw(at: CGPoint(x: 4, y: 2), withAttributes: [.font: font, .foregroundColor: color])
+        }
+        let plane = SCNPlane(width: height * w / h, height: height)
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.isDoubleSided = true
+        m.readsFromDepthBuffer = false
+        plane.firstMaterial = m
+        let n = SCNNode(geometry: plane)
+        n.constraints = [SCNBillboardConstraint()]
+        n.renderingOrder = 9
+        return n
     }
 
     var ghostNodeCount: Int { ghost?.childNodes.count ?? 0 }

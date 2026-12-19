@@ -99,6 +99,7 @@ extension FaceClass {
 /// 3D 잔상·실시간 상자 색. 상자는 라이트에서도 늘 어둡다 (레오 12/19 "어둡게 두기") → 값 하나
 enum C3D {
     static let swingBack = UIColor(hex: 0x636366)                  // 백스윙 길 (예전 주황)
+    static let swingBackText = UIColor(hex: 0x8E8E93)              // 백스윙 글자 (어두운 3D 바탕 위 대비)
     static let swingDown = UIColor(white: 1, alpha: 0.85)          // 다운스윙 길 (예전 보라)
     static let target = UIColor(hex: 0x8E8E93)                     // 목표 방향 점선 (예전 초록, 스퀘어와 겹쳐서)
     static let impact = UIColor(hex: 0xFFD60A)                     // 임팩트 고리·글자 (예전 #FCC41A)
