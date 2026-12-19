@@ -93,6 +93,7 @@ struct SwingView: View {
                         HStack(spacing: 10) {
                             (Text("━ ").foregroundColor(Color(C3D.swingBack)) + Text("백스윙"))
                             (Text("━ ").foregroundColor(Color(C3D.swingDown)) + Text("다운스윙"))
+                            (Text("━ ").foregroundColor(Color(C3D.swingFollow)) + Text("팔로스루"))
                             (Text("○ ").foregroundColor(Color(C3D.impact)) + Text("임팩트"))
                         }
                     } else if m.link.headReady {

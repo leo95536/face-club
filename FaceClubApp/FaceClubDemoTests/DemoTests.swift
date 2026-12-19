@@ -55,7 +55,7 @@ final class DemoTests: XCTestCase {
         s.buildGhost(film: f)
         XCTAssertGreaterThan(s.ghostNodeCount, 20)
         // 이동 방향 화살표: 백스윙은 위로, 다운스윙은 아래로
-        XCTAssertEqual(s.dirArrows.map(\.name), ["백스윙", "다운스윙"])
+        XCTAssertEqual(s.dirArrows.map(\.name), ["백스윙", "다운스윙", "팔로스루"])
         XCTAssertGreaterThan(s.dirArrows[0].to.y, s.dirArrows[0].from.y)
         XCTAssertLessThan(s.dirArrows[1].to.y, s.dirArrows[1].from.y)
         // 다운스윙 원은 닫히지 않음: 피니시 끝이 탑과 50° 넘게 떨어짐

@@ -180,9 +180,13 @@ final class DemoScene {
         let gd = clockDir(Self.ghostDeg)
         let right = SIMD3(gd.z, 0, -gd.x)                  // 잔상 시점에서 화면 오른쪽
         let C2 = C + right * (Self.downShift * R0)
+        let C3 = C2   // 팔로스루도 다운스윙 원에 이어서 (세 번째 원으로 떼는 안은 D33에서 버림. 값만 바꾸면 다시 뗄 수 있음)
         center = C; center2 = C2
         let iTop = Double(film.cuts[3].i)
-        let ctrAt: (Double) -> SIMD3<Double> = { s in s > iTop ? C2 : C }
+        let impS = film.impact.map { Double($0.i) } ?? Double(film.samples.count)   // 임팩트를 못 찾으면 팔로스루 없이 다운스윙만
+        // 구간: 0 백스윙(어드레스~탑) · 1 다운스윙(탑~임팩트) · 2 팔로스루(임팩트~피니시)
+        let phase: (Double) -> Int = { s in s <= iTop ? 0 : s <= impS + 1e-9 ? 1 : 2 }
+        let ctrAt: (Double) -> SIMD3<Double> = { s in [C, C2, C3][phase(s)] }
         centerAt = ctrAt
         let cm: (Quat, SIMD3<Double>) -> simd_double4x4 = { q, c in
             translation(c) * f.rootM * q.matrix * translation(-G) * f.modelM
@@ -198,12 +202,13 @@ final class DemoScene {
         }
         // 다운스윙 원이 닫히지 않게: 반 바퀴 넘게 돈 뒤 피니시가 탑(시작) 쪽으로 minGap보다 가까워지면 거기서 끊음 (D32)
         let iEnd = sm.count - 1, iTopI = max(1, min(iEnd - 1, film.cuts[3].i))
-        let v0 = simd_normalize(headWorld(sm[iTopI].q, C2) - C2)
+        let gapFrom = C3 == C2 ? iTopI : min(iEnd - 1, Int(impS))    // 마지막 원이 시작하는 샘플
+        let v0 = simd_normalize(headWorld(sm[gapFrom].q, C3) - C3)
         func ang(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { acos(max(-1, min(1, simd_dot(a, b)))) * 180 / .pi }
         var endI = iEnd, far = 0.0
-        if iTopI + 1 <= iEnd {
-            for i in (iTopI + 1)...iEnd {
-                let d = ang(v0, simd_normalize(headWorld(sm[i].q, C2) - C2))
+        if gapFrom + 1 <= iEnd {
+            for i in (gapFrom + 1)...iEnd {
+                let d = ang(v0, simd_normalize(headWorld(sm[i].q, C3) - C3))
                 far = max(far, d)
                 if far > 150, d < Self.minDownGap { endI = i - 1; break }
             }
@@ -214,19 +219,19 @@ final class DemoScene {
             var lo = 0.0, hi = 1.0
             for _ in 0..<20 {
                 let m = (lo + hi) / 2
-                let d = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[endI + 1].q, m), C2) - C2))
+                let d = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[endI + 1].q, m), C3) - C3))
                 if d >= Self.minDownGap { lo = m } else { hi = m }
             }
             endS += lo
         }
-        downGapDeg = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[min(endI + 1, iEnd)].q, endS - Double(endI)), C2) - C2))
+        downGapDeg = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[min(endI + 1, iEnd)].q, endS - Double(endI)), C3) - C3))
         ghostEnd = endS
         heads = []; tubes = []; impactParts = []; dirParts = []; dirArrows = []; arrows = []
 
         // 단계 헤드 8개 (임팩트만 진하게) + 사이사이 연한 헤드
         for (k, c) in film.cuts.enumerated() where Double(c.i) <= ghostEnd || k == film.impactIndex {
             let imp = k == film.impactIndex
-            let ctr = k >= 4 ? C2 : C
+            let ctr = imp ? C2 : ctrAt(Double(c.i))
             let holder = SCNNode()
             holder.simdTransform = cm(c.q, ctr).f4
             holder.addChildNode(b.headOnly.clone())
@@ -266,23 +271,32 @@ final class DemoScene {
                 heads.append((holder, s))
             }
         }
-        // 헤드가 지나간 길: 백스윙 주황, 다운스윙 보라 (샘플 사이를 slerp 8등분)
+        // 헤드가 지나간 길: 구간마다 색 (샘플 사이를 slerp 8등분, 구간이 바뀌는 곳에서 관을 나눔)
+        let pathColor = [C3D.swingBack, C3D.swingDown, C3D.swingFollow]
         for i in 0..<Int(ghostEnd.rounded(.up)) {
-            let down = i >= iTopI
-            let ctr = down ? C2 : C
             let span = min(1, ghostEnd - Double(i))          // 마지막 칸은 끊는 곳까지만
-            var pts: [SIMD3<Double>] = []
+            var groups: [(ph: Int, pts: [SIMD3<Double>])] = []
             for k in 0...8 {
-                let p = headWorld(Quat.slerp(sm[i].q, sm[i + 1].q, Double(k) / 8 * span), ctr)
-                if pts.last.map({ simd_distance($0, p) > 1e-3 }) ?? true { pts.append(p) }
+                let u = Double(k) / 8 * span, sv = Double(i) + u
+                let ph = phase(sv)
+                let p = headWorld(Quat.slerp(sm[i].q, sm[i + 1].q, u), [C, C2, C3][ph])
+                if groups.last?.ph != ph {
+                    // 같은 원 안에서 구간이 바뀌면 이어지게 앞 점을 하나 가져옴
+                    if let last = groups.last, [C, C2, C3][last.ph] == [C, C2, C3][ph], let lp = last.pts.last {
+                        groups.append((ph, [lp]))
+                    } else { groups.append((ph, [])) }
+                }
+                if groups[groups.count - 1].pts.last.map({ simd_distance($0, p) > 1e-3 }) ?? true { groups[groups.count - 1].pts.append(p) }
             }
-            if let geo = IronModel.tube(pts, radius: 0.07, color: down ? C3D.swingDown : C3D.swingBack) {
-                let n = SCNNode(geometry: geo)
-                g.addChildNode(n)
-                tubes.append((n, i))
+            for gr in groups {
+                if let geo = IronModel.tube(gr.pts, radius: 0.07, color: pathColor[gr.ph]) {
+                    let n = SCNNode(geometry: geo)
+                    g.addChildNode(n)
+                    tubes.append((n, i))
+                }
             }
         }
-        addDirection(to: g, iTop: Double(iTopI), iEnd: Double(iEnd), impact: impactS, R0: R0,
+        addDirection(to: g, iTop: Double(iTopI), iEnd: ghostEnd, impact: impS, R0: R0,
                      at: { s in headWorld(poseAt(s), ctrAt(s)) }, ctrAt: ctrAt)
         mover = SCNNode()
         mover.addChildNode(b.headOnly.clone())
@@ -392,12 +406,13 @@ final class DemoScene {
             return out
         }
         let back = path(0, iTop), down = path(iTop, impact > iTop ? impact : iEnd)
+        let follow = impact > iTop && iEnd > impact + 1 ? path(impact + 1e-6, iEnd) : []
         let backC = C3D.swingBack, downC = C3D.swingDown
 
         // 원 바깥쪽(반지름 1.45배, 헤드와 안 겹치게)에 길과 같은 모양의 큰 곡선 화살표 + 이름 (D29)
         // 재생 중에는 헤드를 따라 자라고, 꼬리 쪽은 바탕색으로 옅어지며 가늘어짐 (혜성 꼬리, D30)
         func arc(_ pts: [(s: Double, p: SIMD3<Double>, L: Double)], from f0: Double, to f1: Double,
-                 color: UIColor, textColor: UIColor, name: String) {
+                 color: UIColor, textColor: UIColor, name: String, labelAt: Double = 1.63) {
             guard let total = pts.last?.L, total > 1e-6 else { return }
             let inset = 1.45
             let sel = pts.filter { $0.L >= total * f0 && $0.L <= total * f1 }
@@ -409,13 +424,16 @@ final class DemoScene {
             let mid = sel[sel.count / 2]
             let ctr = ctrAt(mid.s)
             let lb = Self.text(name, color: textColor, height: 0.26 * R0)
-            lb.simdPosition = SIMD3<Float>(ctr + (mid.p - ctr) * 1.63)
+            lb.simdPosition = SIMD3<Float>(ctr + (mid.p - ctr) * labelAt)
             for n in [tube, coneHolder, lb] { g.addChildNode(n) }
             dirArrows.append((name, sel[0].p, sel.last!.p))
             arrows.append(DirArrow(pts: sel, color: color, R0: R0, tube: tube, cone: coneHolder, label: lb))
         }
         arc(back, from: 0.25, to: 0.85, color: backC, textColor: C3D.swingBackText, name: "백스윙")
         arc(down, from: 0.12, to: 0.78, color: downC, textColor: downC, name: "다운스윙")
+        if !follow.isEmpty {
+            arc(follow, from: 0.15, to: 0.8, color: C3D.swingFollow, textColor: C3D.swingFollow, name: "팔로스루", labelAt: 0.2)   // 바깥은 상자 오른쪽 끝에 잘려서 원 안쪽에
+        }
     }
 
     static func headLen(_ R0: Double) -> Double { 0.26 * R0 }

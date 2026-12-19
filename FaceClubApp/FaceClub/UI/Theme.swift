@@ -101,6 +101,7 @@ enum C3D {
     static let swingBack = UIColor(hex: 0x636366)                  // 백스윙 길 (예전 주황)
     static let swingBackText = UIColor(hex: 0x8E8E93)              // 백스윙 글자 (어두운 3D 바탕 위 대비)
     static let swingDown = UIColor(white: 1, alpha: 0.85)          // 다운스윙 길 (예전 보라)
+    static let swingFollow = UIColor(hex: 0xA1A1A6)                // 팔로스루 길 (임팩트~피니시, 다운스윙보다 한 단계 옅게)
     static let target = UIColor(hex: 0x8E8E93)                     // 목표 방향 점선 (예전 초록, 스퀘어와 겹쳐서)
     static let impact = UIColor(hex: 0xFFD60A)                     // 임팩트 고리·글자 (예전 #FCC41A)
     static let neutral = UIColor(white: 0.85, alpha: 1)            // 판정이 없는 표시 (토우 점, 움직이는 화살표)
