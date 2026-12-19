@@ -10,7 +10,7 @@ struct FaceClubDemoApp: App {
         WindowGroup {
             DemoRoot()
                 .environment(model)
-                .preferredColorScheme(.dark)   // 3D 장면 바탕이 어두워서 화면 전체를 어둡게 (D22)
+                // 라이트·다크는 아이폰 설정을 따름 (D28, D22 바꿈). 3D 상자만 늘 어둡게
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .tint(C.text)
         }

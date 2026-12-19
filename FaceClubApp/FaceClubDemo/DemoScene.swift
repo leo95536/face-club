@@ -11,9 +11,7 @@ final class DemoScene {
     static let liveDeg = 90.0           // 실시간 보는 방향 (본 앱 Scene3D.obliqueDeg와 같음)
     static let downShift = 2.15         // 다운스윙 원을 오른쪽으로 옮기는 거리 (헤드~회전 중심 거리 배수)
     static let extra = [2, 2, 2, 2, 5, 3, 2]   // 단계 사이 연한 헤드 수
-    static let backColor = UIColor(red: 1, green: 0.66, blue: 0.30, alpha: 1)    // #ffa94d
-    static let downColor = UIColor(red: 0.69, green: 0.59, blue: 0.99, alpha: 1) // #b197fc
-    static let gold = UIColor(red: 0.99, green: 0.77, blue: 0.10, alpha: 1)
+    // 색은 Theme.swift C3D 뜻 이름만 (12/19 색표): 백스윙 회색 · 다운스윙 흰색 · 임팩트 노랑 · 목표 회색 점선 · 페이스 화살표 = 판정색
 
     let scene = SCNScene()
     let camera = SCNNode()
@@ -87,12 +85,23 @@ final class DemoScene {
         modelNode.addChildNode(b.headOnly.clone())
         modelNode.addChildNode(b.helpers)
         targetArrow?.removeFromParentNode()
-        let ta = IronModel.arrow(dir: SIMD3(0, 0, f.faceSign), len: 2.3, color: UIColor(red: 0.32, green: 0.81, blue: 0.40, alpha: 1))
+        let ta = IronModel.dashedArrow(dir: SIMD3(0, 0, f.faceSign), len: 2.3, color: C3D.target)
         ta.simdPosition = SIMD3<Float>(0, 0.02, Float(0.3 * f.faceSign))
         scene.rootNode.addChildNode(ta)
         targetArrow = ta
         ghost?.removeFromParentNode(); ghost = nil
+        faceKey = nil
         return true
+    }
+
+    private var faceKey: FaceClass?
+    /// 실시간 페이스 화살표 = 지금 판정색
+    func setFaceColor(_ open: Double) {
+        guard open.isFinite, let arrow = built?.helpers.childNodes.last else { return }
+        let k = FaceClass(open)
+        guard k != faceKey else { return }
+        faceKey = k
+        IronModel.tint(arrow, k.color3D)
     }
 
     func setLive(_ q: Quat) {
@@ -171,7 +180,11 @@ final class DemoScene {
             holder.simdTransform = cm(c.q, ctr).f4
             holder.addChildNode(b.headOnly.clone())
             holder.opacity = imp ? 1 : 0.45
-            if imp { holder.addChildNode(b.faceArrow.clone()) }   // 임팩트 때 페이스가 보는 쪽
+            if imp {   // 임팩트 때 페이스가 보는 쪽 = 판정색
+                let fa = b.faceArrow.clone()
+                IronModel.tint(fa, C3D.face(c.open))
+                holder.addChildNode(fa)
+            }
             g.addChildNode(holder)
             let s = imp ? (film.impact.map { Double($0.i) } ?? Double(c.i)) : Double(c.i)
             heads.append((holder, s))
@@ -212,7 +225,7 @@ final class DemoScene {
                 let p = headWorld(Quat.slerp(sm[i].q, sm[i + 1].q, Double(k) / 8), ctr)
                 if pts.last.map({ simd_distance($0, p) > 1e-3 }) ?? true { pts.append(p) }
             }
-            if let geo = IronModel.tube(pts, radius: 0.07, color: down ? Self.downColor : Self.backColor) {
+            if let geo = IronModel.tube(pts, radius: 0.07, color: down ? C3D.swingDown : C3D.swingBack) {
                 let n = SCNNode(geometry: geo)
                 g.addChildNode(n)
                 tubes.append((n, i))
@@ -248,6 +261,7 @@ final class DemoScene {
         let img = UIGraphicsImageRenderer(size: CGSize(width: s, height: s)).image { ctx in
             let c = ctx.cgContext
             let cs = CGColorSpaceCreateDeviceRGB()
+            let gold = C3D.impact
             let colors = [gold.withAlphaComponent(0.0).cgColor, gold.withAlphaComponent(0.35).cgColor, gold.withAlphaComponent(0.0).cgColor] as CFArray
             let grad = CGGradient(colorsSpace: cs, colors: colors, locations: [0.45, 0.8, 1])!
             c.drawRadialGradient(grad, startCenter: CGPoint(x: s / 2, y: s / 2), startRadius: 0, endCenter: CGPoint(x: s / 2, y: s / 2), endRadius: s / 2, options: [])

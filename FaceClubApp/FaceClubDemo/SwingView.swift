@@ -16,7 +16,7 @@ struct SwingView: View {
 
     var body: some View {
         let link = m.link
-        VStack(alignment: .leading, spacing: Space.section) {
+        VStack(alignment: .leading, spacing: Space.inner + Space.tight) {
             if !link.connected {
                 disconnected
             }
@@ -27,7 +27,7 @@ struct SwingView: View {
                 panel
             }
             if m.simOn {
-                Button("가짜 스윙") { m.fakeSwing() }.buttonStyle(.bigGhost).disabled(link.moving)
+                Button("데모 스윙") { m.fakeSwing() }.buttonStyle(.big).disabled(link.moving).opacity(link.moving ? 0.5 : 1)
             }
         }
         .padding(.horizontal, Space.screen)
@@ -50,25 +50,15 @@ struct SwingView: View {
         .onReceive(tick) { _ in frameTick() }
     }
 
-    // MARK: - 결과 숫자
+    // MARK: - 결과: 반원 게이지 (12/19 시안 10번, 7번 게이지)
 
     private var result: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
+        VStack(spacing: Space.tight) {
             Text(m.link.moving ? "스윙 중…" : m.swingCount > 0 ? "임팩트 페이스" : "클럽을 휘둘러 보세요")
-                .font(T.label).foregroundStyle(C.gray)
-            if let o = m.impactOpen {
-                let k = FaceClass(o)
-                HStack(alignment: .firstTextBaseline, spacing: Space.inner) {
-                    Text(Fmt.deg(o)).font(T.hero).foregroundStyle(k.color).contentTransition(.numericText())
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(k.name).font(T.heading).foregroundStyle(k.color)
-                }
-                .accessibilityElement(children: .combine)
-            } else {
-                Text(m.film == nil ? "—" : "다시 휘둘러 보세요").font(m.film == nil ? T.hero : T.heading).foregroundStyle(C.gray)
-            }
-            Text("열림 +, 닫힘 −, ±2° 안은 스퀘어").font(T.sub).foregroundStyle(C.gray)
+                .font(T.sub).foregroundStyle(C.gray)
+            FaceGauge(value: m.impactOpen, missed: m.film != nil && m.impactOpen == nil)
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - 3D
@@ -77,8 +67,8 @@ struct SwingView: View {
         DemoSceneView(s: s)
             .id(resetKey)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(C.deep, in: RoundedRectangle(cornerRadius: 12))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Color(hex: 0x0E0E10), in: RoundedRectangle(cornerRadius: 14))   // 3D 상자는 라이트에서도 어둡게 (레오 12/19)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay {
                 if view == "ghost" && m.film == nil {
                     Text("휘두르면 헤드가 지나간 길이 그려져요").font(T.body).foregroundStyle(C.gray)
@@ -88,19 +78,20 @@ struct SwingView: View {
                 Group {
                     if view == "ghost" {
                         HStack(spacing: 10) {
-                            Text("━ 백스윙").foregroundStyle(Color(DemoScene.backColor))
-                            Text("━ 다운스윙").foregroundStyle(Color(DemoScene.downColor))
-                            Text("◯ 임팩트").foregroundStyle(Color(DemoScene.gold))
+                            (Text("━ ").foregroundColor(Color(C3D.swingBack)) + Text("백스윙"))
+                            (Text("━ ").foregroundColor(Color(C3D.swingDown)) + Text("다운스윙"))
+                            (Text("○ ").foregroundColor(Color(C3D.impact)) + Text("임팩트"))
                         }
                     } else if m.link.headReady {
-                        Text("지금 " + Fmt.deg(m.link.open)).foregroundStyle(FaceClass(m.link.open).color)
+                        Text("지금 " + Fmt.deg(m.link.open)).foregroundStyle(Color(FaceClass(m.link.open).color3D))
                     }
                 }
-                .font(T.tinyBold).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
+                .font(T.tinyBold).foregroundStyle(C.gray).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
             }
             .overlay(alignment: .bottomTrailing) {
                 Text("끌어서 돌려 보기").font(T.tiny).foregroundStyle(C.gray).padding(10)
             }
+            .environment(\.colorScheme, .dark)
     }
 
     private func applyView() {
@@ -130,7 +121,7 @@ struct SwingView: View {
             applyView()
         }
         if view == "live" {
-            if link.headReady { s.setLive(link.q) }
+            if link.headReady { s.setLive(link.q); s.setFaceColor(link.open) }
             return
         }
         guard let f = m.film else { return }
@@ -162,13 +153,76 @@ struct SwingView: View {
 
     @ViewBuilder private var batteryChip: some View {
         if let b = m.link.battery, m.link.connected {
-            HStack(spacing: 4) {
-                Image(systemName: BatteryLevel.icon(b))
-                Text("\(BatteryLevel.percent(b))%").monospacedDigit()
+            let low = BatteryLevel.low(b)
+            HStack(spacing: 6) {
+                if low { Image(systemName: "exclamationmark.triangle.fill") } else { Circle().fill(C.text).frame(width: 7, height: 7) }
+                Text("연결됨 · \(BatteryLevel.percent(b))%").monospacedDigit().fontWeight(low ? .bold : .regular)
             }
             .font(T.label)
-            .foregroundStyle(BatteryLevel.low(b) ? C.gold : C.gray)
-            .accessibilityLabel("배터리 \(BatteryLevel.percent(b))퍼센트")
+            .foregroundStyle(C.text)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("연결됨, 배터리 \(BatteryLevel.percent(b))퍼센트" + (low ? ", 낮음" : ""))
         }
+    }
+}
+
+/// 임팩트 페이스 반원 게이지: −10° ~ +10° (넘으면 끝에 고정), 닫힘 · 스퀘어(±2°) · 열림 세 구간.
+/// 지금 판정 구간만 진하게, 나머지 25%(라이트 20%). 흰 테 동그라미 = 지금 값, 가운데 숫자 = 판정색
+struct FaceGauge: View {
+    let value: Double?
+    var missed = false
+    @Environment(\.colorScheme) private var scheme
+    static let range = 10.0
+
+    var body: some View {
+        let k = value.map { FaceClass($0) }
+        VStack(spacing: Space.tight) {
+            ZStack {
+                Canvas { ctx, size in
+                    let w = size.width, r = w * 0.4, cx = w / 2, cy = size.height - 20
+                    func pt(_ v: Double) -> CGPoint {
+                        let a = (180 + (min(max(v, -Self.range), Self.range) + Self.range) / (2 * Self.range) * 180) * .pi / 180
+                        return CGPoint(x: cx + r * cos(a), y: cy + r * sin(a))
+                    }
+                    func arc(_ a: Double, _ b: Double) -> Path {
+                        var p = Path(); p.move(to: pt(a))
+                        for i in 1...24 { p.addLine(to: pt(a + (b - a) * Double(i) / 24)) }
+                        return p
+                    }
+                    let faint = scheme == .dark ? 0.25 : 0.2
+                    let segs: [(Double, Double, FaceClass, CGLineCap)] = [(-10, -2, .c, .round), (-2, 2, .s, .butt), (2, 10, .o, .round)]
+                    for (a, b, cls, cap) in segs {
+                        ctx.stroke(arc(a, b), with: .color(cls.color.opacity(k == cls ? 1 : faint)),
+                                   style: StrokeStyle(lineWidth: 14, lineCap: cap))
+                    }
+                    if let v = value {
+                        let p = pt(v)
+                        let dot = Path(ellipseIn: CGRect(x: p.x - 10, y: p.y - 10, width: 20, height: 20))
+                        ctx.fill(dot, with: .color(C.bg))
+                        ctx.stroke(dot, with: .color(C.text), lineWidth: 4)
+                    }
+                }
+                VStack(spacing: 0) {
+                    Text(value.map { Fmt.deg($0) } ?? "—")
+                        .font(T.gauge).foregroundStyle(k?.color ?? C.gray)
+                        .lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
+                    Text(k?.name ?? (missed ? "다시 휘둘러 보세요" : " "))
+                        .font(T.cardTitle).fontWeight(.bold).foregroundStyle(k?.color ?? C.gray)
+                }
+                .padding(.top, 52)
+            }
+            .frame(width: 300, height: 170)
+            HStack {
+                Text("닫힘 −10°").foregroundStyle(C.faceClosed)
+                Spacer()
+                Text("스퀘어 ±2°").foregroundStyle(C.faceSquareText)
+                Spacer()
+                Text("+10° 열림").foregroundStyle(C.faceOpenText)
+            }
+            .font(T.label)
+            .frame(width: 300)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(value.map { "임팩트 페이스 \(Fmt.deg($0)), \(FaceClass($0).name)" } ?? "아직 스윙 없음")
     }
 }

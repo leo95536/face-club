@@ -31,7 +31,7 @@ xcodebuild test -project FaceClub.xcodeproj -scheme FaceClub -destination 'platf
 - 코드: `FaceClubDemo/` + 본 앱 `FaceClub/Core`, `UI/Iron3D.swift`, `UI/PolyMesh.swift`, `UI/Theme.swift`를 같이 씀 (본 앱 파일은 고치지 않음)
 - 3D는 헤드만 (손·그립·샤프트 없음, `docs/decisions.md` D23)
 - 테스트: `xcodebuild test -project FaceClub.xcodeproj -scheme FaceClubDemo -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO`
-- 화면 확인: `-shot connect|connected|swing|live`. 캡처는 `../docs/demo_app/`
+- 화면 확인: `-shot connect|connected|swing|live`. 캡처는 `../docs/demo_app/` (라이트·다크 짝: `*_light.png`, `*_dark.png`)
 - 펌웨어 바이트 테스트: `FaceClubDemoTests/fixtures/fw_ble_turn{0,90}.txt` = 맥에서 돌린 FaceBLE02가 보낸 값 (`python3 ../tools/fw_host_check.py`로 다시 만듦)
 
 ## 아이콘

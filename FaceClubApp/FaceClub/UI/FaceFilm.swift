@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// ① 샤프트 끝에서 내려다본 페이스 8컷 (2D). 스윙 동작은 빼고 샤프트를 축으로 돈 양(열림)만:
-///   점선 ↑ = 어드레스 때 페이스 방향, 굵은 선 = 페이스, 분홍 화살표 = 페이스가 보는 쪽. 오른쪽으로 돌면 열림(+)
+///   점선 ↑ = 어드레스 때 페이스 방향, 굵은 선 = 페이스, 화살표 = 페이스가 보는 쪽(판정색). 오른쪽으로 돌면 열림(+)
 struct FaceStrip: View {
     let film: Film
     let current: Int
@@ -37,15 +37,15 @@ struct FaceStrip: View {
                     ctx.stroke(face, with: .color(C.text), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     let tip = CGPoint(x: cx + n.x * r, y: cy + n.y * r)
                     var arrow = Path(); arrow.move(to: ctr); arrow.addLine(to: tip)
-                    let pink = Color(IronModel.arrowColor)
-                    ctx.stroke(arrow, with: .color(pink), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    let arrowC = c.open.isFinite ? FaceClass(c.open).color : C.text   // 페이스 화살표 = 판정색 (12/19)
+                    ctx.stroke(arrow, with: .color(arrowC), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     let back = CGPoint(x: -n.x * 6, y: -n.y * 6), side = CGPoint(x: -n.y * 4, y: n.x * 4)
                     var head = Path()
                     head.move(to: tip)
                     head.addLine(to: CGPoint(x: tip.x + back.x + side.x, y: tip.y + back.y + side.y))
                     head.addLine(to: CGPoint(x: tip.x + back.x - side.x, y: tip.y + back.y - side.y))
                     head.closeSubpath()
-                    ctx.fill(head, with: .color(pink))
+                    ctx.fill(head, with: .color(arrowC))
                 }
                 .frame(height: 40)
                 Text(Self.short[min(k, 7)]).font(.system(size: 9)).foregroundStyle(on ? C.text : C.gray).lineLimit(1).minimumScaleFactor(0.7)
@@ -54,13 +54,13 @@ struct FaceStrip: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
             .background(on ? C.raised : C.deep, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Color(IronModel.arrowColor) : .clear, lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? C.text : .clear, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
     }
 }
 
-/// ② 열림 곡선 (스윙 시작 → 끝). 백스윙 주황, 다운스윙 보라, 분홍 커서 = 지금 재생 중인 곳
+/// ② 열림 곡선 (스윙 시작 → 끝). 백스윙 회색, 다운스윙 글자색, 글자색 커서 = 지금 재생 중인 곳 (12/19 색표)
 struct OpenCurve: View {
     let film: Film
     let pos: Double
@@ -89,17 +89,17 @@ struct OpenCurve: View {
                 RuleMark(y: .value("0", 0)).foregroundStyle(C.text.opacity(0.2)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 ForEach(0...iTop, id: \.self) { i in
                     LineMark(x: .value("i", nx(Double(i))), y: .value("o", sm[i].open), series: .value("p", "back"))
-                        .foregroundStyle(Color(Scene3D.backColor)).lineStyle(StrokeStyle(lineWidth: 2.5))
+                        .foregroundStyle(C.swingBack).lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
                 ForEach(iTop..<sm.count, id: \.self) { i in
                     LineMark(x: .value("i", nx(Double(i))), y: .value("o", sm[i].open), series: .value("p", "down"))
-                        .foregroundStyle(Color(Scene3D.downColor)).lineStyle(StrokeStyle(lineWidth: 2.5))
+                        .foregroundStyle(C.swingDown).lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
                 if let imp = film.impact {
                     PointMark(x: .value("i", nx(Double(imp.i))), y: .value("o", imp.open)).foregroundStyle(C.gold).symbolSize(40)
                 }
-                RuleMark(x: .value("pos", nx(pos))).foregroundStyle(Color(IronModel.arrowColor).opacity(0.8)).lineStyle(StrokeStyle(lineWidth: 1.5))
-                PointMark(x: .value("pos", nx(pos)), y: .value("o", cur)).foregroundStyle(Color(IronModel.arrowColor)).symbolSize(70)
+                RuleMark(x: .value("pos", nx(pos))).foregroundStyle(C.text.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1.5))
+                PointMark(x: .value("pos", nx(pos)), y: .value("o", cur)).foregroundStyle(C.text).symbolSize(70)
             }
             .chartXScale(domain: 0...1)
             .chartYScale(domain: lo...hi)

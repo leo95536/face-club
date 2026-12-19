@@ -45,8 +45,9 @@ struct ConnectView: View {
             row("배터리") {
                 if let b = link.battery, link.connected {
                     HStack(spacing: 6) {
-                        Image(systemName: BatteryLevel.icon(b)).foregroundStyle(BatteryLevel.low(b) ? C.gold : C.text)
-                        Text("\(BatteryLevel.percent(b))%").font(T.value)
+                        if BatteryLevel.low(b) { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(C.text) }   // 주의 = 아이콘 + 굵게 (12/19)
+                        Image(systemName: BatteryLevel.icon(b)).foregroundStyle(C.text)
+                        Text("\(BatteryLevel.percent(b))%").font(T.value).fontWeight(BatteryLevel.low(b) ? .heavy : .semibold)
                         Text(String(format: "%.2fV", b)).font(T.label).monospacedDigit().foregroundStyle(C.gray)
                     }
                 } else {
@@ -83,17 +84,17 @@ struct ConnectView: View {
     @ViewBuilder private var calStatus: some View {
         let link = m.link
         if !link.hasHead {
-            Text("예전 펌웨어").font(T.body).foregroundStyle(C.gold)
+            Warn("예전 펌웨어")
         } else if link.headReady && link.cal.grade != "GOOD" {
-            Label("잡힘 · 확인", systemImage: "exclamationmark.circle.fill").font(T.body).foregroundStyle(C.gold)
+            Warn("잡힘 · 확인")
         } else if link.headReady {
-            Label("잡힘", systemImage: "checkmark.circle.fill").font(T.body).foregroundStyle(C.green)
+            Label("잡힘", systemImage: "checkmark.circle.fill").font(T.body).foregroundStyle(C.text)
         } else if link.cal.state == .done {
             Text("어드레스에서 잠깐 멈추세요").font(T.body).foregroundStyle(C.gray)
         } else if link.cal.state.calibrating {
-            Text("보정 중").font(T.body).foregroundStyle(C.gold)
+            Text("보정 중").font(T.body).foregroundStyle(C.text)
         } else {
-            Text("필요").font(T.body).foregroundStyle(C.gold)
+            Warn("필요")
         }
     }
 
@@ -170,23 +171,40 @@ struct ConnectView: View {
     }
 }
 
-/// 상태 칩 (작은 둥근 알약)
+/// 상태 칩 (작은 둥근 알약). 색 없이: 연결됨·준비됨 = 글자색 점, 주의 = ⚠ + 굵게 (12/19 색표, 노랑은 임팩트에만)
 struct StatusChip: View {
     enum State { case off, searching, connected, ready }
     let state: State
 
     var body: some View {
-        let (text, color): (String, Color) = switch state {
-        case .off: ("연결 안 됨", C.gray)
-        case .searching: ("찾는 중", C.gold)
-        case .connected: ("연결됨", C.gold)
-        case .ready: ("준비됨", C.green)
-        }
         HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(text).font(T.labelBold).foregroundStyle(color)
+            switch state {
+            case .off: Circle().stroke(C.gray, lineWidth: 1.5).frame(width: 7, height: 7)
+            case .searching: Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
+            case .connected, .ready: Circle().fill(C.text).frame(width: 7, height: 7)
+            }
+            Text(text).font(state == .searching ? T.labelBold.weight(.heavy) : T.labelBold)
         }
+        .foregroundStyle(state == .off ? C.gray : C.text)
         .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(color.opacity(0.14), in: Capsule())
+        .background(C.raised, in: Capsule())
+    }
+
+    private var text: String {
+        switch state {
+        case .off: "연결 안 됨"
+        case .searching: "찾는 중"
+        case .connected: "연결됨"
+        case .ready: "준비됨"
+        }
+    }
+}
+
+/// 주의 표시: ⚠ 아이콘 + 굵은 글자 (글자색)
+struct Warn: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill").font(T.body.weight(.bold)).foregroundStyle(C.text)
     }
 }

@@ -252,7 +252,7 @@ enum IronModel {
         for n in [fer, shaft, grip] { club.addChildNode(n) }
         // 보조 표시: 토우 점, 페이스 방향 화살표 (모델과 함께 돎)
         let helpers = SCNNode()
-        let toe = SCNNode(geometry: SCNSphere(radius: 0.026)); toe.geometry?.firstMaterial = unlit(UIColor(red: 0.99, green: 0.77, blue: 0.10, alpha: 1))
+        let toe = SCNNode(geometry: SCNSphere(radius: 0.026)); toe.geometry?.firstMaterial = unlit(C3D.neutral)   // 금색은 임팩트에만 (12/19)
         toe.simdPosition = SIMD3<Float>(0.575, 0.34, Float(-0.05 - tl * 0.34))
         helpers.addChildNode(toe)
         // 페이스 법선: 페이스 면 z' = z − tan(loft)·y 이므로 법선 ∝ (0, tan(loft), 1)
@@ -270,8 +270,40 @@ enum IronModel {
                      headCenter: SIMD3(0.03, 0.30, -0.025 - tl * 0.30))
     }
 
-    /// 페이스 수직 화살표 색: 진한 분홍 (판정색 빨강·초록·하늘, 길 주황·보라, 타깃 초록과 겹치지 않게)
-    static let arrowColor = UIColor(red: 1.0, green: 0.24, blue: 0.65, alpha: 1)
+    /// 페이스 수직 화살표 기본색 (판정이 정해지기 전). 판정이 있으면 tint(_:_:)로 그때 판정색 (12/19 색표, 예전 분홍)
+    static let arrowColor = C3D.neutral
+
+    /// 노드 안 모든 도형을 한 색으로. clone()은 도형·재질을 같이 쓰므로 바꿀 때 복사해서 다른 노드에 번지지 않게
+    static func tint(_ node: SCNNode, _ c: UIColor) {
+        node.enumerateHierarchy { n, _ in
+            guard let g = n.geometry else { return }
+            if (g.firstMaterial?.diffuse.contents as? UIColor) == c { return }
+            let g2 = g.copy() as! SCNGeometry
+            g2.materials = [unlit(c)]
+            n.geometry = g2
+        }
+    }
+
+    /// 점선 화살표 (목표 방향). 짧은 원기둥 여러 개 + 원뿔
+    static func dashedArrow(dir: SIMD3<Double>, len: Double, color: UIColor, dash: Double = 0.14, gap: Double = 0.1) -> SCNNode {
+        let g = SCNNode()
+        let headLen = 0.16
+        var y = 0.0
+        while y + dash <= len - headLen {
+            let seg = SCNNode(geometry: SCNCylinder(radius: 0.014, height: dash))
+            seg.geometry?.firstMaterial = unlit(color)
+            seg.position.y = Float(y + dash / 2)
+            g.addChildNode(seg)
+            y += dash + gap
+        }
+        let tip = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.05, height: headLen))
+        tip.geometry?.firstMaterial = unlit(color)
+        tip.position.y = Float(len - headLen / 2)
+        g.addChildNode(tip)
+        let q = simd_quatd(from: SIMD3(0, 1, 0), to: simd_normalize(dir))
+        g.simdOrientation = simd_quatf(ix: Float(q.imag.x), iy: Float(q.imag.y), iz: Float(q.imag.z), r: Float(q.real))
+        return g
+    }
 
     static func unlit(_ c: UIColor) -> SCNMaterial {
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = c; m.isDoubleSided = true; return m
@@ -353,12 +385,12 @@ enum IronModel {
         let w: CGFloat = 220, h: CGFloat = 96
         let img = UIGraphicsImageRenderer(size: CGSize(width: w, height: h)).image { _ in
             let p = NSMutableParagraphStyle(); p.alignment = .center
-            let c = FaceClass(open).color
+            let c = C3D.face(open)
             (name as NSString).draw(in: CGRect(x: 0, y: 4, width: w, height: 40), withAttributes: [
                 .font: UIFont.systemFont(ofSize: impact ? 34 : 28, weight: impact ? .bold : .regular),
-                .foregroundColor: impact ? UIColor(red: 0.99, green: 0.77, blue: 0.10, alpha: 1) : UIColor(white: 0.85, alpha: 1), .paragraphStyle: p])
+                .foregroundColor: impact ? C3D.impact : UIColor(white: 0.85, alpha: 1), .paragraphStyle: p])
             (Fmt.deg(open) as NSString).draw(in: CGRect(x: 0, y: 46, width: w, height: 46), withAttributes: [
-                .font: UIFont.systemFont(ofSize: impact ? 38 : 30, weight: .heavy), .foregroundColor: UIColor(c), .paragraphStyle: p])
+                .font: UIFont.systemFont(ofSize: impact ? 38 : 30, weight: .heavy), .foregroundColor: c, .paragraphStyle: p])
         }
         let plane = SCNPlane(width: impact ? 1.7 : 1.4, height: impact ? 0.74 : 0.61)
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.isDoubleSided = true

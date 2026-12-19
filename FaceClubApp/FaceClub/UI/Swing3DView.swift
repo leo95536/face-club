@@ -20,8 +20,8 @@ final class Scene3D {
     static let stepSec = 0.7
     static let downShift = 2.15                       // '전체'에서 다운스윙 손을 오른쪽으로 옮기는 거리 (클럽 길이 배수)
     static let extra = [2, 2, 2, 2, 5, 3, 2]          // 단계 사이 보조 헤드 수
-    static let backColor = UIColor(red: 1, green: 0.66, blue: 0.30, alpha: 1)   // #ffa94d
-    static let downColor = UIColor(red: 0.69, green: 0.59, blue: 0.99, alpha: 1) // #b197fc
+    static let backColor = C3D.swingBack     // 12/19 색표: 백스윙 회색 (예전 주황)
+    static let downColor = C3D.swingDown     // 다운스윙 흰색 85% (예전 보라)
 
     let scene = SCNScene()
     let camera = SCNNode()
@@ -96,11 +96,21 @@ final class Scene3D {
         modelNode.addChildNode(b.club)
         modelNode.addChildNode(b.helpers)
         targetArrow?.removeFromParentNode()
-        let ta = IronModel.arrow(dir: SIMD3(0, 0, f.faceSign), len: 2.3, color: UIColor(red: 0.32, green: 0.81, blue: 0.40, alpha: 1))
+        let ta = IronModel.dashedArrow(dir: SIMD3(0, 0, f.faceSign), len: 2.3, color: C3D.target)   // 목표 방향 점선 (예전 초록)
         ta.simdPosition = SIMD3<Float>(0, 0.02, Float(0.3 * f.faceSign))
         scene.rootNode.addChildNode(ta)
         targetArrow = ta
         ghostKey = ""
+    }
+
+    private var faceKey: FaceClass?
+    /// 실시간 페이스 화살표 = 지금 판정색
+    func setFaceColor(_ open: Double) {
+        guard open.isFinite, let arrow = built?.helpers.childNodes.last else { return }
+        let k = FaceClass(open)
+        guard k != faceKey else { return }
+        faceKey = k
+        IronModel.tint(arrow, k.color3D)
     }
 
     func setHelpers(_ on: Bool) { grid.isHidden = !on; targetArrow?.isHidden = !on; built?.helpers.isHidden = !on }
@@ -170,7 +180,8 @@ final class Scene3D {
             let ctr = k >= 4 ? C2 : C
             holder.simdTransform = (cm(c.q, ctr)).f4
             holder.addChildNode(b.club.clone())
-            let fa = b.faceArrow.clone()      // 페이스가 가리키는 쪽
+            let fa = b.faceArrow.clone()      // 페이스가 가리키는 쪽 (그 단계 판정색)
+            IronModel.tint(fa, C3D.face(c.open))
             holder.addChildNode(fa)
             arrows.append(fa)
             holder.opacity = imp ? 1 : 0.35 + 0.06 * CGFloat(k)
@@ -240,7 +251,7 @@ final class Scene3D {
             guard walked >= 1.3 else { continue }
             walked = 0
             let dir = simd_normalize(M.rotationOnly.point(b.faceNormal))
-            let a = IronModel.arrow(dir: dir, len: 2.0, color: IronModel.arrowColor, thick: 3.6)
+            let a = IronModel.arrow(dir: dir, len: 2.0, color: C3D.face(sm[min(Int(sv), sm.count - 1)].open), thick: 3.6)
             a.simdPosition = SIMD3<Float>(p)
             a.isHidden = true
             g.addChildNode(a)
@@ -366,7 +377,7 @@ struct GhostPanel: View {
                     HStack(spacing: 8) {
                         Text("━ 백스윙").foregroundStyle(Color(Scene3D.backColor))
                         Text("━ 다운스윙").foregroundStyle(Color(Scene3D.downColor))
-                        Text("➜ 페이스").foregroundStyle(Color(IronModel.arrowColor))
+                        Text("➜ 페이스(판정색)").foregroundStyle(C.text)
                     }
                     .font(T.tiny).padding(6).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6)).padding(10)
                 }
@@ -510,7 +521,7 @@ struct Swing3DView: View {
         .onChange(of: ghostOn) { _, on in if !on { s.preset(view); resetKey += 1 } }
         .onReceive(tick) { _ in
             s.setGravity(link.cal.gravity)
-            if !ghostOn && link.headReady { s.setLive(link.q) }
+            if !ghostOn && link.headReady { s.setLive(link.q); s.setFaceColor(link.open) }
         }
     }
 

@@ -13,12 +13,20 @@ enum C {
     static let text = dyn(0xFFFFFF, 0x1C1C1E)      // 본문 글자 (예전 .white)
     static let onText = dyn(0x000000, 0xFFFFFF)    // 본문 색 바탕(주 버튼) 위 글자
     static let text2 = dyn(0xEBEBF5, 0x3C3C43, alpha: 0.86)
-    static let gray = dyn(0x8E8E93, 0x8A8A8E)
-    // 판정색: 채도를 낮춘 세 가지 (열림·스퀘어·닫힘). 라이트에선 흰 바탕에서 읽히게 조금 진하게
-    static let red = dyn(0xFF7A59, 0xE5532F)
-    static let green = dyn(0x34D399, 0x0E9F6E)
-    static let sky = dyn(0x5AA9FF, 0x2B7BDA)
-    static let gold = dyn(0xFFD60A, 0xD9A100)      // 임팩트·별
+    static let gray = dyn(0x8E8E93, 0x6C6C70)      // 보조 글자 (라이트 12/19: #8A8A8E → #6C6C70, 글자 대비 4.5:1)
+    // 색 = 뜻 (12/19 색표, docs/design/system.md "색"). 화면은 이 뜻 이름만 쓴다. 한 색 = 한 뜻
+    static let faceOpen = dyn(0xFF7A59, 0xE5532F)          // 열림: 큰 숫자, 게이지 열림 구간
+    static let faceOpenText = dyn(0xFF7A59, 0xD0461F)      //   라이트 작은 글자
+    static let faceSquare = dyn(0x34D399, 0x0E9F6E)        // 스퀘어 (±2°)
+    static let faceSquareText = dyn(0x34D399, 0x0E7F58)
+    static let faceClosed = dyn(0x5AA9FF, 0x2B7BDA)        // 닫힘
+    static let impact = dyn(0xFFD60A, 0xD9A100)            // 임팩트에만 (노랑·금색은 다른 데 쓰지 않음)
+    static let impactText = dyn(0xFFD60A, 0x8A6700)
+    // 예전 이름 (본 앱 화면이 아직 씀, 값은 위와 같음)
+    static let red = faceOpen
+    static let green = faceSquare
+    static let sky = faceClosed
+    static let gold = impact
     static let blue = text                         // (예전 파란 주 버튼 자리) 주 버튼 = 본문 색
     static let okGreen = text
     static let link = dyn(0xEBEBF5, 0x3C3C43, alpha: 0.9)
@@ -55,6 +63,7 @@ enum T {
     static let screen = Font.largeTitle.weight(.bold)     // 34 탭 첫 화면 큰 제목
     // 숫자 (둥근 고정폭). 글자 크기 설정을 따라 커지되 상한을 둠 (D11: 본문만 커지고 숫자는 그대로라 어긋났음)
     static var hero: Font { .num(Scale.s(72, max: 1.25), .heavy) }    // 결과 큰 숫자
+    static var gauge: Font { .num(Scale.s(60, max: 1.2), .heavy) }    // 게이지 가운데 숫자 (데모 스윙 화면, 12/19)
     static var stat: Font { .num(Scale.s(26, max: 1.5), .bold) }      // 숫자 칸 (평균 / 스퀘어 / 예측 적중)
     static var date: Font { .num(Scale.s(24, max: 1.5), .bold) }      // 날짜 머리
     static var value: Font { .num(Scale.s(15, max: 1.6), .semibold) } // 목록 줄 값
@@ -80,7 +89,31 @@ extension Color {
 }
 
 extension FaceClass {
-    var color: Color { switch self { case .o: C.red; case .s: C.green; case .c: C.sky } }
+    var color: Color { switch self { case .o: C.faceOpen; case .s: C.faceSquare; case .c: C.faceClosed } }
+    /// 작은 글자용 (라이트에서 조금 더 진함)
+    var textColor: Color { switch self { case .o: C.faceOpenText; case .s: C.faceSquareText; case .c: C.faceClosed } }
+    /// 3D 상자 안 (라이트에서도 어두운 상자라 다크 값)
+    var color3D: UIColor { switch self { case .o: C3D.faceOpen; case .s: C3D.faceSquare; case .c: C3D.faceClosed } }
+}
+
+/// 3D 잔상·실시간 상자 색. 상자는 라이트에서도 늘 어둡다 (레오 12/19 "어둡게 두기") → 값 하나
+enum C3D {
+    static let swingBack = UIColor(hex: 0x636366)                  // 백스윙 길 (예전 주황)
+    static let swingDown = UIColor(white: 1, alpha: 0.85)          // 다운스윙 길 (예전 보라)
+    static let target = UIColor(hex: 0x8E8E93)                     // 목표 방향 점선 (예전 초록, 스퀘어와 겹쳐서)
+    static let impact = UIColor(hex: 0xFFD60A)                     // 임팩트 고리·글자 (예전 #FCC41A)
+    static let neutral = UIColor(white: 0.85, alpha: 1)            // 판정이 없는 표시 (토우 점, 움직이는 화살표)
+    static let faceOpen = UIColor(hex: 0xFF7A59)
+    static let faceSquare = UIColor(hex: 0x34D399)
+    static let faceClosed = UIColor(hex: 0x5AA9FF)
+    /// 페이스 화살표 = 그때의 판정색
+    static func face(_ open: Double) -> UIColor { open.isFinite ? FaceClass(open).color3D : neutral }
+}
+
+extension C {
+    /// 2D 그래프(라이트·다크 바탕) 위 스윙 길: 백스윙은 옅게, 다운스윙은 글자색으로
+    static let swingBack = dyn(0x636366, 0xAEAEB2)
+    static let swingDown = dyn(0xFFFFFF, 0x1C1C1E, alpha: 0.85)
 }
 
 enum Fmt {
