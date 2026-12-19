@@ -227,7 +227,12 @@ extension SensorLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
         guard let d = ch.value else { return }
-        switch ch.uuid {
+        receive(ch.uuid, d)
+    }
+
+    /// 특성 값 하나를 읽어 handle*로 넘김 (펌웨어가 보낸 바이트를 그대로 넣어 테스트할 수 있게 따로 둠)
+    func receive(_ uuid: CBUUID, _ d: Data) {
+        switch uuid {
         case FCUUID.state: if let b = d.first { handleState(still: b == 1) }
         case FCUUID.angles: handleAngles(x: Double(d.f32(0)), y: Double(d.f32(4)), z: Double(d.f32(8)))
         case FCUUID.battery: handleBattery(d.f32(0))

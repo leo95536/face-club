@@ -1,3 +1,4 @@
+import CoreBluetooth
 import SceneKit
 import XCTest
 @testable import FaceClubDemo
@@ -58,5 +59,58 @@ final class DemoTests: XCTestCase {
             if let g = n.geometry as? SCNSphere, g.radius > 0.1 { spheres += 1 }   // 본 앱 잔상의 손 공 (반지름 0.16)
         }
         XCTAssertEqual(spheres, 0)
+    }
+
+    // MARK: - 펌웨어가 보낸 바이트 그대로 (v0.4.0 보정 결과를 데모 앱이 그대로 쓰는지)
+
+    /// tools/fw_host_check.py가 FaceBLE02.ino(C++)를 맥에서 돌려 보낸 값을 적은 파일을 그대로 SensorLink에 넣는다.
+    /// 첫 줄: "# chk <10° 열기 확인 ms> <그때 펌웨어 open> ..." · 나머지: "<ms> <특성 끝 두 자리> <16진수>"
+    private func replay(_ name: String, until: (Int, Double) -> Int = { chk, _ in chk }) throws -> (DemoModel, Double) {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("fixtures/\(name).txt")
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        let head = lines[0].split(separator: " ")
+        let chk = Int(head[2])!, fwOpen = Double(head[3])!
+        let end = until(chk, fwOpen)
+        let m = DemoModel()
+        m.link.conn = .connected            // 실제 연결에서는 특성을 찾으며 정해지는 값
+        m.link.hasHead = true
+        for l in lines.dropFirst() {
+            let p = l.split(separator: " ")
+            guard p.count == 3, let ms = Int(p[0]), ms <= end else { continue }
+            var d = Data(); var i = p[2].startIndex
+            while i < p[2].endIndex { let j = p[2].index(i, offsetBy: 2); d.append(UInt8(p[2][i..<j], radix: 16)!); i = j }
+            m.link.receive(CBUUID(string: "19B100\(p[1])-E8F2-537E-4F6C-D104768A1214"), d)
+        }
+        return (m, fwOpen)
+    }
+
+    func testFirmwareBytesCalibratedOpen() throws {
+        var opens: [Double] = []
+        for name in ["fw_ble_turn0", "fw_ble_turn90"] {
+            let (m, fwOpen) = try replay(name)
+            let link = m.link
+            XCTAssertEqual(link.cal.state, .done, name)
+            XCTAssertEqual(link.cal.grade, "GOOD", name)
+            XCTAssertTrue(m.ready, name)                                  // 데모: 연결 + 헤드 기준 잡힘 → [스윙 보기]
+            XCTAssertNil(ConnectView.warnText(link.cal), name)
+            XCTAssertEqual(link.open, fwOpen, accuracy: 0.1, name)        // 펌웨어 계산값이 그대로 화면 값
+            XCTAssertEqual(link.open, 10, accuracy: 0.5, name)            // 페이스 10° 열기 (시뮬레이션 기준 ±0.5°)
+            // 3D가 쓰는 쿼터니언도 같은 열림: 헤드 좌표 x(샤프트) 둘레 트위스트
+            let tw = 2 * atan2(link.q.x, link.q.w) * 180 / .pi
+            XCTAssertEqual(tw, link.open, accuracy: 0.5, name)
+            // 오른손: 어드레스 중력으로 3D 헤드 방향을 정함 (HeadFrame: down.x ≥ 0 → 오른손)
+            XCTAssertGreaterThan(link.cal.gravity.x, 0, name)
+            let s = DemoScene()
+            XCTAssertTrue(s.setGravity(link.cal.gravity))
+            opens.append(link.open)
+        }
+        XCTAssertEqual(opens[0], opens[1], accuracy: 0.5)                 // 센서를 90° 돌려 붙여도 같은 값
+    }
+
+    func testWarnTexts() {
+        XCTAssertNotNil(ConnectView.warnText(CalStatus(state: .done, reason: CalWarn.sign.rawValue, quality: 2, shaftGravity: 152)))
+        XCTAssertNotNil(ConnectView.warnText(CalStatus(state: .done, reason: CalWarn.reattach.rawValue, quality: 2, shaftGravity: 28)))
+        XCTAssertNil(ConnectView.warnText(CalStatus(state: .done, reason: CalWarn.addrPending.rawValue, quality: 2, shaftGravity: 28)))
+        XCTAssertNil(ConnectView.warnText(CalStatus(state: .openClose)))
     }
 }

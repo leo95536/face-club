@@ -84,6 +84,8 @@ struct ConnectView: View {
         let link = m.link
         if !link.hasHead {
             Text("예전 펌웨어").font(T.body).foregroundStyle(C.gold)
+        } else if link.headReady && link.cal.grade != "GOOD" {
+            Label("잡힘 · 확인", systemImage: "exclamationmark.circle.fill").font(T.body).foregroundStyle(C.gold)
         } else if link.headReady {
             Label("잡힘", systemImage: "checkmark.circle.fill").font(T.body).foregroundStyle(C.green)
         } else if link.cal.state == .done {
@@ -102,6 +104,8 @@ struct ConnectView: View {
         VStack(spacing: Space.inner) {
             if link.connected && link.hasHead && !link.headReady && !m.simOn {
                 calibrationGuide
+            } else if link.connected && !m.simOn, let w = Self.warnText(link.cal) {
+                warnCard(w)
             }
             switch link.conn {
             case .off:
@@ -113,9 +117,35 @@ struct ConnectView: View {
                 Button("취소") { m.disconnect() }.font(T.cardTitle).foregroundStyle(C.gray)
             case .connected:
                 Button("스윙 보기") { path = [.swing] }.buttonStyle(.big).disabled(!m.ready).opacity(m.ready ? 1 : 0.4)
-                Button("연결 끊기") { m.disconnect() }.font(T.cardTitle).foregroundStyle(C.gray).padding(.top, Space.tight)
+                HStack(spacing: Space.section) {
+                    if link.hasHead && !m.simOn && link.cal.state == .done {   // 센서를 다시 붙였을 때 (D25)
+                        Button("다시 보정") { link.send(.startCal) }.font(T.cardTitle).foregroundStyle(C.gray)
+                    }
+                    Button("연결 끊기") { m.disconnect() }.font(T.cardTitle).foregroundStyle(C.gray)
+                }
+                .padding(.top, Space.tight)
             }
         }
+    }
+
+    /// 보정은 끝났지만 펌웨어가 경고를 보낸 경우 (19b10006 둘째 바이트, 본 앱 보정 화면과 같은 뜻)
+    static func warnText(_ c: CalStatus) -> String? {
+        guard c.state == .done else { return nil }
+        let w = c.warn
+        if w.contains(.sign) { return "열기·기울이기 방향이 반대로 잡혔어요. 페이스를 \"먼저 열고\" 닫았는지 확인하고 다시 보정하세요." }
+        if w.contains(.reattach) { return "센서를 다시 붙인 것 같아요 (중력 방향이 30° 넘게 달라짐). 다시 보정하세요." }
+        if w.contains(.mixed) { return "열고 닫을 때 다른 방향 회전이 섞였어요. 한 방향으로만 천천히 다시 보정하면 더 정확해요." }
+        if w.contains(.loft) { return "기울이기 검증이 10° 넘게 어긋났어요 (품질 \(String(format: "%.0f", c.quality))°). 다시 보정하면 더 정확해요." }
+        return nil
+    }
+
+    private func warnCard(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.inner) {
+            Text("헤드 기준 확인").font(T.heading)
+            Text(text).font(T.sub).foregroundStyle(C.gray)
+            Button("다시 보정") { m.link.send(.startCal) }.buttonStyle(.bigGhost)
+        }
+        .cardStyle()
     }
 
     /// 실제 클럽: 보정 안내 한 장 (단계 문구는 본 앱과 같은 calStepText)

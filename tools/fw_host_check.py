@@ -44,9 +44,9 @@ def build(tmp):
     return exe
 
 
-def run_case(exe, tmp, seed, first=+1):
+def run_case(exe, tmp, seed, first=+1, mount=None, ble_log=None):
     rng = np.random.default_rng(seed)
-    mount = S.random_mount(rng)
+    mount = S.random_mount(rng) if mount is None else mount
     w = RecWorld(mount, rng.uniform(-3, 3, 3), rng)
     w.boot()
     w.hold(1.2)                       # 펌웨어 setup()(영점 2.1초)이 끝날 때까지 정지
@@ -66,7 +66,9 @@ def run_case(exe, tmp, seed, first=+1):
     with open(path, "wb") as f:
         for row in w.trace:
             f.write(struct.pack("<6h", *row))
-    out = subprocess.run([exe, path, str(k_ms), str(chk1), str(chk2)], capture_output=True, text=True, check=True).stdout
+    env = dict(os.environ)
+    if ble_log: env["FW_BLE_LOG"] = ble_log      # 연결된 것으로 치고 보낸 값을 파일로 (앱 수신 테스트용)
+    out = subprocess.run([exe, path, str(k_ms), str(chk1), str(chk2)], capture_output=True, text=True, check=True, env=env).stdout
     chks = [l.split() for l in out.splitlines() if l.startswith("CHK")]
     axes = [l.split() for l in out.splitlines() if l.startswith("AXES")][0]
     cal = [l.split() for l in out.splitlines() if l.startswith("CAL")][0]
@@ -75,6 +77,7 @@ def run_case(exe, tmp, seed, first=+1):
     s_c = np.array([float(x) for x in axes[1:4]])
     n_c = np.array([float(x) for x in axes[4:7]])
     return {
+        "chk_ms": [chk1, chk2],
         "py_open": [py1[0], py2[0]], "fw_open": fw_open,
         "s_err": S.vec_angle_deg(s_c, fw.s) if fw.cal_state == S.CAL_DONE else float('nan'),
         "n_err": S.vec_angle_deg(n_c, fw.n) if fw.cal_state == S.CAL_DONE else float('nan'),
@@ -83,6 +86,20 @@ def run_case(exe, tmp, seed, first=+1):
         "py_sg": fw.results.get("s_g_deg", float('nan')), "fw_sg": float(cal[4]),
         "events": events,
     }
+
+
+FIXTURES = os.path.join(HERE, "..", "FaceClubApp", "FaceClubDemoTests", "fixtures")
+
+
+def decode_log(path):
+    """펌웨어가 보낸 값(헤드 각도 05, 보정 상태 06) 읽기 — 앱 SensorLink와 같은 형식"""
+    last_open, cal = {}, None
+    for line in open(path):
+        ms, ch, hx = line.split()
+        b = bytes.fromhex(hx)
+        if ch == "05": last_open[int(ms)] = struct.unpack("<3f", b)[0]
+        if ch == "06": cal = (b[0], b[1], struct.unpack("<f", b[2:6])[0])
+    return last_open, cal
 
 
 def main():
@@ -106,6 +123,27 @@ def main():
                 for e in r["events"]:
                     print("    " + e)
                 print()
+        # 센서를 90° 돌려 붙인 경우: 펌웨어 C++로 보정 → 10° 열기. 보낸 값은 앱 테스트용으로 저장
+        print()
+        print("| 뒷면 장착 방향 | 보정 (FW) | 10° 열기 open (Py/FW) | 앱으로 보낸 마지막 open (10° 열기 확인 시각) | 보낸 보정 상태 |")
+        print("|---|---|---|---|---|")
+        os.makedirs(FIXTURES, exist_ok=True)
+        for turn in (0, 90):
+            log = os.path.join(FIXTURES, f"fw_ble_turn{turn}.txt")
+            r = run_case(exe, tmp, 55, +1, mount=S.back_mount(turn), ble_log=log)
+            sent, cal = decode_log(log)
+            t1 = r["chk_ms"][0]
+            before = [v for ms, v in sent.items() if ms <= t1]
+            sent_open = before[-1] if before else float('nan')
+            ok = (r["fw_state"] == "DONE" and abs(r["fw_open"][0] - 10) <= 0.5 and abs(sent_open - r["fw_open"][0]) < 0.2
+                  and cal is not None and cal[0] == 5)
+            ok_all &= ok
+            print(f"| {turn}° | {r['fw_state']} | {r['py_open'][0]:.2f} / {r['fw_open'][0]:.2f} | {sent_open:.2f}° | "
+                  f"상태 {cal[0] if cal else '-'}, 경고 {cal[1] if cal else '-':#x}, 품질 {cal[2] if cal else float('nan'):.1f}° | {'통과' if ok else '실패'}")
+            # 테스트 파일에 확인 시각을 같이 남김 (첫 줄)
+            body = open(log).read()
+            with open(log, "w") as f:
+                f.write(f"# chk {r['chk_ms'][0]} {r['fw_open'][0]:.4f} {r['chk_ms'][1]} {r['fw_open'][1]:.4f}\n" + body)
     print("전체:", "펌웨어와 시뮬레이터 일치" if ok_all else "차이 있음")
     sys.exit(0 if ok_all else 1)
 

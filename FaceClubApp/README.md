@@ -32,6 +32,7 @@ xcodebuild test -project FaceClub.xcodeproj -scheme FaceClub -destination 'platf
 - 3D는 헤드만 (손·그립·샤프트 없음, `docs/decisions.md` D23)
 - 테스트: `xcodebuild test -project FaceClub.xcodeproj -scheme FaceClubDemo -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO`
 - 화면 확인: `-shot connect|connected|swing|live`. 캡처는 `../docs/demo_app/`
+- 펌웨어 바이트 테스트: `FaceClubDemoTests/fixtures/fw_ble_turn{0,90}.txt` = 맥에서 돌린 FaceBLE02가 보낸 값 (`python3 ../tools/fw_host_check.py`로 다시 만듦)
 
 ## 아이콘
 `docs/ios_app/icon.png` 미리보기. 원본 1024px은 `FaceClub/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png` (임시 디자인).

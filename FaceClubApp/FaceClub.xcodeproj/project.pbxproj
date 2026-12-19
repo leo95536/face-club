@@ -10,6 +10,7 @@
 		02739546F51E44E2DF9829CF /* SwingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5033164633DE63F3C5A60C50 /* SwingAnalyzer.swift */; };
 		058AACA61CC8F444E6F95948 /* DemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F142485ABD860A6DD83BC965 /* DemoApp.swift */; };
 		1566A6B3D03CE4B24724D5E4 /* Charts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F90C2C85BB63C9FCE207273 /* Charts.swift */; };
+		19035AC7CC29FCC3BBC9F962 /* fw_ble_turn0.txt in Resources */ = {isa = PBXBuildFile; fileRef = BFCA878164190E0652598DBC /* fw_ble_turn0.txt */; };
 		20E51D68AA1562D7C2CB4227 /* DemoModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A45851221073DCF1C2AD9FA6 /* DemoModel.swift */; };
 		219635094E698407B70C5EFB /* ZZCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F24A3F137ECD1196CC0FA1C /* ZZCleanupTests.swift */; };
 		28A1B324D8CA2464E93CD699 /* Iron3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9994217FEAEA87A8E0935 /* Iron3D.swift */; };
@@ -41,6 +42,7 @@
 		C1E23ED359345FAAF4C6D9EC /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA049B6753E7FDF9C84105F /* DemoData.swift */; };
 		C2737EA16ADB4F94AAEE8B79 /* LegacyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */; };
 		C48CEEA3A8932AB2AA8F7F7E /* PracticeData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A878357BF21CDC252447946 /* PracticeData.swift */; };
+		C7222E04BE08E2716543A9AF /* fw_ble_turn90.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1B6793913F0AC5FB1AB2F9D6 /* fw_ble_turn90.txt */; };
 		CA133A7B63F641657F3DED8B /* PolyMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D6DA0256296F15A5917CB1 /* PolyMesh.swift */; };
 		DC748F65ECA3D05A29D2F811 /* Swing3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FB8757AC732AAB57164CBB2 /* Swing3DView.swift */; };
 		DEBAB640B549AF23C6DB0B5F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBBC71864105C8DA1AF08A0 /* Theme.swift */; };
@@ -81,6 +83,7 @@
 		0F90C2C85BB63C9FCE207273 /* Charts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charts.swift; sourceTree = "<group>"; };
 		130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModel.swift; sourceTree = "<group>"; };
 		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1B6793913F0AC5FB1AB2F9D6 /* fw_ble_turn90.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = fw_ble_turn90.txt; sourceTree = "<group>"; };
 		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
 		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
@@ -107,6 +110,7 @@
 		A8361A5119F13C57519C3A1D /* DemoScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoScene.swift; sourceTree = "<group>"; };
 		BA4DFAF8F8AA469DCF30C76E /* Simulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulator.swift; sourceTree = "<group>"; };
 		BFA049B6753E7FDF9C84105F /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
+		BFCA878164190E0652598DBC /* fw_ble_turn0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = fw_ble_turn0.txt; sourceTree = "<group>"; };
 		C3ECEF1ABBF890E6A563B7CD /* FaceClubDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClubDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF35581F7B74E0D451550DD4 /* FaceFilm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceFilm.swift; sourceTree = "<group>"; };
 		D1D820748E8F2F48F938D740 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -160,6 +164,15 @@
 			path = Core;
 			sourceTree = "<group>";
 		};
+		333E70B4BC01D9DD41393399 /* fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				BFCA878164190E0652598DBC /* fw_ble_turn0.txt */,
+				1B6793913F0AC5FB1AB2F9D6 /* fw_ble_turn90.txt */,
+			);
+			path = fixtures;
+			sourceTree = "<group>";
+		};
 		4BCC1645AA24D7F4F8493FDA /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -174,6 +187,7 @@
 			isa = PBXGroup;
 			children = (
 				81494E83B79BAEF2218BA1EF /* DemoTests.swift */,
+				333E70B4BC01D9DD41393399 /* fixtures */,
 			);
 			path = FaceClubDemoTests;
 			sourceTree = "<group>";
@@ -303,6 +317,7 @@
 			buildConfigurationList = 17FAC3CA496A4D66383F4F87 /* Build configuration list for PBXNativeTarget "FaceClubDemoTests" */;
 			buildPhases = (
 				B598DABE11EC7402071EE6D9 /* Sources */,
+				67AB04426147368C68414CAB /* Resources */,
 			);
 			buildRules = (
 			);
@@ -395,6 +410,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				7C9D8695A23F1CDC040E6B47 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		67AB04426147368C68414CAB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				19035AC7CC29FCC3BBC9F962 /* fw_ble_turn0.txt in Resources */,
+				C7222E04BE08E2716543A9AF /* fw_ble_turn90.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

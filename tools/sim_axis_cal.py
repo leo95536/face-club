@@ -615,6 +615,50 @@ def extra_lefty(rng):
     return ok, f"왼손 골퍼: s-중력 {fw.results['s_g_deg']:.1f}°, det {fw.results['det']:.3f}, 로프트 부호 경고 {'예' if fw.warn & WARN_SIGN else '아니오'}"
 
 
+def mat_to_quat(R):
+    """회전 행렬(열 = 센서 축의 월드 방향) → 쿼터니언 [w, x, y, z]"""
+    t = R[0, 0] + R[1, 1] + R[2, 2]
+    if t > 0:
+        w = math.sqrt(1 + t) / 2
+        return qnorm(np.array([w, (R[2, 1] - R[1, 2]) / (4 * w), (R[0, 2] - R[2, 0]) / (4 * w), (R[1, 0] - R[0, 1]) / (4 * w)]))
+    i = int(np.argmax([R[0, 0], R[1, 1], R[2, 2]]))
+    j, k = (i + 1) % 3, (i + 2) % 3
+    v = math.sqrt(1 + R[i, i] - R[j, j] - R[k, k]) / 2
+    q = np.zeros(4); q[1 + i] = v
+    q[0] = (R[k, j] - R[j, k]) / (4 * v); q[1 + j] = (R[j, i] + R[i, j]) / (4 * v); q[1 + k] = (R[k, i] + R[i, k]) / (4 * v)
+    return qnorm(q)
+
+
+def back_mount(turn_deg, tilt_deg=0.0):
+    """헤드 뒷면에 평평하게 붙인 보드 (보드 수직 Z = 타깃선 방향, 보드 X = 샤프트 위쪽)를
+    보드 면 안에서 turn_deg만큼 돌려 붙임. tilt_deg = 뒷면이 평평하지 않아 비스듬히 붙은 양 (보드 X축 둘레)"""
+    x = SHAFT_UP_R / np.linalg.norm(SHAFT_UP_R)
+    z = np.array([1.0, 0, 0])
+    y = np.cross(z, x)
+    base = mat_to_quat(np.column_stack([x, y, z]))
+    q = qmul(base, qfrom_axis_angle(np.array([0, 0, 1.0]), turn_deg * D2R))
+    return qmul(q, qfrom_axis_angle(np.array([1.0, 0, 0]), tilt_deg * D2R))
+
+
+def scenario8(rng):
+    """센서를 90°씩 돌려 다시 붙이고 다시 보정 → 10° 열기가 매번 10° ± 0.5°, 서로 차이 0.5° 이내"""
+    res = []
+    for turn, tilt in [(0, 0), (90, 0), (180, 0), (270, 0), (90, 15)]:
+        mount = back_mount(turn, tilt)
+        w = World(mount, rng.uniform(-3, 3, 3), rng); w.boot()
+        fw = calibrate(w)
+        if fw.cal_state != CAL_DONE:
+            res.append((turn, tilt, float('nan'), "FAIL:" + FAIL_NAME[fw.fail])); continue
+        w.hold(1.0)
+        w.rotate_world_axis(TRUE_R["s"], min_jerk(10.0, 1.0), 1.2)
+        w.hold(1.5)
+        res.append((turn, tilt, fw.head_angles()[0], "GOOD" if not fw.warn else f"경고 {fw.warn:#x}"))
+    opens = [o for _, _, o, _ in res]
+    ok = all(math.isfinite(o) and abs(o - 10) <= 0.5 for o in opens) and max(opens) - min(opens) <= 0.5
+    msg = ", ".join(f"{t}°{'+기울기 ' + str(k) + '°' if k else ''} {o:.2f}° ({g})" for t, k, o, g in res)
+    return ok, f"뒷면에 붙이고 돌린 방향별 10° 열기: {msg} (기준 10 ± 0.5°, 서로 차이 {max(opens) - min(opens):.2f}°)"
+
+
 def main():
     rng = np.random.default_rng(20261128)
     rows = []
@@ -627,6 +671,7 @@ def main():
     rows.append(("5", "열기·토우를 같은 동작으로 → FAIL", *scenario5(rng)))
     rows.append(("6", "닫기 먼저 → 부호 반대", *scenario6(rng)))
     rows.append(("7", "축별 적분(기존) 오차 비교", *r7))
+    rows.append(("8", "센서를 90°씩 돌려 다시 붙이고 다시 보정 → 10° ± 0.5°", *scenario8(rng)))
     rows.append(("참고", "왼손 골퍼", *extra_lefty(rng)))
     rows.append(("참고", "10° 여는 속도별", *extra_slow(rng)))
     rows.append(("참고", "고정 기준 정지 드리프트", *extra_drift(rng)))

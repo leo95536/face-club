@@ -6,6 +6,7 @@
 #include <vector>
 #include <stdlib.h>
 uint64_t g_now_us = 0;
+FILE* g_ble_log = nullptr;   // 환경 변수 FW_BLE_LOG가 있으면 그 파일에 보낸 값을 적음 (연결된 것으로 침)
 NrfPower g_nrf_power = {1, 0};   // USB 연결 (저전압 판정 안 함)
 MockSerial Serial;
 BLELocal BLE;
@@ -28,6 +29,7 @@ int main(int argc, char** argv) {
   for (int i = 3; i < argc; i++) chk.push_back(strtoull(argv[i], 0, 10));
   size_t ci = 0;
   bool kSent = false;
+  if (const char* lp = getenv("FW_BLE_LOG")) g_ble_log = fopen(lp, "w");
   setup();
   mode = '0';   // 그래프 출력 끔 (요약·이벤트 메시지만)
   while (g_now_us / 1000 + 1 < g_trace.size()) {
@@ -40,6 +42,7 @@ int main(int argc, char** argv) {
     }
     g_now_us += 1000;
   }
+  if (g_ble_log) fclose(g_ble_log);
   printf("AXES %.6f %.6f %.6f %.6f %.6f %.6f\n", C[0][0], C[0][1], C[0][2], C[2][0], C[2][1], C[2][2]);
   printf("CAL %d %d %.4f %.4f\n", (int)calState, (int)calWarn, calQuality, calSG);
   return 0;
