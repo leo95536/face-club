@@ -126,6 +126,9 @@ struct SwingView: View {
         }
         guard let f = m.film else { return }
         let last = Double(f.samples.count - 1)
+        #if DEBUG
+        if let fr = DemoShots.freezeAt { s.applyGhost(pos: fr * last, playing: true); return }   // 캡처용: 재생 중간에 멈춤
+        #endif
         if let st = playStart {
             let u = Date().timeIntervalSince(st) / Self.playSec
             if u >= 1 {

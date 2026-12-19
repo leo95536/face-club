@@ -51,6 +51,13 @@ enum DemoShots {
         return a[i + 1]
     }
 
+    /// `-freeze 0.6`: 잔상 재생을 그 위치(0~1)에 멈춤 (재생 중 모습 캡처용)
+    static var freezeAt: Double? {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-freeze"), i + 1 < a.count else { return nil }
+        return Double(a[i + 1])
+    }
+
     static func prepare(_ m: DemoModel, path: inout [DemoRoute]) {
         guard let shot = requested else { return }
         UserDefaults.standard.set(shot == "live" ? "live" : "ghost", forKey: "demo.view")

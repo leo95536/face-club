@@ -28,6 +28,16 @@ final class DemoScene {
     private var heads: [(node: SCNNode, s: Double)] = []
     private var impactParts: [SCNNode] = []
     private var dirParts: [(node: SCNNode, s: Double)] = []   // 이동 방향 표시 (재생 위치를 지나면 보임)
+    private final class DirArrow {
+        let pts: [(s: Double, p: SIMD3<Double>)]
+        let color: UIColor, R0: Double
+        let tube: SCNNode, cone: SCNNode, label: SCNNode
+        var shownEnd = -1.0
+        init(pts: [(s: Double, p: SIMD3<Double>)], color: UIColor, R0: Double, tube: SCNNode, cone: SCNNode, label: SCNNode) {
+            self.pts = pts; self.color = color; self.R0 = R0; self.tube = tube; self.cone = cone; self.label = label
+        }
+    }
+    private var arrows: [DirArrow] = []
     private(set) var dirArrows: [(name: String, from: SIMD3<Double>, to: SIMD3<Double>)] = []   // 테스트용: 화살표 시작·끝
     private var mover = SCNNode()
     private var samples: [Quat] = []
@@ -172,7 +182,7 @@ final class DemoScene {
             let i0 = min(Int(s), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
             return Quat.slerp(sm[i0].q, sm[i1].q, s - Double(i0))
         }
-        heads = []; tubes = []; impactParts = []; dirParts = []; dirArrows = []
+        heads = []; tubes = []; impactParts = []; dirParts = []; dirArrows = []; arrows = []
 
         // 단계 헤드 8개 (임팩트만 진하게) + 사이사이 연한 헤드
         for (k, c) in film.cuts.enumerated() {
@@ -249,6 +259,7 @@ final class DemoScene {
         for h in heads { h.node.isHidden = h.s > pos + 1e-6 }
         for p in impactParts { p.isHidden = impactS > pos + 1e-6 }
         for d in dirParts { d.node.isHidden = d.s > pos + 1e-6 }
+        for a in arrows { updateArrow(a, pos: pos) }
         if playing, let cm = clubMatrix, let ca = centerAt, !samples.isEmpty {
             let i0 = min(Int(pos), samples.count - 1), i1 = min(i0 + 1, samples.count - 1)
             mover.isHidden = false
@@ -279,34 +290,107 @@ final class DemoScene {
         let back = path(0, iTop), down = path(iTop, impact > iTop ? impact : iEnd)
         let backC = C3D.swingBack, downC = C3D.swingDown
 
-        // 원 바깥쪽에 길과 같은 모양의 큰 곡선 화살표 + 이름, 헤드와 안 겹치게 반지름 1.45배 (D29. 길 위 작은 화살촉·끝 화살촉은 작아서 안 보임)
+        // 원 바깥쪽(반지름 1.45배, 헤드와 안 겹치게)에 길과 같은 모양의 큰 곡선 화살표 + 이름 (D29)
+        // 재생 중에는 헤드를 따라 자라고, 꼬리 쪽은 바탕색으로 옅어지며 가늘어짐 (혜성 꼬리, D30)
         func arc(_ pts: [(s: Double, p: SIMD3<Double>, L: Double)], from f0: Double, to f1: Double,
                  color: UIColor, textColor: UIColor, name: String) {
             guard let total = pts.last?.L, total > 1e-6 else { return }
             let inset = 1.45
-            var sel = pts.filter { $0.L >= total * f0 && $0.L <= total * f1 }
-                .map { ($0.s, ctrAt($0.s) + ($0.p - ctrAt($0.s)) * inset) }
+            let sel = pts.filter { $0.L >= total * f0 && $0.L <= total * f1 }
+                .map { (s: $0.s, p: ctrAt($0.s) + ($0.p - ctrAt($0.s)) * inset) }
             guard sel.count >= 3 else { return }
-            let headLen = 0.26 * R0
-            // 끝을 원뿔 길이만큼 줄여 관 끝이 원뿔 밑면에 닿게
-            let tipP = sel.last!.1, tipS = sel.last!.0
-            while sel.count > 2, simd_distance(sel[sel.count - 2].1, tipP) < headLen { sel.removeLast() }
-            let baseP = sel.last!.1
-        dirArrows.append((name, sel[0].1, tipP))
-            let pts3 = sel.map(\.1)
-            if let geo = IronModel.tube(pts3, radius: 0.045 * R0, color: color) {
-                let n = SCNNode(geometry: geo); g.addChildNode(n); dirParts.append((n, tipS))
-            }
-            let cone = Self.cone(from: baseP, to: tipP, r: 0.12 * R0, color: color)
-            g.addChildNode(cone); dirParts.append((cone, tipS))
+            let tube = SCNNode(), cone = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.12 * R0, height: Self.headLen(R0)))
+            cone.geometry?.firstMaterial = IronModel.unlit(color)
+            let coneHolder = SCNNode(); coneHolder.addChildNode(cone)
             let mid = sel[sel.count / 2]
-            let ctr = ctrAt(mid.0)
+            let ctr = ctrAt(mid.s)
             let lb = Self.text(name, color: textColor, height: 0.26 * R0)
-            lb.simdPosition = SIMD3<Float>(ctr + (mid.1 - ctr) * 1.63)
-            g.addChildNode(lb); dirParts.append((lb, tipS))
+            lb.simdPosition = SIMD3<Float>(ctr + (mid.p - ctr) * 1.63)
+            for n in [tube, coneHolder, lb] { g.addChildNode(n) }
+            dirArrows.append((name, sel[0].p, sel.last!.p))
+            arrows.append(DirArrow(pts: sel, color: color, R0: R0, tube: tube, cone: coneHolder, label: lb))
         }
         arc(back, from: 0.25, to: 0.85, color: backC, textColor: C3D.swingBackText, name: "백스윙")
         arc(down, from: 0.12, to: 0.78, color: downC, textColor: downC, name: "다운스윙")
+    }
+
+    static func headLen(_ R0: Double) -> Double { 0.26 * R0 }
+    static let bg = SIMD3<Double>(0.055, 0.055, 0.063)   // 3D 상자 바탕 (꼬리가 이 색으로 옅어짐)
+
+    /// 재생 위치까지 화살표를 그림: 앞은 원뿔, 몸통은 꼬리로 갈수록 가늘고 옅게
+    private func updateArrow(_ a: DirArrow, pos: Double) {
+        let first = a.pts[0].s, last = a.pts[a.pts.count - 1].s
+        let end = min(pos, last)
+        if abs(end - a.shownEnd) < 1e-4 { return }
+        a.shownEnd = end
+        a.label.isHidden = pos < last - 1e-6
+        // 보이는 점들 + 재생 위치의 앞점
+        var vis = a.pts.filter { $0.s < end }.map(\.p)
+        if end > first, let j = a.pts.firstIndex(where: { $0.s >= end }), j > 0 {
+            let p0 = a.pts[j - 1], p1 = a.pts[j]
+            let u = (end - p0.s) / max(1e-9, p1.s - p0.s)
+            vis.append(p0.p + (p1.p - p0.p) * u)
+        } else if end >= last { vis = a.pts.map(\.p) }
+        let hl = Self.headLen(a.R0)
+        var L = 0.0
+        for i in vis.indices.dropFirst() { L += simd_distance(vis[i - 1], vis[i]) }
+        guard vis.count >= 2, L > hl * 1.3 else { a.tube.isHidden = true; a.cone.isHidden = true; return }
+        let tip = vis.last!
+        var body = vis
+        while body.count > 2, simd_distance(body[body.count - 2], tip) < hl { body.removeLast() }
+        let base = body.last!
+        a.cone.simdTransform = Self.cone(from: base, to: tip, r: 0, color: .clear, len: hl).simdTransform
+        a.cone.isHidden = false
+        var rgb = SIMD3<Double>(0, 0, 0); var cr: CGFloat = 0, cg: CGFloat = 0, cb: CGFloat = 0, ca: CGFloat = 0
+        a.color.getRed(&cr, green: &cg, blue: &cb, alpha: &ca)
+        rgb = SIMD3(Double(cr), Double(cg), Double(cb)) * Double(ca) + Self.bg * (1 - Double(ca))
+        a.tube.geometry = Self.comet(body, r: 0.045 * a.R0, color: rgb)
+        a.tube.isHidden = false
+    }
+
+    /// 혜성 꼬리 관: 앞(끝 점)은 굵고 진하게, 꼬리(첫 점)는 가늘고 바탕색에 가깝게
+    static func comet(_ pts: [SIMD3<Double>], r: Double, color: SIMD3<Double>, radial: Int = 12) -> SCNGeometry? {
+        guard pts.count >= 2 else { return nil }
+        var cum = [0.0]
+        for i in pts.indices.dropFirst() { cum.append(cum[i - 1] + simd_distance(pts[i - 1], pts[i])) }
+        let total = max(cum.last!, 1e-9)
+        var vs: [SCNVector3] = [], ns: [SCNVector3] = [], cs: [Float] = [], idx: [UInt32] = []
+        var t0 = simd_normalize(pts[1] - pts[0])
+        var nrm = simd_normalize(simd_cross(t0, abs(t0.y) < 0.9 ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)))
+        for i in pts.indices {
+            let t = simd_normalize(pts[min(i + 1, pts.count - 1)] - pts[max(i - 1, 0)])
+            if i > 0 {
+                let axis = simd_cross(t0, t)
+                if simd_length(axis) > 1e-9 {
+                    nrm = simd_act(simd_quatd(angle: acos(max(-1, min(1, simd_dot(t0, t)))), axis: simd_normalize(axis)), nrm)
+                }
+            }
+            t0 = t
+            let bin = simd_cross(t, nrm)
+            let u = cum[i] / total                       // 0 꼬리 → 1 앞
+            let rad = r * (0.3 + 0.7 * u)
+            let k = 0.08 + 0.92 * pow(u, 1.4)            // 꼬리는 거의 바탕색
+            let c = bg + (color - bg) * k
+            for j in 0...radial {
+                let th = Double(j) / Double(radial) * 2 * .pi
+                let d = nrm * cos(th) + bin * sin(th)
+                vs.append((pts[i] + d * rad).scn); ns.append(d.scn)
+                cs += [Float(c.x), Float(c.y), Float(c.z)]
+            }
+        }
+        for i in 0..<(pts.count - 1) {
+            for j in 0..<radial {
+                let a = UInt32(i * (radial + 1) + j), b = a + UInt32(radial + 1)
+                idx += [a, b, a + 1, a + 1, b, b + 1]
+            }
+        }
+        let cdata = cs.withUnsafeBufferPointer { Data(buffer: $0) }
+        let csrc = SCNGeometrySource(data: cdata, semantic: .color, vectorCount: vs.count, usesFloatComponents: true,
+                                     componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: vs), SCNGeometrySource(normals: ns), csrc],
+                            elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+        g.firstMaterial = IronModel.unlit(.white)
+        return g
     }
 
     /// 원뿔 화살촉: from → to 방향. len을 주면 to 끝에서 그 길이만큼
