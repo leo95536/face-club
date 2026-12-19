@@ -58,6 +58,10 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(s.dirArrows.map(\.name), ["백스윙", "다운스윙"])
         XCTAssertGreaterThan(s.dirArrows[0].to.y, s.dirArrows[0].from.y)
         XCTAssertLessThan(s.dirArrows[1].to.y, s.dirArrows[1].from.y)
+        // 다운스윙 원은 닫히지 않음: 피니시 끝이 탑과 50° 넘게 떨어짐
+        XCTAssertGreaterThanOrEqual(s.downGapDeg, DemoScene.minDownGap)
+        XCTAssertLessThan(s.ghostEnd, Double(f.samples.count - 1))
+        print("[test] 탑과 틈 \(s.downGapDeg), 끝 \(s.ghostEnd) / \(f.samples.count - 1)")
         var spheres = 0
         s.scene.rootNode.enumerateHierarchy { n, _ in
             if let g = n.geometry as? SCNSphere, g.radius > 0.1 { spheres += 1 }   // 본 앱 잔상의 손 공 (반지름 0.16)

@@ -53,6 +53,9 @@ final class DemoScene {
     private var playSec = 2.4
     private var playToken = 0
     private(set) var isPlaying = false
+    static let minDownGap = 50.0        // 피니시 끝과 다운스윙 시작(탑) 사이에 남기는 최소 각도 (0이면 원이 닫힘)
+    private(set) var ghostEnd = 0.0      // 잔상을 그리는 마지막 샘플 위치 (피니시를 여기서 끊음)
+    private(set) var downGapDeg = 0.0    // 피니시 끝과 탑 사이 각도 (테스트용)
     #if DEBUG
     private var lastStep: CFTimeInterval = 0, maxGap = 0.0, steps = 0, loadT0: CFTimeInterval = 0
     #endif
@@ -193,10 +196,35 @@ final class DemoScene {
             let i0 = min(Int(s), sm.count - 1), i1 = min(i0 + 1, sm.count - 1)
             return Quat.slerp(sm[i0].q, sm[i1].q, s - Double(i0))
         }
+        // 다운스윙 원이 닫히지 않게: 반 바퀴 넘게 돈 뒤 피니시가 탑(시작) 쪽으로 minGap보다 가까워지면 거기서 끊음 (D32)
+        let iEnd = sm.count - 1, iTopI = max(1, min(iEnd - 1, film.cuts[3].i))
+        let v0 = simd_normalize(headWorld(sm[iTopI].q, C2) - C2)
+        func ang(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { acos(max(-1, min(1, simd_dot(a, b)))) * 180 / .pi }
+        var endI = iEnd, far = 0.0
+        if iTopI + 1 <= iEnd {
+            for i in (iTopI + 1)...iEnd {
+                let d = ang(v0, simd_normalize(headWorld(sm[i].q, C2) - C2))
+                far = max(far, d)
+                if far > 150, d < Self.minDownGap { endI = i - 1; break }
+            }
+        }
+        // 샘플 사이(endI ~ endI+1)에서 정확히 minGap이 되는 곳을 반으로 나눠 찾기 → 틈이 샘플 간격에 따라 들쭉날쭉하지 않게
+        var endS = Double(endI)
+        if endI < iEnd {
+            var lo = 0.0, hi = 1.0
+            for _ in 0..<20 {
+                let m = (lo + hi) / 2
+                let d = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[endI + 1].q, m), C2) - C2))
+                if d >= Self.minDownGap { lo = m } else { hi = m }
+            }
+            endS += lo
+        }
+        downGapDeg = ang(v0, simd_normalize(headWorld(Quat.slerp(sm[endI].q, sm[min(endI + 1, iEnd)].q, endS - Double(endI)), C2) - C2))
+        ghostEnd = endS
         heads = []; tubes = []; impactParts = []; dirParts = []; dirArrows = []; arrows = []
 
         // 단계 헤드 8개 (임팩트만 진하게) + 사이사이 연한 헤드
-        for (k, c) in film.cuts.enumerated() {
+        for (k, c) in film.cuts.enumerated() where Double(c.i) <= ghostEnd || k == film.impactIndex {
             let imp = k == film.impactIndex
             let ctr = k >= 4 ? C2 : C
             let holder = SCNNode()
@@ -229,7 +257,7 @@ final class DemoScene {
             let a = Double(film.cuts[k].i), bI = Double(film.cuts[k + 1].i), n = Self.extra[k]
             for j in 1...n {
                 let s = a + (bI - a) * Double(j) / Double(n + 1)
-                if s <= a || s >= bI { continue }
+                if s <= a || s >= bI || s > ghostEnd { continue }
                 let holder = SCNNode()
                 holder.simdTransform = cm(poseAt(s), ctrAt(s)).f4
                 holder.addChildNode(b.headOnly.clone())
@@ -239,13 +267,13 @@ final class DemoScene {
             }
         }
         // 헤드가 지나간 길: 백스윙 주황, 다운스윙 보라 (샘플 사이를 slerp 8등분)
-        let iEnd = sm.count - 1, iTopI = max(1, min(iEnd - 1, film.cuts[3].i))
-        for i in 0..<iEnd {
+        for i in 0..<Int(ghostEnd.rounded(.up)) {
             let down = i >= iTopI
             let ctr = down ? C2 : C
+            let span = min(1, ghostEnd - Double(i))          // 마지막 칸은 끊는 곳까지만
             var pts: [SIMD3<Double>] = []
             for k in 0...8 {
-                let p = headWorld(Quat.slerp(sm[i].q, sm[i + 1].q, Double(k) / 8), ctr)
+                let p = headWorld(Quat.slerp(sm[i].q, sm[i + 1].q, Double(k) / 8 * span), ctr)
                 if pts.last.map({ simd_distance($0, p) > 1e-3 }) ?? true { pts.append(p) }
             }
             if let geo = IronModel.tube(pts, radius: 0.07, color: down ? C3D.swingDown : C3D.swingBack) {
@@ -268,7 +296,8 @@ final class DemoScene {
     /// 새 스윙 재생: 잔상을 미리 그래픽 준비(prepare)해 두고, 최소 minWait초 로딩을 준 뒤 살짝 나타나며 재생.
     /// 첫 스윙 때 재질·그림자 계산(셰이더)을 처음 만드느라 끊기던 것을 로딩 시간 안에 끝냄.
     func playGhost(sec: Double, minWait: Double, onStart: @escaping () -> Void) {
-        guard let g = ghost, let last = samples.indices.last else { onStart(); return }
+        guard let g = ghost, !samples.isEmpty else { onStart(); return }
+        let last = ghostEnd
         stopPlay()
         playToken += 1
         let token = playToken, t0 = CACurrentMediaTime()
@@ -278,7 +307,7 @@ final class DemoScene {
         isPlaying = true
         // 로딩 동안 화면은 가림막(SwingView)이 덮고, 밑에서는 다 그려진 모습 + 움직이는 헤드를 실제로 그려 둠
         // → 처음 쓰는 재질·투명 처리까지 이때 다 준비됨 (prepare만으로는 아이폰 첫 실행에서 69ms 끊김이 남았음)
-        applyGhost(pos: Double(last), playing: false)
+        applyGhost(pos: last, playing: false)
         mover.isHidden = false
         let go: () -> Void = { [weak self] in
             guard let self, self.playToken == token else { return }
@@ -292,7 +321,7 @@ final class DemoScene {
                 NSLog("%@", String(format: "[play] 로딩 %.0fms", (self.playT0! - self.loadT0) * 1000))
                 self.lastStep = self.playT0!; self.maxGap = 0; self.steps = 0
                 #endif
-                let l = CADisplayLink(target: LinkProxy { [weak self] in self?.step(last: Double(last)) }, selector: #selector(LinkProxy.fire))
+                let l = CADisplayLink(target: LinkProxy { [weak self] in self?.step(last: last) }, selector: #selector(LinkProxy.fire))
                 l.add(to: .main, forMode: .common)
                 self.displayLink = l
                 onStart()
