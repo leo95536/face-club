@@ -1,0 +1,162 @@
+import SwiftUI
+
+/// 1. 연결: FaceClub 클럽 연결 상태 · 배터리. 실제 클럽이면 헤드 기준(보정)도 여기서 잡는다.
+struct ConnectView: View {
+    @Environment(DemoModel.self) private var m
+    @Binding var path: [DemoRoute]
+
+    var body: some View {
+        let link = m.link
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.section) {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text("헤드 센서").font(T.label).foregroundStyle(C.gray)
+                    Text("클럽 연결").font(T.title)
+                }
+                clubCard
+                if !link.message.isEmpty && !m.simOn {
+                    Text(link.message).font(T.sub).foregroundStyle(C.gray)
+                }
+                actions
+            }
+            .padding(Space.screen)
+        }
+        .navigationTitle("FaceClub")
+        .navigationBarTitleDisplayMode(.large)
+    }
+
+    // MARK: - 클럽 카드
+
+    private var clubCard: some View {
+        let link = m.link
+        return VStack(spacing: 0) {
+            HStack(spacing: Space.inner) {
+                Image(systemName: "figure.golf").font(.system(size: 28)).foregroundStyle(C.text)
+                    .frame(width: 52, height: 52).background(C.raised, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text("FaceClub 클럽").font(T.cardTitle)
+                    Text(m.simOn ? "시뮬레이션 (가짜 센서)" : "헤드 뒷면 센서").font(T.sub).foregroundStyle(C.gray)
+                }
+                Spacer()
+                StatusChip(state: chipState)
+            }
+            .padding(.vertical, Space.row)
+            Divider().overlay(C.line)
+            row("배터리") {
+                if let b = link.battery, link.connected {
+                    HStack(spacing: 6) {
+                        Image(systemName: BatteryLevel.icon(b)).foregroundStyle(BatteryLevel.low(b) ? C.gold : C.text)
+                        Text("\(BatteryLevel.percent(b))%").font(T.value)
+                        Text(String(format: "%.2fV", b)).font(T.label).monospacedDigit().foregroundStyle(C.gray)
+                    }
+                } else {
+                    Text("—").font(T.value).foregroundStyle(C.gray)
+                }
+            }
+            if link.connected {
+                Divider().overlay(C.line)
+                row("헤드 기준") { calStatus }
+            }
+        }
+        .padding(.horizontal, Space.screen)
+        .background(C.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func row<V: View>(_ title: String, @ViewBuilder value: () -> V) -> some View {
+        HStack {
+            Text(title).font(T.body)
+            Spacer()
+            value()
+        }
+        .padding(.vertical, Space.row)
+    }
+
+    private var chipState: StatusChip.State {
+        switch m.link.conn {
+        case .connected: m.ready ? .ready : .connected
+        case .scanning, .connecting: .searching
+        case .off: .off
+        }
+    }
+
+    /// 헤드 기준: 실제 센서는 켤 때마다 3동작 보정이 필요 (펌웨어가 보정을 저장하지 않음)
+    @ViewBuilder private var calStatus: some View {
+        let link = m.link
+        if !link.hasHead {
+            Text("예전 펌웨어").font(T.body).foregroundStyle(C.gold)
+        } else if link.headReady {
+            Label("잡힘", systemImage: "checkmark.circle.fill").font(T.body).foregroundStyle(C.green)
+        } else if link.cal.state == .done {
+            Text("어드레스에서 잠깐 멈추세요").font(T.body).foregroundStyle(C.gray)
+        } else if link.cal.state.calibrating {
+            Text("보정 중").font(T.body).foregroundStyle(C.gold)
+        } else {
+            Text("필요").font(T.body).foregroundStyle(C.gold)
+        }
+    }
+
+    // MARK: - 버튼
+
+    @ViewBuilder private var actions: some View {
+        let link = m.link
+        VStack(spacing: Space.inner) {
+            if link.connected && link.hasHead && !link.headReady && !m.simOn {
+                calibrationGuide
+            }
+            switch link.conn {
+            case .off:
+                Button("클럽 연결") { m.connectClub() }.buttonStyle(.big)
+                Button("클럽 없이 시뮬레이션") { m.startSim() }.buttonStyle(.bigGhost)
+            case .scanning, .connecting:
+                Button {} label: { HStack(spacing: 8) { ProgressView(); Text(link.conn == .scanning ? "클럽 찾는 중…" : "연결 중…") } }
+                    .buttonStyle(.bigGhost).disabled(true)
+                Button("취소") { m.disconnect() }.font(T.cardTitle).foregroundStyle(C.gray)
+            case .connected:
+                Button("스윙 보기") { path = [.swing] }.buttonStyle(.big).disabled(!m.ready).opacity(m.ready ? 1 : 0.4)
+                Button("연결 끊기") { m.disconnect() }.font(T.cardTitle).foregroundStyle(C.gray).padding(.top, Space.tight)
+            }
+        }
+    }
+
+    /// 실제 클럽: 보정 안내 한 장 (단계 문구는 본 앱과 같은 calStepText)
+    private var calibrationGuide: some View {
+        let link = m.link
+        return VStack(alignment: .leading, spacing: Space.inner) {
+            if let step = calStepText[link.cal.state] {
+                Text(step.0).font(T.heading)
+                Text(step.1).font(T.sub).foregroundStyle(C.gray)
+                Button("보정 취소") { link.send(.cancel) }.buttonStyle(.bigGhost)
+            } else {
+                Text("헤드 기준 잡기").font(T.heading)
+                Text(link.cal.state == .fail ? calFailText[min(Int(link.cal.reason), calFailText.count - 1)]
+                     : "어드레스 → 페이스 열고 닫기 → 토우 올리고 내리기 → 페이스 기울이기. 약 15초.")
+                    .font(T.sub).foregroundStyle(C.gray)
+                if link.cal.state != .done {
+                    Button("보정 시작") { link.send(.startCal) }.buttonStyle(.big)
+                }
+            }
+        }
+        .cardStyle()
+    }
+}
+
+/// 상태 칩 (작은 둥근 알약)
+struct StatusChip: View {
+    enum State { case off, searching, connected, ready }
+    let state: State
+
+    var body: some View {
+        let (text, color): (String, Color) = switch state {
+        case .off: ("연결 안 됨", C.gray)
+        case .searching: ("찾는 중", C.gold)
+        case .connected: ("연결됨", C.gold)
+        case .ready: ("준비됨", C.green)
+        }
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(T.labelBold).foregroundStyle(color)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(color.opacity(0.14), in: Capsule())
+    }
+}

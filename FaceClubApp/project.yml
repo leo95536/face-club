@@ -55,6 +55,42 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.leo95536.faceclub.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: FaceClub
+  # 12/31 시연용 데모 앱: 연결 · 스윙 두 화면만 (연습 기록 없음). 본 앱 Core와 3D 헤드 모델을 같이 씀
+  FaceClubDemo:
+    type: application
+    platform: iOS
+    sources:
+      - FaceClubDemo
+      - FaceClub/Core
+      - FaceClub/UI/Iron3D.swift
+      - FaceClub/UI/PolyMesh.swift
+      - FaceClub/UI/Theme.swift
+      - FaceClub/App/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leo95536.faceclub.demo
+        PRODUCT_NAME: FaceClubDemo
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: FaceClub 데모
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "FaceClub 센서(클럽 헤드)와 연결해 페이스 각도를 받습니다."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  FaceClubDemoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [FaceClubDemoTests]
+    dependencies:
+      - target: FaceClubDemo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leo95536.faceclub.demo.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/FaceClubDemo.app/FaceClubDemo"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   FaceClub:
     build:
@@ -64,3 +100,10 @@ schemes:
         FaceClubUITests: [test]
     test:
       targets: [FaceClubTests, FaceClubUITests]
+  FaceClubDemo:
+    build:
+      targets:
+        FaceClubDemo: all
+        FaceClubDemoTests: [test]
+    test:
+      targets: [FaceClubDemoTests]

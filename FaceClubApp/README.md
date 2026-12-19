@@ -26,5 +26,12 @@ xcodebuild test -project FaceClub.xcodeproj -scheme FaceClub -destination 'platf
 ```
 화면 확인(개발용): 시뮬레이터에서 `-shot home|graph|exptree|newexp|predict|result|hidden|confirm|journal|settings|calibration|monitor|live3d|ghost|ghostback|reference|practice8` 인자로 실행.
 
+## 데모 앱 (`FaceClubDemo`, 12/31 시연용)
+같은 프로젝트의 두 번째 앱. 연결 · 스윙 두 화면만 (연습 기록 없음). 홈 화면 이름 "FaceClub 데모".
+- 코드: `FaceClubDemo/` + 본 앱 `FaceClub/Core`, `UI/Iron3D.swift`, `UI/PolyMesh.swift`, `UI/Theme.swift`를 같이 씀 (본 앱 파일은 고치지 않음)
+- 3D는 헤드만 (손·그립·샤프트 없음, `docs/decisions.md` D23)
+- 테스트: `xcodebuild test -project FaceClub.xcodeproj -scheme FaceClubDemo -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO`
+- 화면 확인: `-shot connect|connected|swing|live`. 캡처는 `../docs/demo_app/`
+
 ## 아이콘
 `docs/ios_app/icon.png` 미리보기. 원본 1024px은 `FaceClub/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png` (임시 디자인).
