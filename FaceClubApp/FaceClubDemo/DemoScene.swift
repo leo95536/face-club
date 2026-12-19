@@ -279,11 +279,11 @@ final class DemoScene {
         let back = path(0, iTop), down = path(iTop, impact > iTop ? impact : iEnd)
         let backC = C3D.swingBack, downC = C3D.swingDown
 
-        // 원 안쪽에 길과 같은 모양의 큰 곡선 화살표 + 이름 (D29. 길 위 작은 화살촉·끝 화살촉은 작아서 안 보임)
+        // 원 바깥쪽에 길과 같은 모양의 큰 곡선 화살표 + 이름, 헤드와 안 겹치게 반지름 1.45배 (D29. 길 위 작은 화살촉·끝 화살촉은 작아서 안 보임)
         func arc(_ pts: [(s: Double, p: SIMD3<Double>, L: Double)], from f0: Double, to f1: Double,
                  color: UIColor, textColor: UIColor, name: String) {
             guard let total = pts.last?.L, total > 1e-6 else { return }
-            let inset = 0.66
+            let inset = 1.45
             var sel = pts.filter { $0.L >= total * f0 && $0.L <= total * f1 }
                 .map { ($0.s, ctrAt($0.s) + ($0.p - ctrAt($0.s)) * inset) }
             guard sel.count >= 3 else { return }
@@ -302,7 +302,7 @@ final class DemoScene {
             let mid = sel[sel.count / 2]
             let ctr = ctrAt(mid.0)
             let lb = Self.text(name, color: textColor, height: 0.26 * R0)
-            lb.simdPosition = SIMD3<Float>(ctr + (mid.1 - ctr) * 0.22)
+            lb.simdPosition = SIMD3<Float>(ctr + (mid.1 - ctr) * 1.63)
             g.addChildNode(lb); dirParts.append((lb, tipS))
         }
         arc(back, from: 0.25, to: 0.85, color: backC, textColor: C3D.swingBackText, name: "백스윙")
