@@ -12,7 +12,7 @@ PM이 이 파일을 읽어 노션에 정리한다.
 - 결정한 것: D30 — 지나간 꼬리를 지우지 않고 옅게만. 다 지우면 재생 뒤 방향이 안 남음.
 - 남은 문제 / 리스크: 재생 중 매 화면마다 화살표 모양을 새로 만듦(점 수백 개라 가벼움). 아이폰에서 끊김이 보이면 알려 주기.
 - 레오에게 필요한 것: 아이폰 데모 앱 [데모 스윙]으로 재생 모습 확인.
-- 커밋: (이 항목과 같은 커밋)
+- 커밋: 70ba623 Demo: direction arrows grow with the head and fade toward the tail
 
 ## 2026-12-19 22:58 — [데모] 이동 방향 화살표를 잔상 원 바깥쪽으로 (시뮬레이터만, 아이폰 설치 못 함)
 - 한 일: `FaceClubApp/FaceClubDemo/DemoScene.swift` 화살표를 원 반지름 0.66배(안쪽) → 1.45배(바깥쪽), 이름은 1.63배. 레오 요청 "안쪽말고 바깥쪽에 붙이자. 겹치지 않게". `docs/design/system.md`, `docs/decisions.md` D29에 덧붙임. `docs/demo_app/2_swing_light.png`, `2_swing_dark.png` 다시 찍음.
