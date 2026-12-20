@@ -60,12 +60,8 @@ final class Simulator {
             let steps: [(Double, () -> Void)] = [
                 (2, { link.handleCal(CalStatus(state: .openClose)); link.handleState(still: false) }),
                 (5, { link.handleState(still: true) }),
-                (6, { link.handleCal(CalStatus(state: .toe)); link.handleState(still: false) }),
-                (9, { link.handleState(still: true) }),
-                (10, { link.handleCal(CalStatus(state: .loft)); link.handleState(still: false) }),
-                (13, { link.handleState(still: true) }),
-                (14, { self.pose = (0, 0, 0); link.handleCal(CalStatus(state: .done, reason: CalWarn.addrPending.rawValue, quality: 3.2, shaftGravity: 28)) }),
-                (15, { link.handleCal(CalStatus(state: .done, reason: 0, quality: 3.2, shaftGravity: 28)) }),
+                (6, { self.pose = (0, 0, 0); link.handleCal(CalStatus(state: .done, reason: CalWarn.addrPending.rawValue, quality: 3.2, shaftGravity: 28)) }),
+                (7, { link.handleCal(CalStatus(state: .done, reason: 0, quality: 3.2, shaftGravity: 28)) }),
             ]
             for (t, f) in steps {
                 DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in

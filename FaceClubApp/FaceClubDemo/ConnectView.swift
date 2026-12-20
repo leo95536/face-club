@@ -155,7 +155,7 @@ struct ConnectView: View {
         return VStack(alignment: .leading, spacing: Space.inner) {
             if let step = CalMotion(link.cal.state), link.cal.state.calibrating {
                 // 지금 단계: 3D 헤드가 그 동작을 1초 박자로 보여 줌 (12/20)
-                Text("헤드 기준 잡기 · \(step.number)/4").font(T.label).foregroundStyle(C.gray)
+                Text("헤드 기준 잡기 · \(step.number)/\(CalMotion.steps.count)").font(T.label).foregroundStyle(C.gray)
                 CalGuideView(step: step)
                 Button("보정 취소") { link.send(.cancel) }.buttonStyle(.bigGhost)
             } else {
@@ -164,8 +164,8 @@ struct ConnectView: View {
                     Label(calFailText[min(Int(link.cal.reason), calFailText.count - 1)], systemImage: "exclamationmark.triangle.fill")
                         .font(T.body.weight(.semibold)).foregroundStyle(C.text)
                 }
-                Text("4단계, 약 20초. 아래처럼 따라 하세요.").font(T.sub).foregroundStyle(C.gray)
-                CalGuideView(step: nil)          // 보정 전: 네 단계를 차례로 미리 보기
+                Text("2단계, 약 10초. 아래처럼 따라 하세요.").font(T.sub).foregroundStyle(C.gray)
+                CalGuideView(step: nil)          // 보정 전: 두 단계를 차례로 미리 보기
                 if link.cal.state != .done {
                     Button("보정 시작") { link.send(.startCal) }.buttonStyle(.big)
                 }

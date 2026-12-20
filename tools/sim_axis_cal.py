@@ -33,15 +33,18 @@ DEADZONE_DPS = 1.5
 TILT_KP = 0.2                # 정지 중 기울기 보정 세기 [1/s] (시간 상수 5초)
 TILT_ACC_TOL = 0.05          # 1g ± 5%
 
-CAL_STILL_HOLD_MS = 2000
-CAL_STILL_TIMEOUT_MS = 10000
-CAL_MOTION_MIN_DPS = 30.0
+# 12/21 D35: 2단계(멈춤 → 열기·닫기)로 줄이고 느슨하게
+CAL_STILL_HOLD_MS = 1500
+CAL_STILL_TIMEOUT_MS = 15000
+CAL_QUIET_DPS = 8.0
+CAL_MOTION_MIN_DPS = 10.0
 CAL_FIRST_SAMPLES = 20       # 부호를 정하는 "첫 움직임" 샘플 수
-CAL_END_STILL_MS = 1000
-CAL_STEP_TIMEOUT_MS = 30000
-CAL_MIN_TOTAL_DEG = 40.0
-CAL_RATIO_FAIL = 10.0
-CAL_RATIO_WARN = 25.0
+CAL_END_STILL_MS = 800
+CAL_STEP_TIMEOUT_MS = 20000
+CAL_MIN_TOTAL_DEG = 30.0
+CAL_RATIO_FAIL = 6.0
+CAL_RATIO_WARN = 15.0
+CAL_SG_MIN_DEG = 10.0
 CAL_ORTHO_TOL_DEG = 20.0
 CAL_LOFT_GOOD_DEG = 10.0
 CAL_LOFT_WARN_DEG = 20.0
@@ -56,7 +59,7 @@ ACC_NOISE_G = 0.01
 CAL_NONE, CAL_STILL, CAL_OPENCLOSE, CAL_TOE, CAL_LOFT, CAL_DONE, CAL_FAIL = range(7)
 STATE_NAME = ["NONE", "STILL", "OPENCLOSE", "TOE", "LOFT", "DONE", "FAIL"]
 FAIL_NAME = {0: "-", 1: "정지 안 됨", 2: "다른 방향 회전이 많이 섞임", 3: "동작이 작음",
-             4: "너무 빠름", 5: "같은 동작 반복 또는 섞임", 6: "로프트 검증 실패",
+             4: "너무 빠름", 5: "샤프트 축이 수직에 가까움", 6: "로프트 검증 실패",
              7: "시간 초과", 8: "취소"}
 WARN_MIXED, WARN_LOFT, WARN_SIGN, WARN_REATTACH, WARN_ADDR_PENDING = 1, 2, 4, 8, 0x80
 
@@ -229,8 +232,9 @@ class Firmware:
     # [FW: calProcessSample]
     def cal_sample(self, w_dps, raw_dps, acc_g):
         st = self.cal_state
+        quiet = np.linalg.norm(w_dps) < CAL_QUIET_DPS
         if st == CAL_STILL:
-            if self.still:
+            if quiet:
                 if self.still_since is None:
                     self.still_since = self.t_ms
                     self.acc_sum[:] = 0; self.acc_n = 0
@@ -240,12 +244,12 @@ class Firmware:
                     self.cal_state = CAL_OPENCLOSE
                     self._motion_reset()
                     self.log.append(f"{self.t_ms/1000:6.2f}s STILL ok g_s={np.round(self.g_s,3)}")
-            else:
+            elif not quiet:
                 self.still_since = None
             if self.cal_state == CAL_STILL and self.t_ms - self.step_t0 > CAL_STILL_TIMEOUT_MS:
                 self._fail(1)
             return
-        if st not in (CAL_OPENCLOSE, CAL_TOE, CAL_LOFT):
+        if st != CAL_OPENCLOSE:
             return
         if np.any(np.abs(raw_dps) >= SAT_THRESHOLD):
             self._fail(4); return
@@ -260,57 +264,40 @@ class Firmware:
             else:
                 f = self.first / np.linalg.norm(self.first)
                 self.total_deg += abs(w_dps @ f) * DT     # [수정 N] Σ|ω·ŝ|dt (ŝ ≈ 첫 움직임 방향)
-        # 끝 판정: 움직인 뒤 정지 1초  [수정 L]
-        if self.moved and self.still:
+        # 끝 판정: 누적 30° 넘게 움직인 뒤 멈춤 0.8초. 모자라면 실패 없이 더 기다림 (D35)
+        if self.moved and quiet and self.total_deg >= CAL_MIN_TOTAL_DEG:
             if self.end_still_since is None: self.end_still_since = self.t_ms
             if self.t_ms - self.end_still_since >= CAL_END_STILL_MS:
                 self._end_motion_step()
+                return
         else:
             self.end_still_since = None
-        if self.cal_state in (CAL_OPENCLOSE, CAL_TOE, CAL_LOFT) and self.t_ms - self.step_t0 > CAL_STEP_TIMEOUT_MS:
-            self._fail(7)
+        if self.cal_state == CAL_OPENCLOSE and self.t_ms - self.step_t0 > CAL_STEP_TIMEOUT_MS:
+            self._fail(3 if self.moved else 7)
 
     def _end_motion_step(self):
-        st = self.cal_state
-        if self.total_deg < CAL_MIN_TOTAL_DEG:
-            self._fail(3); return
+        """열기·닫기 한 단계로 끝 (D35). n = ±(중력 × s): 오른손(s·중력>0) +, 왼손 −"""
         v, ratio = self._finish_motion()
-        self.results[STATE_NAME[st] + "_ratio"] = ratio
-        self.log.append(f"{self.t_ms/1000:6.2f}s {STATE_NAME[st]} 축={np.round(v,3)} 비율={ratio:.1f} 누적={self.total_deg:.0f}°")
+        self.results["OPENCLOSE_ratio"] = ratio
+        self.log.append(f"{self.t_ms/1000:6.2f}s OPENCLOSE 축={np.round(v,3)} 비율={ratio:.1f} 누적={self.total_deg:.0f}°")
         if ratio < CAL_RATIO_FAIL:
             self._fail(2); return
         if ratio < CAL_RATIO_WARN:
             self.warn |= WARN_MIXED
-        if st == CAL_OPENCLOSE:
-            self.s = v
-            self.cal_state = CAL_TOE
-            self._motion_reset()
-        elif st == CAL_TOE:
-            ang = line_angle_deg(v, self.s)
-            self.results["s_n_deg"] = ang
-            if abs(90.0 - ang) > CAL_ORTHO_TOL_DEG:
-                self._fail(5); return
-            n = v - (v @ self.s) * self.s
-            self.n = n / np.linalg.norm(n)
-            self.l = np.cross(self.n, self.s)                    # [수정 A] l = n × s
-            self.C = np.vstack([self.s, self.l, self.n])
-            self.results["det"] = float(np.linalg.det(self.C))
-            self.cal_state = CAL_LOFT
-            self._motion_reset()
-        elif st == CAL_LOFT:
-            q_deg = abs(90.0 - vec_angle_deg(v, self.n))        # [수정 E]
-            self.results["quality"] = q_deg
-            self.results["lmeas_l_deg"] = vec_angle_deg(v, self.l)
-            self.results["s_g_deg"] = vec_angle_deg(self.s, self.g_s)
-            if v @ self.l < 0:
-                self.warn |= WARN_SIGN
-            if q_deg > CAL_LOFT_WARN_DEG:
-                self._fail(6); return
-            if q_deg > CAL_LOFT_GOOD_DEG:
-                self.warn |= WARN_LOFT
-            self.cal_state = CAL_DONE
-            self.addr_pending = True
-            self.log.append(f"{self.t_ms/1000:6.2f}s DONE 품질={q_deg:.1f}° s-중력={self.results['s_g_deg']:.1f}°")
+        self.s = v
+        self.results["s_g_deg"] = vec_angle_deg(self.s, self.g_s)
+        if line_angle_deg(self.s, self.g_s) < CAL_SG_MIN_DEG:
+            self._fail(5); return
+        n = np.cross(self.g_s, self.s)
+        if self.s @ self.g_s < 0: n = -n
+        self.n = n / np.linalg.norm(n)
+        self.l = np.cross(self.n, self.s)                    # [수정 A] l = n × s
+        self.C = np.vstack([self.s, self.l, self.n])
+        self.results["det"] = float(np.linalg.det(self.C))
+        self.results["quality"] = math.degrees(math.atan(1 / math.sqrt(ratio)))
+        self.cal_state = CAL_DONE
+        self.addr_pending = True
+        self.log.append(f"{self.t_ms/1000:6.2f}s DONE 흔들림={self.results['quality']:.1f}° s-중력={self.results['s_g_deg']:.1f}°")
 
     # [FW: captureAddress]
     def capture_address(self, acc_g=None):
@@ -437,15 +424,15 @@ def random_mount(rng):
     return qnorm(q)
 
 
-def calibrate(world, axes=TRUE_R, oc=None, toe=None, loft=None, oc_mix=None, oc_first=+1):
+def calibrate(world, axes=TRUE_R, oc=None, oc_mix=None, oc_first=+1, amp=25.0, period=2.0, n_cyc=2.5, still_fn=None):
+    """2단계 보정 (D35): 멈춤 → 열기·닫기. still_fn: 멈춤 단계 손떨림 (몸통 각속도 함수)"""
     fw = world.fw
     fw.cal_start()
-    world.hold(3.0)
-    world.rotate_world_axis(axes["s"] if oc is None else oc, cycles(25, 2.5, 2.0, oc_first), 5.0, mix=oc_mix)
-    world.hold(2.5)
-    world.rotate_world_axis(axes["n"] if toe is None else toe, cycles(15, 2.0, 2.0), 4.0)
-    world.hold(2.5)
-    world.rotate_world_axis(axes["loft"] if loft is None else loft, cycles(15, 2.0, 2.0), 4.0)
+    if still_fn is None:
+        world.hold(3.0)
+    else:
+        world.run(still_fn, 3.0)
+    world.rotate_world_axis(axes["s"] if oc is None else oc, cycles(amp, n_cyc, period, oc_first), n_cyc * period, mix=oc_mix)
     world.hold(2.5)
     if VERBOSE:
         for line in fw.log: print("    ", line)
@@ -570,7 +557,7 @@ def scenario4(rng):
         if fw.cal_state == CAL_DONE:
             s_err = vec_angle_deg(fw.s, true_in_sensor(mount, TRUE_R["s"]))
             tag = "WARN" if fw.warn else "GOOD"
-            res_b.append(f"비율 {fw.results['OPENCLOSE_ratio']:.0f}, s 오차 {s_err:.1f}°, 로프트 품질 {fw.results['quality']:.1f}° →{tag}")
+            res_b.append(f"비율 {fw.results['OPENCLOSE_ratio']:.0f}, s 오차 {s_err:.1f}° →{tag}")
         else:
             res_b.append("FAIL:" + FAIL_NAME[fw.fail])
     out.append((None, "(b) 같은 박자 30% (원리상 비율로 못 잡음, 출력만): " + " | ".join(res_b)))
@@ -578,10 +565,45 @@ def scenario4(rng):
 
 
 def scenario5(rng):
+    """샤프트 축을 수직으로 세워 돌림 → 토우 축을 못 구하니 FAIL(5)"""
     w = World(random_mount(rng), rng.uniform(-3, 3, 3), rng); w.boot()
-    fw = calibrate(w, toe=TRUE_R["s"])     # 토우 단계에서 열기·닫기를 또 함
+    fw = calibrate(w, axes={"s": np.array([0, 0.05, -1.0])})
     ok = fw.cal_state == CAL_FAIL and fw.fail == 5
-    return ok, f"토우 단계에 열기·닫기 반복: 상태 {STATE_NAME[fw.cal_state]}, 사유 '{FAIL_NAME[fw.fail]}', s-n 각도 {fw.results.get('s_n_deg', float('nan')):.1f}°"
+    return ok, f"수직 축 둘레로 돌림: 상태 {STATE_NAME[fw.cal_state]}, 사유 '{FAIL_NAME[fw.fail]}', s-중력 {fw.results.get('s_g_deg', float('nan')):.1f}°"
+
+
+def scenario9(rng):
+    """쉬운 보정: 느린 동작·작은 동작·중간에 멈춤·손떨림에도 통과하고 10° 열기가 맞는가"""
+    out = []
+    def check(name, **kw):
+        mount = random_mount(rng)
+        w = World(mount, rng.uniform(-3, 3, 3), rng); w.boot()
+        pause = kw.pop("pause", False)
+        fw = w.fw
+        if pause:
+            fw.cal_start(); w.hold(3.0)
+            w.rotate_world_axis(TRUE_R["s"], cycles(15, 0.5, 2.0), 1.0)   # 반 왕복(15°)만 하고
+            w.hold(3.0)                                                    # 3초 멈춤 → 실패하면 안 됨
+            mid = STATE_NAME[fw.cal_state]
+            w.rotate_world_axis(TRUE_R["s"], cycles(15, 2.0, 2.0), 4.0)    # 이어서 왕복
+            w.hold(2.5)
+            name += f" (멈춤 중 상태 {mid})"
+        else:
+            fw = calibrate(w, **kw)
+        if fw.cal_state != CAL_DONE:
+            out.append((False, f"{name}: FAIL {FAIL_NAME[fw.fail]}")); return
+        w.hold(1.0)
+        w.rotate_world_axis(TRUE_R["s"], min_jerk(10.0, 1.0), 1.2); w.hold(1.5)
+        o = fw.head_angles()[0]
+        n_err = vec_angle_deg(fw.n, true_in_sensor(mount, TRUE_R["n"]))
+        out.append((abs(o - 10) <= 0.5 and n_err <= 2.0,
+                    f"{name}: 비율 {fw.results['OPENCLOSE_ratio']:.0f}, 10° 열기 → {o:.2f}°, n 오차 {n_err:.2f}°"))
+    check("느리게 ±15° 4초 왕복 2번 (최대 초당 24°)", amp=15, period=4.0, n_cyc=2.0)
+    check("작게 ±10° 1초 왕복 2번", amp=10, period=1.0, n_cyc=2.0)
+    check("반 왕복 → 3초 멈춤 → 이어서", pause=True)
+    trem_ax = rng.normal(size=3)
+    check("멈춤 단계 손떨림 초당 4° (6Hz)", still_fn=lambda t: 4.0 * math.sin(2 * math.pi * 6 * t) * trem_ax / np.linalg.norm(trem_ax))
+    return out
 
 
 def scenario6(rng):
@@ -590,8 +612,7 @@ def scenario6(rng):
     w.hold(1.5)
     o, l, n = fw.head_angles()
     ok = abs(o + 10.0) < 0.5
-    return ok, (f"닫기 먼저 보정 후 실제 10° 열기: open = {o:.2f}° (부호 반대가 의도대로). "
-                f"loft 부호 경고={'예' if fw.warn & WARN_SIGN else '아니오'}, 로프트 품질 {fw.results['quality']:.1f}°")
+    return ok, f"닫기 먼저 보정 후 실제 10° 열기: open = {o:.2f}° (부호 반대가 의도대로, 처음엔 먼저 열기로 안내)"
 
 
 def extra_drift(rng):
@@ -607,12 +628,13 @@ def extra_lefty(rng):
     """참고: 왼손 골퍼 축으로 보정 → s-중력 각도와 부호"""
     shaft_up = np.array([0, -math.cos(LIE * D2R), math.sin(LIE * D2R)])
     axes = {"s": shaft_up, "n": np.array([1.0, 0, 0]), "loft": np.array([0, -1.0, 0])}
-    w = World(random_mount(rng), rng.uniform(-3, 3, 3), rng); w.boot()
+    w = World(random_mount(rng), rng.uniform(-3, 3, 3), rng); w.fw_mount = w.q.copy(); w.boot()
     fw = calibrate(w, axes=axes)
     if fw.cal_state != CAL_DONE:
         return False, f"왼손 보정 실패: {FAIL_NAME[fw.fail]}"
-    ok = fw.results["s_g_deg"] > 90 and not (fw.warn & WARN_SIGN) and fw.results["det"] > 0.99
-    return ok, f"왼손 골퍼: s-중력 {fw.results['s_g_deg']:.1f}°, det {fw.results['det']:.3f}, 로프트 부호 경고 {'예' if fw.warn & WARN_SIGN else '아니오'}"
+    n_err = vec_angle_deg(fw.n, true_in_sensor(w.fw_mount, axes["n"])) if hasattr(w, "fw_mount") else float("nan")
+    ok = fw.results["s_g_deg"] > 90 and fw.results["det"] > 0.99 and n_err <= 2.0
+    return ok, f"왼손 골퍼: s-중력 {fw.results['s_g_deg']:.1f}°, det {fw.results['det']:.3f}, n 오차 {n_err:.2f}°"
 
 
 def mat_to_quat(R):
@@ -668,10 +690,12 @@ def main():
     rows.append(("3", "큰 회전 후 5° 열고 복귀 → 5° ± 1°", *r3))
     for ok, msg in scenario4(rng):
         rows.append(("4", "보정 동작에 다른 축 30% 섞음", ok, msg))
-    rows.append(("5", "열기·토우를 같은 동작으로 → FAIL", *scenario5(rng)))
+    rows.append(("5", "샤프트 축이 수직 → FAIL", *scenario5(rng)))
     rows.append(("6", "닫기 먼저 → 부호 반대", *scenario6(rng)))
     rows.append(("7", "축별 적분(기존) 오차 비교", *r7))
     rows.append(("8", "센서를 90°씩 돌려 다시 붙이고 다시 보정 → 10° ± 0.5°", *scenario8(rng)))
+    for ok, msg in scenario9(rng):
+        rows.append(("9", "쉬운 보정 (느림·작음·멈춤·손떨림)", ok, msg))
     rows.append(("참고", "왼손 골퍼", *extra_lefty(rng)))
     rows.append(("참고", "10° 여는 속도별", *extra_slow(rng)))
     rows.append(("참고", "고정 기준 정지 드리프트", *extra_drift(rng)))

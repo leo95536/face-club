@@ -252,10 +252,10 @@ struct CalibrationView: View {
         let link = m.link
         VStack(alignment: .leading, spacing: Space.inner) {
             HStack(spacing: 6) {
-                ForEach(1...4, id: \.self) { st in
+                ForEach(1...2, id: \.self) { st in      // 12/21 D35: 멈춤 → 열기·닫기 두 단계
                     let done = c.state == .done || (c.state.calibrating && Int(c.state.rawValue) > st)
                     let now = c.state.calibrating && Int(c.state.rawValue) == st
-                    Text(["멈춤", "열기·닫기", "토우", "로프트"][st - 1]).font(T.labelBold)
+                    Text(["멈춤", "열기·닫기"][st - 1]).font(T.labelBold)
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .foregroundStyle(now ? .black : done ? C.green : C.gray)
                         .background(now ? C.gold : done ? C.green.opacity(0.18) : C.deep, in: RoundedRectangle(cornerRadius: 8))
@@ -272,7 +272,7 @@ struct CalibrationView: View {
                         .background((c.grade == "GOOD" ? C.green : C.gold).opacity(0.25), in: Capsule())
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("품질 \(c.quality.isFinite ? String(format: "%.1f", c.quality) : "--")° (10° 이내 GOOD, 20° 이내 WARN)")
+                    Text("축 흔들림 \(c.quality.isFinite ? String(format: "%.1f", c.quality) : "--")° (10° 이내 GOOD)")
                     Text("샤프트-중력 \(c.shaftGravity.isFinite ? String(format: "%.0f", c.shaftGravity) : "--")° (오른손 약 28°, 왼손 약 152°)")
                     if c.warn.contains(.mixed) { Text("⚠ 보정 동작에 다른 방향 회전이 조금 섞였습니다.") }
                     if c.warn.contains(.loft) { Text("⚠ 로프트 검증 오차가 큽니다 (10~20°).") }

@@ -8,6 +8,8 @@ enum CalMotion: Int, CaseIterable {
     case still = 1, openClose, toe, loft
 
     init?(_ s: CalState) { self.init(rawValue: Int(s.rawValue)) }
+    /// 12/21 D35부터 보정은 이 두 단계뿐 (토우·기울이기는 옛 펌웨어용으로만 남김)
+    static let steps: [CalMotion] = [.still, .openClose]
 
     var number: Int { rawValue }
     var title: String {
@@ -21,8 +23,8 @@ enum CalMotion: Int, CaseIterable {
     /// 한 줄 요령 (박자·하지 말 것)
     var tip: String {
         switch self {
-        case .still: "클럽 바닥을 땅에 대고 그립은 벽·책상에 기대 두세요"
-        case .openClose: "1초에 한 번 왕복 × 3 → 1초 멈춤"
+        case .still: "어드레스 자세로 잡은 채 가만히 (손으로 잡아도 돼요)"
+        case .openClose: "2~3번 왕복 → 멈추면 끝. 빠르기는 상관없어요"
         case .toe: "페이스는 돌리지 말고, 1초에 한 번 왕복 × 3 → 1초 멈춤"
         case .loft: "1초에 한 번 왕복 × 3 → 1초 멈춤"
         }
@@ -52,7 +54,7 @@ enum CalMotion: Int, CaseIterable {
         }
     }
 
-    static let cycle = 1.0, reps = 3, pause = 1.2, stillHold = 2.0
+    static let cycle = 1.0, reps = 3, pause = 1.2, stillHold = 1.5
     var loopSec: Double { self == .still ? Self.stillHold + 1.0 : Double(Self.reps) * Self.cycle + Self.pause }
 
     /// t초(이 단계 시작부터)의 모습: 각도와 박자 표시
@@ -60,7 +62,7 @@ enum CalMotion: Int, CaseIterable {
         let u = t.truncatingRemainder(dividingBy: loopSec)
         if self == .still { return (0, 0, 0, u < Self.stillHold ? "가만히" : "통과", 0, min(u / Self.stillHold, 1)) }
         let moveSec = Double(Self.reps) * Self.cycle
-        guard u < moveSec else { return (0, 0, 0, "1초 멈춤", Self.reps, 1) }
+        guard u < moveSec else { return (0, 0, 0, "멈춤", Self.reps, 1) }
         let k = Int(u / Self.cycle) + 1, ph = u.truncatingRemainder(dividingBy: Self.cycle) / Self.cycle
         let v = sin(2 * .pi * ph)                       // 먼저 + 쪽 (열기·토우 올리기·하늘 쪽)
         let w = ph < 0.5 ? words.0 : words.1
@@ -75,7 +77,7 @@ enum CalMotion: Int, CaseIterable {
     static let loftSign = 1.0   // 화면에서 페이스가 먼저 하늘을 보는 쪽 (캡처로 확인)
 }
 
-/// 보정 카드 안의 동작 그림. step이 nil이면 네 단계를 차례로 미리 보여 줌 (보정 시작 전)
+/// 보정 카드 안의 동작 그림. step이 nil이면 두 단계를 차례로 미리 보여 줌 (보정 시작 전)
 struct CalGuideView: View {
     let step: CalMotion?
     @State private var s = DemoScene()
@@ -88,8 +90,8 @@ struct CalGuideView: View {
     private func current() -> (CalMotion, Double) {
         let t = now.timeIntervalSince(t0)
         if let step { return (step, t) }
-        var r = t.truncatingRemainder(dividingBy: CalMotion.allCases.reduce(0) { $0 + $1.loopSec })
-        for m in CalMotion.allCases {
+        var r = t.truncatingRemainder(dividingBy: CalMotion.steps.reduce(0) { $0 + $1.loopSec })
+        for m in CalMotion.steps {
             if r < m.loopSec { return (m, r) }
             r -= m.loopSec
         }

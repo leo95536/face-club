@@ -9,7 +9,7 @@
 //
 // 바뀐 것
 //   - 자세를 쿼터니언으로 적분 (센서→기준). 정지 중에만 가속도로 기울기 보정
-//   - 3동작 보정: 정지 → 열기·닫기 → 토우 올리기·내리기 → 로프트(검증)
+//   - 2동작 보정 (12/21 D35): 멈춤 → 열기·닫기. n(토우 축)은 중력 × s로 계산 (토우·로프트 단계 없앰)
 //   - 헤드 기준 open / loft / lie (어드레스 고정 기준 대비)
 //   - 정지 중 바이어스 따라가기: 초 단위 시간 상수 10초 (FaceBLE01은 샘플당 0.005)
 //   - 축별 적분 각도(19b10001)는 디버그용으로 그대로 10Hz 전송
@@ -40,7 +40,7 @@
 //
 // LED (우선순위: 저전압 깜빡 > 한계 빨강 > 보정 표시 > 평소 색)
 //   보정 정지 단계: 노랑 계속
-//   열기·닫기: 노랑 1번/초   토우: 노랑 2번/초   로프트: 노랑 3번/초
+//   열기·닫기: 노랑 1번/초
 //   보정 완료: 초록 3번 깜빡 (1.5초)   보정 실패: 빨강 빠르게 깜빡 (2초)
 // =============================================================
 
@@ -127,15 +127,18 @@ const float TILT_ACC_TOL = 0.05f;  // 가속도 크기 1g ± 5%일 때만
 const float ACC_LP_ALPHA = 0.02f;  // 정지 중 가속도 평균(어드레스 중력 비교용)
 
 // --- 축 보정 상수 (근거: tools/sim_axis_cal.py, PROGRESS.md) ---
-const uint32_t CAL_STILL_HOLD_MS    = 2000;
-const uint32_t CAL_STILL_TIMEOUT_MS = 10000;
-const float    CAL_MOTION_MIN_DPS   = 30.0f;
+// 12/21 D35: 실기기에서 한 번도 통과 못 함 → 느슨하게 (전: 멈춤 2초/10초, 속도 30, 끝 정지 1초, 30초, 누적 40°, 비율 10/25)
+const uint32_t CAL_STILL_HOLD_MS    = 1500;
+const uint32_t CAL_STILL_TIMEOUT_MS = 15000;
+const float    CAL_QUIET_DPS        = 8.0f;   // 보정 중 "멈춤" = 각속도 8°/s 아래 (손으로 잡고 있어도 됨)
+const float    CAL_MOTION_MIN_DPS   = 10.0f;
 const int      CAL_FIRST_SAMPLES    = 20;     // 부호를 정하는 "첫 움직임" 샘플 수
-const uint32_t CAL_END_STILL_MS     = 1000;   // 움직인 뒤 정지 1초 → 다음 단계
-const uint32_t CAL_STEP_TIMEOUT_MS  = 30000;
-const float    CAL_MIN_TOTAL_DEG    = 40.0f;
-const float    CAL_RATIO_FAIL       = 10.0f;
-const float    CAL_RATIO_WARN       = 25.0f;
+const uint32_t CAL_END_STILL_MS     = 800;    // 충분히 움직인 뒤 멈춤 0.8초 → 끝
+const uint32_t CAL_STEP_TIMEOUT_MS  = 20000;
+const float    CAL_MIN_TOTAL_DEG    = 30.0f;  // 모자라면 실패하지 않고 더 기다림
+const float    CAL_RATIO_FAIL       = 6.0f;
+const float    CAL_RATIO_WARN       = 15.0f;
+const float    CAL_SG_MIN_DEG       = 10.0f;  // s가 수직에서 10° 안이면 토우 축을 못 구함
 const float    CAL_ORTHO_TOL_DEG    = 20.0f;
 const float    CAL_LOFT_GOOD_DEG    = 10.0f;
 const float    CAL_LOFT_WARN_DEG    = 20.0f;
@@ -155,7 +158,7 @@ const uint8_t WARN_ADDR_PENDING = 0x80;  // 어드레스 아직 안 잡음 (다�
 
 const char* CAL_STATE_NAME[] = {"없음", "정지", "열기·닫기", "토우", "로프트", "완료", "실패"};
 const char* CAL_FAIL_NAME[]  = {"-", "정지 안 됨", "다른 방향 회전이 많이 섞임", "동작이 작음",
-                                "너무 빠름(천천히)", "같은 동작 반복 또는 섞임", "로프트 검증 실패",
+                                "너무 빠름(천천히)", "샤프트 축이 수직에 가까움", "로프트 검증 실패",
                                 "시간 초과", "취소"};
 
 // --- 상태 ---
@@ -210,7 +213,7 @@ bool hasFrame = false;            // C가 유효한가
 float C[3][3];                    // 행 = s, l, n (센서 → 헤드)
 float gCal[3];                    // 보정 때 중력(아래) 방향, 센서 좌표
 float gHead[3] = {0, 0, 0};       // 어드레스 때 중력, 헤드 좌표
-float calQuality = NAN;           // 로프트 검증 |90° − ∠(l_meas, n)|
+float calQuality = NAN;           // 열기·닫기 축 흔들림 추정 atan(1/√비율) [도], 10° 이내 GOOD
 float calSG = NAN;                // s-중력 각도
 float calRatio[3] = {NAN, NAN, NAN};
 float calSN = NAN, calLmeasL = NAN, calDet = NAN;
@@ -460,7 +463,7 @@ void calStart() {
   calStepT0 = millis();
   calStillSince = 0;
   calAccN = 0;
-  Serial.println("# 보정 시작: 1) 어드레스 자세로 멈추세요 (2초)");
+  Serial.println("# 보정 시작: 1) 어드레스 자세로 멈추세요 (1.5초)");
   calSetStatusDirty();
 }
 
@@ -471,64 +474,52 @@ void calCancel() {
 }
 
 // 단계 끝: 축, 품질 판정  [SIM: Firmware._end_motion_step]
+// 12/21 D35: 열기·닫기 한 단계로 끝. 어드레스에서 타깃선은 수평이고 샤프트와 수직이므로
+//   토우 축 n = ±(중력 × s) / |…|. 부호: 오른손은 s가 아래쪽(s·중력 > 0) → +, 왼손은 −.
+//   페이스 각(s 둘레 트위스트)은 n과 상관없고, n은 로프트·라이 나눔과 3D 방향에만 쓴다.
 void calEndMotionStep(uint32_t nowMs) {
-  if (calTotalDeg < CAL_MIN_TOTAL_DEG) { calFailWith(FAIL_SMALL); return; }
   float v[3];
   float ratio = topAxisAndRatio(calM, v);
   if (dot3(v, calFirst) < 0) { v[0] = -v[0]; v[1] = -v[1]; v[2] = -v[2]; }
-  calRatio[calState - CAL_OPENCLOSE] = ratio;
-  Serial.print("# 단계 끝 ("); Serial.print(CAL_STATE_NAME[calState]);
-  Serial.print("): 축 "); Serial.print(v[0], 3); Serial.print(", "); Serial.print(v[1], 3); Serial.print(", "); Serial.print(v[2], 3);
+  calRatio[0] = ratio;
+  Serial.print("# 단계 끝 (열기·닫기): 축 "); Serial.print(v[0], 3); Serial.print(", "); Serial.print(v[1], 3); Serial.print(", "); Serial.print(v[2], 3);
   Serial.print(" | 비율 "); Serial.print(ratio, 1);
   Serial.print(" | 누적 "); Serial.print(calTotalDeg, 0); Serial.println("°");
   if (ratio < CAL_RATIO_FAIL) { calFailWith(FAIL_MIXED); return; }
   if (ratio < CAL_RATIO_WARN) calWarn |= WARN_MIXED;
 
-  if (calState == CAL_OPENCLOSE) {
-    for (int i = 0; i < 3; i++) C[0][i] = v[i];          // s
-    calState = CAL_TOE;
-    calMotionReset(nowMs);
-    Serial.println("# 3) 토우를 먼저 올리고, 내리세요. 2~3번 천천히");
-  } else if (calState == CAL_TOE) {
-    calSN = lineAngleDeg(v, C[0]);
-    if (fabsf(90.0f - calSN) > CAL_ORTHO_TOL_DEG) { calFailWith(FAIL_SAME_MOTION); return; }
-    float d = dot3(v, C[0]);
-    float n[3] = {v[0] - d * C[0][0], v[1] - d * C[0][1], v[2] - d * C[0][2]};
-    normalize3(n);
-    for (int i = 0; i < 3; i++) C[2][i] = n[i];          // n
-    cross3(C[2], C[0], C[1]);                            // l = n × s  [수정 A]
-    float sl[3];
-    cross3(C[0], C[1], sl);
-    calDet = dot3(sl, C[2]);                             // det(C) = (s × l)·n
-    calState = CAL_LOFT;
-    calMotionReset(nowMs);
-    Serial.println("# 4) 페이스를 먼저 하늘 쪽으로, 땅 쪽으로 기울이세요");
-  } else if (calState == CAL_LOFT) {
-    calQuality = fabsf(90.0f - vecAngleDeg(v, C[2]));   // [수정 E]
-    calLmeasL  = vecAngleDeg(v, C[1]);
-    calSG      = vecAngleDeg(C[0], gCal);
-    if (dot3(v, C[1]) < 0) calWarn |= WARN_SIGN;
-    if (calQuality > CAL_LOFT_WARN_DEG) { calFailWith(FAIL_LOFT_CHECK); return; }
-    if (calQuality > CAL_LOFT_GOOD_DEG) calWarn |= WARN_LOFT;
-    hasFrame = true;
-    calState = CAL_DONE;
-    calEventMs = nowMs;
-    // 첫 어드레스 중력 = 보정 때 중력
-    for (int i = 0; i < 3; i++) gHead[i] = dot3(C[i], gCal);
-    addrValid = false;
-    addrPending = true;                                  // 다음 정지 순간 q_addr
-    Serial.print("# 보정 완료: 품질 "); Serial.print(calQuality, 1);
-    Serial.print("° | s-중력 "); Serial.print(calSG, 1);
-    Serial.print("° | 경고 0x"); Serial.println(calWarn, HEX);
-  }
+  for (int i = 0; i < 3; i++) C[0][i] = v[i];          // s
+  calSG = vecAngleDeg(C[0], gCal);
+  if (lineAngleDeg(C[0], gCal) < CAL_SG_MIN_DEG) { calFailWith(FAIL_SAME_MOTION); return; }
+  float n[3];
+  cross3(gCal, C[0], n);                               // 오른손: 토우 올림 축
+  if (dot3(C[0], gCal) < 0) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }   // 왼손
+  normalize3(n);
+  for (int i = 0; i < 3; i++) C[2][i] = n[i];          // n
+  cross3(C[2], C[0], C[1]);                            // l = n × s  [수정 A]
+  float sl[3];
+  cross3(C[0], C[1], sl);
+  calDet = dot3(sl, C[2]);
+  calSN = vecAngleDeg(C[0], C[2]);
+  calQuality = atanf(1.0f / sqrtf(ratio)) * R2D_F;
+  hasFrame = true;
+  calState = CAL_DONE;
+  calEventMs = nowMs;
+  for (int i = 0; i < 3; i++) gHead[i] = dot3(C[i], gCal);   // 첫 어드레스 중력 = 보정 때 중력
+  addrValid = false;
+  addrPending = true;                                  // 다음 정지 순간 q_addr
+  Serial.print("# 보정 완료: 축 흔들림 "); Serial.print(calQuality, 1);
+  Serial.print("° | s-중력 "); Serial.print(calSG, 1);
+  Serial.print("° | 경고 0x"); Serial.println(calWarn, HEX);
   calSetStatusDirty();
 }
 
 // 샘플마다 [SIM: Firmware.cal_sample]
 // g: 바이어스·데드존 보정된 각속도 [dps], raw: 원래 값 [dps], acc: [g], accOk: 이번 샘플에 가속도를 읽었는가
 void calProcessSample(const float g[3], const float raw[3], const float acc[3], bool accOk, float dt, uint32_t nowMs) {
+  bool quiet = norm3(g) < CAL_QUIET_DPS;
   if (calState == CAL_STILL) {
-    if (state == ST_STILL && accOk) {
+    if (quiet && accOk) {
       if (calStillSince == 0) {
         calStillSince = nowMs;
         calAccSum[0] = calAccSum[1] = calAccSum[2] = 0;
@@ -541,16 +532,16 @@ void calProcessSample(const float g[3], const float raw[3], const float acc[3], 
         normalize3(gCal);
         calState = CAL_OPENCLOSE;
         calMotionReset(nowMs);
-        Serial.println("# 2) 페이스를 먼저 열고, 닫으세요. 2~3번 천천히");
+        Serial.println("# 2) 페이스를 먼저 열고, 닫으세요. 2~3번, 끝나면 멈춤");
         calSetStatusDirty();
       }
-    } else {
+    } else if (!quiet) {
       calStillSince = 0;
     }
     if (calState == CAL_STILL && nowMs - calStepT0 > CAL_STILL_TIMEOUT_MS) calFailWith(FAIL_NOT_STILL);
     return;
   }
-  if (calState < CAL_OPENCLOSE || calState > CAL_LOFT) return;
+  if (calState != CAL_OPENCLOSE) return;
 
   if (fabsf(raw[0]) >= SAT_THRESHOLD || fabsf(raw[1]) >= SAT_THRESHOLD || fabsf(raw[2]) >= SAT_THRESHOLD) {
     calFailWith(FAIL_TOO_FAST);
@@ -572,8 +563,8 @@ void calProcessSample(const float g[3], const float raw[3], const float acc[3], 
       calTotalDeg += fabsf(dot3(g, f)) * dt;   // [수정 N] Σ|ω·ŝ|dt, ŝ ≈ 첫 움직임 방향
     }
   }
-  // 끝 판정: 움직인 뒤 정지 1초 [수정 L]
-  if (calMoved && state == ST_STILL) {
+  // 끝 판정: 충분히(누적 30°) 움직인 뒤 멈춤 0.8초. 덜 움직였으면 실패 없이 더 기다림 (12/21 D35)
+  if (calMoved && quiet && calTotalDeg >= CAL_MIN_TOTAL_DEG) {
     if (calEndStillSince == 0) calEndStillSince = nowMs;
     if (nowMs - calEndStillSince >= CAL_END_STILL_MS) {
       calEndMotionStep(nowMs);
@@ -582,7 +573,7 @@ void calProcessSample(const float g[3], const float raw[3], const float acc[3], 
   } else {
     calEndStillSince = 0;
   }
-  if (nowMs - calStepT0 > CAL_STEP_TIMEOUT_MS) calFailWith(FAIL_TIMEOUT);
+  if (nowMs - calStepT0 > CAL_STEP_TIMEOUT_MS) calFailWith(calMoved ? FAIL_SMALL : FAIL_TIMEOUT);
 }
 
 // [SIM: Firmware.capture_address]
@@ -633,8 +624,8 @@ void printCalResult() {
     Serial.print("° | l_meas-l "); Serial.print(calLmeasL, 1);
     Serial.print("° | s-중력 "); Serial.print(calSG, 1); Serial.println("°");
   }
-  Serial.print("#   고유값 비율 (열기/토우/로프트): ");
-  Serial.print(calRatio[0], 1); Serial.print(" / "); Serial.print(calRatio[1], 1); Serial.print(" / "); Serial.println(calRatio[2], 1);
+  Serial.print("#   고유값 비율 (열기·닫기): ");
+  Serial.println(calRatio[0], 1);
   Serial.print("#   어드레스 "); Serial.print(addrValid ? "있음" : "없음");
   Serial.print(addrPending ? " (다음 정지 때 잡음)" : "");
   Serial.print(" | 쿼터니언 계산 평균 "); Serial.print(quatUsAvgShown, 1);
