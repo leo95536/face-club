@@ -36,6 +36,7 @@
 		9DE33CCAD2D43FBEF5B8FD53 /* LegacyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AD087B903948DEF939CF0D /* LegacyViews.swift */; };
 		9FCC2EDA3C79F9D2271A0BC0 /* DemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81494E83B79BAEF2218BA1EF /* DemoTests.swift */; };
 		A03D21C62E74327A4581A9EE /* DemoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8361A5119F13C57519C3A1D /* DemoScene.swift */; };
+		A5AECDBDB3445FA799B08EA0 /* CalGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281963F1080604ADF116F374 /* CalGuide.swift */; };
 		B489BA8DF840282E63953687 /* DebugShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C63F67B668E31A5FE555582 /* DebugShots.swift */; };
 		B867E227D25F9719A45E058A /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6293B1613272C7168A803980 /* CoreTests.swift */; };
 		B92FBC24D298A54D98FCE204 /* CueViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7C0E9826E2F449223FFE99 /* CueViews.swift */; };
@@ -84,6 +85,7 @@
 		130B4A958F3D8D8D54B5FFBE /* LegacyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModel.swift; sourceTree = "<group>"; };
 		139202EA6415909D26D7BB91 /* FaceClub.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FaceClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B6793913F0AC5FB1AB2F9D6 /* fw_ble_turn90.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = fw_ble_turn90.txt; sourceTree = "<group>"; };
+		281963F1080604ADF116F374 /* CalGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalGuide.swift; sourceTree = "<group>"; };
 		2CBBC71864105C8DA1AF08A0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		31A88403E08EB207C70D215A /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
 		339D4A48B2DCC339AE9170CE /* FaceClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceClubApp.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 		158266A23219B59D5512B044 /* FaceClubDemo */ = {
 			isa = PBXGroup;
 			children = (
+				281963F1080604ADF116F374 /* CalGuide.swift */,
 				DC325F923F3875E0CBDDF1A4 /* ConnectView.swift */,
 				F142485ABD860A6DD83BC965 /* DemoApp.swift */,
 				A45851221073DCF1C2AD9FA6 /* DemoModel.swift */,
@@ -476,6 +479,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5AECDBDB3445FA799B08EA0 /* CalGuide.swift in Sources */,
 				FAD25106B60A6E39C0F39B1F /* ConnectView.swift in Sources */,
 				058AACA61CC8F444E6F95948 /* DemoApp.swift in Sources */,
 				20E51D68AA1562D7C2CB4227 /* DemoModel.swift in Sources */,

@@ -65,6 +65,13 @@ enum DemoShots {
         guard let shot = requested else { return }
         UserDefaults.standard.set(shot == "live" ? "live" : "ghost", forKey: "demo.view")
         switch shot {
+        case "cal", "calpre":   // 보정 안내 캡처: 실제 클럽에 연결된 척 (`-calStep 2` = 열고 닫기)
+            let a = ProcessInfo.processInfo.arguments
+            let n = a.firstIndex(of: "-calStep").flatMap { $0 + 1 < a.count ? UInt8(a[$0 + 1]) : nil } ?? 2
+            m.link.conn = .connected
+            m.link.hasHead = true
+            m.link.battery = 3.86
+            m.link.cal = CalStatus(state: shot == "cal" ? (CalState(rawValue: n) ?? .openClose) : .none)
         case "connected":
             m.startSim()
         case "swing":

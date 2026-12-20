@@ -153,15 +153,19 @@ struct ConnectView: View {
     private var calibrationGuide: some View {
         let link = m.link
         return VStack(alignment: .leading, spacing: Space.inner) {
-            if let step = calStepText[link.cal.state] {
-                Text(step.0).font(T.heading)
-                Text(step.1).font(T.sub).foregroundStyle(C.gray)
+            if let step = CalMotion(link.cal.state), link.cal.state.calibrating {
+                // 지금 단계: 3D 헤드가 그 동작을 1초 박자로 보여 줌 (12/20)
+                Text("헤드 기준 잡기 · \(step.number)/4").font(T.label).foregroundStyle(C.gray)
+                CalGuideView(step: step)
                 Button("보정 취소") { link.send(.cancel) }.buttonStyle(.bigGhost)
             } else {
                 Text("헤드 기준 잡기").font(T.heading)
-                Text(link.cal.state == .fail ? calFailText[min(Int(link.cal.reason), calFailText.count - 1)]
-                     : "어드레스 → 페이스 열고 닫기 → 토우 올리고 내리기 → 페이스 기울이기. 약 15초.")
-                    .font(T.sub).foregroundStyle(C.gray)
+                if link.cal.state == .fail {
+                    Label(calFailText[min(Int(link.cal.reason), calFailText.count - 1)], systemImage: "exclamationmark.triangle.fill")
+                        .font(T.body.weight(.semibold)).foregroundStyle(C.text)
+                }
+                Text("4단계, 약 20초. 아래처럼 따라 하세요.").font(T.sub).foregroundStyle(C.gray)
+                CalGuideView(step: nil)          // 보정 전: 네 단계를 차례로 미리 보기
                 if link.cal.state != .done {
                     Button("보정 시작") { link.send(.startCal) }.buttonStyle(.big)
                 }

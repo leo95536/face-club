@@ -149,11 +149,32 @@ final class DemoScene {
     /// 실시간 보기: 잔상 숨기고 헤드를 눈높이 사선에서
     func showLive() {
         ghost?.isHidden = true
+        built?.helpers.childNodes.last?.isHidden = false
         root.isHidden = false
         grid.isHidden = false
         targetArrow?.isHidden = false
         let d = clockDir(Self.liveDeg)
         place(theta: atan2(d.x, d.z), phi: 6 * .pi / 180, r: 4.4, look: SIMD3(0, 0.3, 0))
+    }
+
+    /// 보정 안내용 보는 방향: 열고 닫기는 페이스 앞 비스듬히 위에서, 토우는 페이스 정면에서, 기울이기는 토우 끝에서
+    enum GuideView { case front, top, side }
+    func showGuide(_ v: GuideView) {
+        ghost?.isHidden = true
+        root.isHidden = false
+        grid.isHidden = false
+        targetArrow?.isHidden = true
+        let look = SIMD3<Double>(0, 0.62, 0)   // 헤드를 아래쪽에 (위에 박자 글자)
+        // 토우 단계는 페이스 정면에서 봐서 페이스 화살표가 화면 위로 솟아 보임 → "하늘 보기"로 헷갈려 숨김
+        built?.helpers.childNodes.last?.isHidden = v == .front
+        switch v {
+        case .front:
+            let d = clockDir(90); place(theta: atan2(d.x, d.z), phi: 4 * .pi / 180, r: 3.6, look: look)
+        case .top:      // 페이스 앞 비스듬히 위에서: 열고 닫을 때 페이스 화살표가 크게 쓸림 (12/20 각도 4안 캡처 비교)
+            let d = clockDir(135); place(theta: atan2(d.x, d.z), phi: 35 * .pi / 180, r: 3.6, look: look)
+        case .side:
+            let d = clockDir(0); place(theta: atan2(d.x, d.z), phi: 4 * .pi / 180, r: 3.6, look: look)
+        }
     }
 
     /// 잔상 보기: 두 원이 다 들어오게 멀리서
