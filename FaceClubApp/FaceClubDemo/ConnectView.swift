@@ -135,7 +135,7 @@ struct ConnectView: View {
         let w = c.warn
         if w.contains(.sign) { return "열기·기울이기 방향이 반대로 잡혔어요. 페이스를 \"먼저 열고\" 닫았는지 확인하고 다시 보정하세요." }
         if w.contains(.reattach) { return "센서를 다시 붙인 것 같아요 (중력 방향이 30° 넘게 달라짐). 다시 보정하세요." }
-        if w.contains(.mixed) { return "열고 닫을 때 다른 방향 회전이 섞였어요. 한 방향으로만 천천히 다시 보정하면 더 정확해요." }
+        if w.contains(.mixed) { return "열고 닫을 때 다른 방향 회전이 섞였어요. 그 동작만 하도록 다시 보정하면 더 정확해요." }
         if w.contains(.loft) { return "기울이기 검증이 10° 넘게 어긋났어요 (품질 \(String(format: "%.0f", c.quality))°). 다시 보정하면 더 정확해요." }
         return nil
     }
