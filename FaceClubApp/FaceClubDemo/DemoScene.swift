@@ -108,8 +108,12 @@ final class DemoScene {
         modelNode.simdTransform = f.modelM.f4
         let b = IronModel.build(f)
         built = b
-        modelNode.addChildNode(b.headOnly.clone())
+        let head = b.headOnly.clone()
+        modelNode.addChildNode(head)
         modelNode.addChildNode(b.helpers)
+        // 실시간 보기에서 헤드가 어떻게 돌아도 땅 아래로 안 들어가는 높이 = 회전 중심에서 헤드 가장 먼 곳까지 (12/21)
+        let bs = head.boundingSphere
+        liveLift = Float(simd_length(head.simdConvertPosition(SIMD3<Float>(bs.center), to: modelNode)) + Float(bs.radius)) + 0.05
         targetArrow?.removeFromParentNode()
         let ta = IronModel.dashedArrow(dir: SIMD3(0, 0, f.faceSign), len: 2.3, color: C3D.target)
         ta.simdPosition = SIMD3<Float>(0, 0.02, Float(0.3 * f.faceSign))
@@ -120,6 +124,7 @@ final class DemoScene {
         return true
     }
 
+    private var liveLift: Float = 0
     private var faceKey: FaceClass?
     /// 실시간 페이스 화살표 = 지금 판정색
     func setFaceColor(_ open: Double) {
@@ -153,14 +158,17 @@ final class DemoScene {
         root.isHidden = false
         grid.isHidden = false
         targetArrow?.isHidden = false
+        // 레오 12/21: 위아래가 뒤집히면 헤드가 땅에 가려짐 → 헤드를 땅 위로 띄워서 돌림 (그림자·타깃 화살표는 땅에)
+        root.simdPosition = SIMD3(0, liveLift, 0)
         let d = clockDir(Self.liveDeg)
-        place(theta: atan2(d.x, d.z), phi: 6 * .pi / 180, r: 4.4, look: SIMD3(0, 0.3, 0))
+        place(theta: atan2(d.x, d.z), phi: 6 * .pi / 180, r: 4.4 + 1.6 * Double(liveLift), look: SIMD3(0, 0.3 + 0.8 * Double(liveLift), 0))
     }
 
     /// 보정 안내용 보는 방향: 열고 닫기는 페이스 앞 비스듬히 위에서, 토우는 페이스 정면에서, 기울이기는 토우 끝에서
     enum GuideView { case front, top, side }
     func showGuide(_ v: GuideView) {
         ghost?.isHidden = true
+        root.simdPosition = .zero
         root.isHidden = false
         grid.isHidden = false
         targetArrow?.isHidden = true
@@ -180,6 +188,7 @@ final class DemoScene {
     /// 잔상 보기: 두 원이 다 들어오게 멀리서
     func showGhost() {
         ghost?.isHidden = false
+        root.simdPosition = .zero
         root.isHidden = true
         grid.isHidden = true
         targetArrow?.isHidden = true

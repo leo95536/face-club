@@ -46,6 +46,19 @@ final class SensorLink: NSObject {
 
     // 스윙 기록
     @ObservationIgnored private var rec: [HeadSample]?
+    /// 스윙 기록 중 (앱이 헤드 회전 속도로 정한 구간. 보드의 정지 신호와 따로)
+    var swinging = false
+    // 12/21 실기기: 클럽을 손에 든 채로는 보드가 "정지"(초당 3° 아래 0.5초)를 거의 안 보내서 스윙 기록이 안 끝나고 잔상이 안 나옴.
+    // → 헤드 쿼터니언 속도로도 시작·끝을 잡는다 (20Hz 샘플 간격 기준, SwingAnalyzer와 같음)
+    static let swingStartDps = 80.0     // 이보다 빠르면 스윙 시작
+    static let swingQuietDps = 30.0     // 이보다 느린 샘플이 이어지면 끝
+    static let swingQuietSec = 0.5
+    static let swingMaxSec = 6.0
+    static let addressDps = 10.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
+    @ObservationIgnored private var recent: [HeadSample] = []   // 최근 1초 (시작 전 어드레스를 찾으려고)
+    @ObservationIgnored private var quietSec = 0.0
+    /// 샘플 시각 (테스트에서 바꿔 끼움)
+    @ObservationIgnored var clock: () -> Double = { CACurrentMediaTime() }
 
     // CoreBluetooth
     @ObservationIgnored private var central: CBCentralManager?
@@ -67,22 +80,51 @@ final class SensorLink: NSObject {
             if monitorSwings.count > 20 { monitorSwings.removeLast() }
         }
         if started || ended { onStill?(still) }
-        if started && headReady { rec = [snapshot()] }   // 첫 장 = 직전 정지 자세(어드레스)
-        if ended, var r = rec {
-            r.append(snapshot())
-            rec = nil
-            if let film = SwingAnalyzer.analyze(r) {
-                lastFilm = film
-                onFilm?(film)
-            }
+        if started && headReady && rec == nil { rec = [snapshot()]; quietSec = 0; swinging = true }   // 첫 장 = 직전 정지 자세(어드레스)
+        if ended, rec != nil {
+            rec!.append(snapshot())
+            finishSwing()
         }
+    }
+
+    private func finishSwing() {
+        guard let r = rec else { return }
+        rec = nil
+        swinging = false
+        quietSec = 0
+        if let film = SwingAnalyzer.analyze(r) {
+            lastFilm = film
+            onFilm?(film)
+        }
+    }
+
+    /// 헤드 샘플마다: 회전 속도로 스윙 시작·끝 (보드 정지 신호가 안 와도 끝남)
+    private func trackSwing(_ s: HeadSample) {
+        let dt = SwingAnalyzer.sampleStep
+        let prev = recent.last
+        recent.append(s)
+        if recent.count > Int(1.0 / dt) { recent.removeFirst() }
+        guard let p = prev else { return }
+        let spd = p.q.angleDeg(to: s.q) / dt
+        if rec == nil {
+            guard spd >= Self.swingStartDps else { return }
+            var k = recent.count - 2
+            while k > 0 && recent[k - 1].q.angleDeg(to: recent[k].q) / dt >= Self.addressDps { k -= 1 }
+            rec = Array(recent[k...])
+            quietSec = 0
+            swinging = true
+            return
+        }
+        rec!.append(s)
+        quietSec = spd < Self.swingQuietDps ? quietSec + dt : 0
+        if quietSec >= Self.swingQuietSec || Double(rec!.count) * dt > Self.swingMaxSec { finishSwing() }
     }
 
     func handleHeadAngles(open o: Double, loft l: Double, lie e: Double) {
         open = o; loft = l; lie = e
         if cal.state == .done && !cal.warn.contains(.addrPending) && o.isFinite && !headFresh { headFresh = true }
         if headReady && !moving { addressOpen = o }   // 스윙 기록용 (직전 정지 값)
-        if headReady && moving && rec != nil { rec!.append(snapshot()) }
+        if headReady { trackSwing(snapshot()) } else { recent.removeAll() }
     }
 
     func handleAngles(x: Double, y: Double, z: Double) {
@@ -111,7 +153,7 @@ final class SensorLink: NSObject {
     func handleBattery(_ v: Float) { battery = v }
 
     private func snapshot() -> HeadSample {
-        HeadSample(t: CACurrentMediaTime(), q: q, open: open, loft: loft, lie: lie)
+        HeadSample(t: clock(), q: q, open: open, loft: loft, lie: lie)
     }
 
     // MARK: - 명령
@@ -149,6 +191,8 @@ final class SensorLink: NSObject {
         headFresh = false
         moving = false
         rec = nil
+        swinging = false
+        recent.removeAll()
         battery = nil
         message = m
     }

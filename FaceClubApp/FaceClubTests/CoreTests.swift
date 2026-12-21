@@ -204,6 +204,50 @@ final class LiveSimTests: XCTestCase {
 import SceneKit
 import simd
 
+/// 12/21 실기기: 손에 든 채로는 보드가 "정지"를 안 보내도 스윙이 끝나고 잔상이 나와야 함
+final class SwingSegmentTests: XCTestCase {
+    private func readyLink() -> SensorLink {
+        let link = SensorLink()
+        link.hasHead = true
+        link.conn = .connected
+        link.handleCal(CalStatus(state: .done, reason: 0, quality: 3, shaftGravity: 28))
+        link.clock = { [unowned self] in self.t }
+        return link
+    }
+    private var t = 0.0
+    private func feed(_ link: SensorLink, _ p: (open: Double, loft: Double, lie: Double)) {
+        t += 0.05                                            // 20Hz
+        link.handleQuat(Quat.fromPose(open: p.open, loft: p.loft, lie: p.lie))
+        link.handleHeadAngles(open: p.open, loft: p.loft, lie: p.lie)
+    }
+
+    func testSwingEndsWithoutBoardStill() {
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        link.handleState(still: false)                       // 보드는 계속 "움직임" (손떨림)
+        let a0 = Simulator.samples(impact: 4.0)[0]
+        for k in 0..<20 { feed(link, (a0.open + 0.3 * sin(Double(k)), a0.loft, a0.lie)) }   // 어드레스에서 살짝 떨림
+        for sm in Simulator.samples(impact: 4.0) { feed(link, (sm.open, sm.loft, sm.lie)) }
+        XCTAssertTrue(link.swinging)
+        let end = Simulator.samples(impact: 4.0).last!
+        for _ in 0..<15 { feed(link, (end.open, end.loft, end.lie)) }   // 피니시에서 멈춤 (보드 정지 신호 없음)
+        XCTAssertFalse(link.swinging)
+        XCTAssertEqual(films.count, 1)
+        let direct = SwingAnalyzer.analyze(Simulator.samples(impact: 4.0))?.impact?.open ?? 99   // 같은 샘플을 바로 분석한 값
+        XCTAssertEqual(films.first?.impact?.open ?? 99, direct, accuracy: 0.01, "direct \(direct)")
+    }
+
+    func testSlowAddressMovesAreNotSwings() {
+        let link = readyLink()
+        var films = 0
+        link.onFilm = { _ in films += 1 }
+        for k in 0..<200 { feed(link, (10 * sin(Double(k) * 0.05), 3 * sin(Double(k) * 0.03), 0)) }   // 초당 10° 정도
+        XCTAssertEqual(films, 0)
+        XCTAssertFalse(link.swinging)
+    }
+}
+
 final class Model3DTests: XCTestCase {
     func testHeadFrameRightAndLeftHand() {
         for g in [SIMD3(sin(62 * Double.pi / 180), -cos(62 * Double.pi / 180), 0), SIMD3(-sin(62 * Double.pi / 180), -cos(62 * Double.pi / 180), 0)] {

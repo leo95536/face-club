@@ -61,6 +61,15 @@ enum DemoShots {
         return Double(a[i + 1])
     }
 
+    /// `-livePose 0,0,180`: 실시간 3D 헤드를 그 자세(open, loft, lie)로 고정 (뒤집힌 모습 캡처용)
+    static var livePose: Quat? {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-livePose"), i + 1 < a.count else { return nil }
+        let v = a[i + 1].split(separator: ",").compactMap { Double($0) }
+        guard v.count == 3 else { return nil }
+        return Quat.fromPose(open: v[0], loft: v[1], lie: v[2])
+    }
+
     static func prepare(_ m: DemoModel, path: inout [DemoRoute]) {
         guard let shot = requested else { return }
         UserDefaults.standard.set(shot == "live" ? "live" : "ghost", forKey: "demo.view")

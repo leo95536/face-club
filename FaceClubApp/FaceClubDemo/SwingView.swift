@@ -28,7 +28,7 @@ struct SwingView: View {
                 panel
             }
             if m.simOn {
-                Button("데모 스윙") { m.fakeSwing() }.buttonStyle(.big).disabled(link.moving).opacity(link.moving ? 0.5 : 1)
+                Button("데모 스윙") { m.fakeSwing() }.buttonStyle(.big).disabled(link.moving || link.swinging).opacity(link.moving || link.swinging ? 0.5 : 1)
             }
         }
         .padding(.horizontal, Space.screen)
@@ -55,7 +55,7 @@ struct SwingView: View {
 
     private var result: some View {
         VStack(spacing: Space.tight) {
-            Text(m.link.moving ? "스윙 중…" : m.swingCount > 0 ? "임팩트 페이스" : "클럽을 휘둘러 보세요")
+            Text(m.link.swinging ? "스윙 중…" : m.swingCount > 0 ? "임팩트 페이스" : "클럽을 휘둘러 보세요")
                 .font(T.sub).foregroundStyle(C.gray)
             FaceGauge(value: m.impactOpen, missed: m.film != nil && m.impactOpen == nil)
         }
@@ -157,6 +157,9 @@ struct SwingView: View {
         }
         if view == "live" {
             if link.headReady { s.setLive(link.q); s.setFaceColor(link.open) }
+            #if DEBUG
+            if let q = DemoShots.livePose { s.setLive(q) }
+            #endif
             return
         }
         #if DEBUG
