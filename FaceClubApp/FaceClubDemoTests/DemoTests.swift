@@ -115,6 +115,39 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(opens[0], opens[1], accuracy: 0.5)                 // 센서를 90° 돌려 붙여도 같은 값
     }
 
+    /// 12/22 D39: 레오 실기록 7스윙을 펌웨어(맥 컴파일, 300Hz)에 넣고 보낸 바이트 그대로 → 앱 잔상의 임팩트 = 보드가 잡은 값
+    /// (fixtures/fw_ble_impact.txt, tools/sim_impact.py가 만듦)
+    func testFirmwareImpactBytesBecomeFilmImpact() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("fixtures/fw_ble_impact.txt")
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        let head = lines[0].split(separator: " ")
+        let want = head.dropFirst(3).map { Double($0)! }
+        XCTAssertEqual(want.count, Int(head[2])!)
+        let m = DemoModel()
+        m.link.conn = .connected
+        m.link.hasHead = true
+        var now = 0.0
+        m.link.clock = { now }
+        var films: [Film] = []
+        let prev = m.link.onFilm
+        m.link.onFilm = { films.append($0); prev?($0) }
+        for l in lines.dropFirst() {
+            let p = l.split(separator: " ")
+            guard p.count == 3, let ms = Int(p[0]) else { continue }
+            now = Double(ms) / 1000
+            var d = Data(); var i = p[2].startIndex
+            while i < p[2].endIndex { let j = p[2].index(i, offsetBy: 2); d.append(UInt8(p[2][i..<j], radix: 16)!); i = j }
+            m.link.receive(CBUUID(string: "19B100\(p[1])-E8F2-537E-4F6C-D104768A1214"), d)
+        }
+        XCTAssertEqual(films.count, want.count)
+        for (f, w) in zip(films, want) {
+            XCTAssertNotNil(f.board, "보드 임팩트가 이 스윙에 안 붙음")
+            XCTAssertEqual(f.impact?.open ?? 999, w, accuracy: 1e-3)
+        }
+        XCTAssertEqual(films.compactMap { $0.board?.seq }, (1...UInt16(want.count)).map { $0 })
+        XCTAssertEqual(m.impactOpen ?? 999, want.last ?? 0, accuracy: 1e-3)      // 화면 게이지 값
+    }
+
     func testWarnTexts() {
         XCTAssertNotNil(ConnectView.warnText(CalStatus(state: .done, reason: CalWarn.sign.rawValue, quality: 2, shaftGravity: 152)))
         XCTAssertNotNil(ConnectView.warnText(CalStatus(state: .done, reason: CalWarn.reattach.rawValue, quality: 2, shaftGravity: 28)))

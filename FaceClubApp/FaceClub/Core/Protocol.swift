@@ -11,6 +11,32 @@ enum FCUUID {
     static let headAngle = CBUUID(string: "19B10005-E8F2-537E-4F6C-D104768A1214")   // float32 ×3 open, loft, lie
     static let calStatus = CBUUID(string: "19B10006-E8F2-537E-4F6C-D104768A1214")   // u8 상태, u8 사유, float32 ×5
     static let control   = CBUUID(string: "19B10007-E8F2-537E-4F6C-D104768A1214")   // u8 명령
+    static let impact    = CBUUID(string: "19B10008-E8F2-537E-4F6C-D104768A1214")   // 20바이트, 스윙마다 (12/22 D39)
+}
+
+/// 보드가 루프 속도(약 300Hz)로 잡은 임팩트 (12/22 D39). 앱은 블루투스 17Hz라 임팩트 앞뒤 샘플 사이에 페이스가 10~25° 돎.
+/// 각도는 그 스윙 직전 어드레스 기준 (헤드 좌표). 임팩트 = 꼭대기 뒤 다운스윙 면 안에서 샤프트가 어드레스 방향을 지나는 순간
+struct BoardImpact: Equatable {
+    var seq: UInt16
+    var agoMs: Double            // 임팩트 순간부터 보낼 때까지
+    var open: Double, loft: Double, lie: Double
+    var shaftDeg: Double         // 그 순간 샤프트 방향과 어드레스 때 방향의 차이
+    var byClosest: Bool          // 면을 지나는 순간을 못 찾아 가장 가까운 순간으로 잡음
+    var speed: Double            // 그 순간 회전 속도 °/s
+
+    /// [0..1] u16 번호(0이면 아직 없음) [2..3] u16 ms [4..15] f32 ×3 [16..17] i16 샤프트 ×100(음수 = 가장 가까운 순간) [18..19] u16 °/s
+    init?(_ d: Data) {
+        guard d.count >= 20 else { return nil }
+        seq = d.u16(0)
+        guard seq != 0 else { return nil }
+        agoMs = Double(d.u16(2))
+        open = Double(d.f32(4)); loft = Double(d.f32(8)); lie = Double(d.f32(12))
+        let s = Int16(bitPattern: d.u16(16))
+        shaftDeg = abs(Double(s)) / 100
+        byClosest = s < 0
+        speed = Double(d.u16(18))
+        guard open.isFinite && loft.isFinite && lie.isFinite else { return nil }
+    }
 }
 
 enum CalState: UInt8 {
@@ -93,6 +119,14 @@ let calFailText = [
 ]
 
 extension Data {
+    /// little-endian uint16 (오프셋은 이 Data 기준)
+    func u16(_ offset: Int) -> UInt16 {
+        guard count >= offset + 2 else { return 0 }
+        var v: UInt16 = 0
+        withUnsafeBytes { raw in v = raw.loadUnaligned(fromByteOffset: offset, as: UInt16.self) }
+        return UInt16(littleEndian: v)
+    }
+
     /// little-endian float32 (오프셋은 이 Data 기준)
     func f32(_ offset: Int) -> Float {
         guard count >= offset + 4 else { return .nan }

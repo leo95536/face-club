@@ -25,6 +25,11 @@
 //            [2..5] float 품질(도)  [6..9] float s-중력 각도(도)
 //            [10..21] float x3 어드레스 중력 방향(헤드 좌표)
 //   19b10007 제어 uint8 쓰기: 1=보정 시작 2=취소 3=어드레스 다시 잡기
+//   19b10008 임팩트 20바이트, 스윙마다 한 번 (12/22 D39: 보드가 루프 속도로 직접 잡음)
+//            [0..1] uint16 번호  [2..3] uint16 임팩트 후 보낼 때까지 ms
+//            [4..15] float x3 open, loft, lie (도, 그 스윙 직전 어드레스 기준)
+//            [16..17] int16 샤프트 방향 차이 x100 (도, 면 통과를 못 찾아 가장 가까운 순간으로 잡았으면 음수)
+//            [18..19] uint16 임팩트 순간 회전 속도 (°/s)
 //
 // 시리얼 명령
 //   1 : 회전 속도 그래프 (gx, gy, gz, peak)
@@ -68,6 +73,8 @@ BLECharacteristic calStatusChar("19b10006-e8f2-537e-4f6c-d104768a1214",
                                 BLERead | BLENotify, 22);
 BLEByteCharacteristic controlChar("19b10007-e8f2-537e-4f6c-d104768a1214",
                                   BLEWrite | BLEWriteWithoutResponse);
+BLECharacteristic impactChar("19b10008-e8f2-537e-4f6c-d104768a1214",
+                             BLERead | BLENotify, 20);
 
 // --- 자동 절전 ---
 const uint32_t SLEEP_IDLE_MS = 5UL * 60 * 1000;  // 5분
@@ -118,6 +125,7 @@ const float STILL_EXIT_DPS    = 8.0f;
 const uint32_t STILL_ENTER_MS = 500;
 const float BIAS_TAU_S        = 10.0f;  // 정지 중 바이어스 따라가기 시간 상수 (11/28 레오 결정)
 const float DEADZONE_DPS      = 1.5f;
+const float BIAS_GATE_DPS     = 2.0f;   // 이보다 빠르게 도는 순간은 바이어스를 따라가지 않음 (12/22, 정지 잡음 0.4~0.6)
 const float ZERO_STILL_SD_DPS = 1.5f;  // 영점 잴 때 이보다 흔들리면 다시 (12/13, 정지 잡음 0.4~0.6)
 const int   ZERO_MAX_TRIES    = 10;    // 최대 약 20초
 
@@ -144,6 +152,27 @@ const float    CAL_LOFT_GOOD_DEG    = 10.0f;
 const float    CAL_LOFT_WARN_DEG    = 20.0f;
 const float    REATTACH_WARN_DEG    = 30.0f;
 const uint32_t CAL_DONE_FLASH_MS    = 1500;
+
+// --- 스윙·임팩트 (12/22 D39) [SIM: tools/sim_impact.py] ---
+// 앱은 블루투스 약 17Hz라 임팩트 앞뒤 샘플 사이에 페이스가 10~25° 돎 → 보드 루프(약 300Hz)에서 잡는다.
+// 스윙 = 초당 80° 넘게 움직이기 시작 (직전 1초 안에 초당 10° 아래였던 순간을 어드레스로)
+// 임팩트 = 샤프트 방향이 어드레스에서 120° 넘게 멀어졌다가(꼭대기), 다운스윙 면 안에서 어드레스 방향을 지나는 순간
+//   - 페이스 비틀림은 빼고 샤프트 방향만 봄 → 페이스가 열려 있어도 고르는 순간이 밀리지 않음
+//   - "가장 가까운 순간"은 샤프트가 어드레스에서 10° 비켜 지나가면 ±20ms 흔들림 (그 사이 페이스 5° 돎)
+//     → 다운스윙 회전축으로 면을 구해서 면 안의 지나는 순간으로 (못 찾으면 가장 가까운 순간)
+const float    SW_START_DPS      = 80.0f;
+const float    SW_ADDR_DPS       = 10.0f;
+const uint32_t SW_ADDR_AGE_MS    = 1000;
+const float    SW_QUIET_DPS      = 30.0f;
+const uint32_t SW_QUIET_MS       = 500;
+const uint32_t SW_TOP_QUIET_MS   = 2000;    // 꼭대기(120° 넘음)에서 멈춤은 2초까지 기다림 (실기록: 0.8~0.9초 멈춘 스윙 있음)
+const uint32_t SW_MAX_MS         = 8000;
+const float    IMP_FAR_DEG       = 120.0f;
+const float    IMP_AXIS_DEG      = 90.0f;   // 다운스윙 회전축은 어드레스에서 90° 안쪽 구간으로 구함
+const float    IMP_AXIS_MIN      = 0.2f;    // 회전축 누적이 이보다 작으면 (약 11°) 면을 못 믿음
+const float    IMP_NEAR_DEG      = 45.0f;
+const float    IMP_MIN_DPS       = 60.0f;   // 이보다 느리게 어드레스로 돌아오는 건 클럽 내려놓기
+const uint32_t IMP_HOLD_MS       = 200;     // 면을 지나지 않으면 가장 가까운 순간에서 이만큼 뒤에 그걸로
 const uint32_t CAL_FAIL_FLASH_MS    = 2000;
 
 enum CalState : uint8_t { CAL_NONE = 0, CAL_STILL, CAL_OPENCLOSE, CAL_TOE, CAL_LOFT, CAL_DONE, CAL_FAIL };
@@ -223,6 +252,27 @@ bool addrPending = false;
 
 float headQ[4] = {1, 0, 0, 0};
 float headOpen = NAN, headLoft = NAN, headLie = NAN;
+
+// 스윙·임팩트
+bool swOn = false;
+float swAddr[4] = {1, 0, 0, 0};
+uint32_t swT0 = 0, swQuietSince = 0, swAddrMs = 0;
+float swFar = 0, swPeak = 0;
+float swAxis[3] = {0, 0, 0};      // 다운스윙 샤프트 회전축 (헤드 좌표, Σ 앞 샤프트 × 지금 샤프트)
+float qQuiet[4] = {1, 0, 0, 0};
+uint32_t tQuiet = 0;
+bool quietValid = false;
+float prevQ[4] = {1, 0, 0, 0}, prevX[3] = {1, 0, 0}, prevS = 0;
+bool prevOk = false, prevSOk = false;
+bool impSent = false, minHave = false;
+float minQ[4] = {1, 0, 0, 0}, minD = 0, minSpd = 0;
+uint32_t minMs = 0;
+float impQ[4] = {1, 0, 0, 0};
+float impDist = 0, impSpeed = 0;
+uint32_t impMs = 0;
+bool impByMin = false;
+uint16_t impSeq = 0;
+float impOpen = NAN, impLoft = NAN, impLie = NAN;   // 마지막 임팩트 (시리얼 확인용)
 
 // --- LED ---
 #if defined(LEDR) && defined(LEDG) && defined(LEDB)
@@ -393,35 +443,204 @@ static float topAxisAndRatio(const float M[3][3], float v1[3]) {
 }
 
 // ================= 헤드 각도 [SIM: head_quat, swing_twist_angles] =================
+// 어드레스 qa 대비 지금 qn의 헤드 회전 H와 open / loft / lie
+static void headRelative(const float qa0[4], const float qn[4], float H[4], float& op, float& lo, float& li) {
+  // q_rel = q_addr⁻¹ ⊗ q_now,  H = C·R_rel·Cᵀ → (w_rel, C·v_rel)
+  float qa[4] = {qa0[0], -qa0[1], -qa0[2], -qa0[3]};
+  float qr[4];
+  quatMul(qa, qn, qr);
+  if (qr[0] < 0) for (int i = 0; i < 4; i++) qr[i] = -qr[i];
+  float v[3] = {qr[1], qr[2], qr[3]};
+  H[0] = qr[0];
+  for (int i = 0; i < 3; i++) H[i + 1] = dot3(C[i], v);
+
+  float w = H[0], x = H[1], y = H[2], z = H[3];
+  float k = sqrtf(w*w + x*x);
+  if (k < 1e-6f) {             // s축이 180° 뒤집힘: 트위스트 정의 불가
+    op = 180.0f; lo = li = NAN;
+    return;
+  }
+  op = 2.0f * atan2f(x, w) * R2D_F;
+  float c = w / k, s0 = x / k;
+  float sy = c * y - s0 * z;   // swing = H ⊗ twist⁻¹ = (k, 0, sy, sz)
+  float sz = c * z + s0 * y;
+  float vn = sqrtf(sy*sy + sz*sz);
+  if (vn < 1e-9f) { lo = li = 0; return; }
+  float ang = 2.0f * atan2f(vn, k) * R2D_F;
+  lo = ang * sy / vn;
+  li = ang * sz / vn;
+}
+
 void computeHeadAngles() {
   if (!hasFrame || !addrValid) {
     headOpen = headLoft = headLie = NAN;
     return;
   }
-  // q_rel = q_addr⁻¹ ⊗ q_now,  H = C·R_rel·Cᵀ → (w_rel, C·v_rel)
-  float qa[4] = {qAddr[0], -qAddr[1], -qAddr[2], -qAddr[3]};
-  float qr[4];
-  quatMul(qa, q, qr);
-  if (qr[0] < 0) for (int i = 0; i < 4; i++) qr[i] = -qr[i];
-  float v[3] = {qr[1], qr[2], qr[3]};
-  headQ[0] = qr[0];
-  for (int i = 0; i < 3; i++) headQ[i + 1] = dot3(C[i], v);
+  headRelative(qAddr, q, headQ, headOpen, headLoft, headLie);
+}
 
-  float w = headQ[0], x = headQ[1], y = headQ[2], z = headQ[3];
-  float k = sqrtf(w*w + x*x);
-  if (k < 1e-6f) {             // s축이 180° 뒤집힘: 트위스트 정의 불가
-    headOpen = 180.0f; headLoft = headLie = NAN;
+// ================= 스윙·임팩트 [SIM: tools/sim_impact.py] =================
+// 어드레스 qa 대비 지금 qn의 헤드 회전 H (각도 계산 없이)
+static void headRelQ(const float qa0[4], const float qn[4], float H[4]) {
+  float qa[4] = {qa0[0], -qa0[1], -qa0[2], -qa0[3]};
+  float qr[4];
+  quatMul(qa, qn, qr);
+  float v[3] = {qr[1], qr[2], qr[3]};
+  H[0] = qr[0];
+  for (int i = 0; i < 3; i++) H[i + 1] = dot3(C[i], v);
+}
+// H로 돌린 샤프트(헤드 x축) 방향 = R(H)의 첫 열
+static void shaftDir(const float H[4], float x[3]) {
+  float w = H[0], a = H[1], b = H[2], c = H[3];
+  x[0] = 1.0f - 2.0f * (b * b + c * c);
+  x[1] = 2.0f * (a * b + w * c);
+  x[2] = 2.0f * (a * c - w * b);
+}
+static float acosDeg(float c) {
+  if (c > 1.0f) c = 1.0f;
+  if (c < -1.0f) c = -1.0f;
+  return acosf(c) * R2D_F;
+}
+
+void sendImpact(uint32_t nowMs) {
+  float H[4], x[3];
+  headRelative(swAddr, impQ, H, impOpen, impLoft, impLie);
+  shaftDir(H, x);
+  impDist = acosDeg(x[0]);
+  impSent = true;
+  impSeq++;
+  uint8_t buf[20];
+  uint16_t seq = impSeq;
+  uint32_t ago = nowMs - impMs;
+  uint16_t ago16 = ago > 65535 ? 65535 : (uint16_t)ago;
+  int16_t d100 = (int16_t)lroundf(impDist * 100.0f);
+  if (impByMin) d100 = -d100;
+  uint16_t spd = (uint16_t)fminf(impSpeed, 65535.0f);
+  memcpy(buf + 0, &seq, 2);
+  memcpy(buf + 2, &ago16, 2);
+  memcpy(buf + 4, &impOpen, 4);
+  memcpy(buf + 8, &impLoft, 4);
+  memcpy(buf + 12, &impLie, 4);
+  memcpy(buf + 16, &d100, 2);
+  memcpy(buf + 18, &spd, 2);
+  if (bleConnected) impactChar.writeValue(buf, 20);
+  Serial.print("# 임팩트 "); Serial.print(impSeq);
+  Serial.print(impByMin ? " (가장 가까운 순간)" : " (면 통과)");
+  Serial.print(" | open "); Serial.print(impOpen, 1);
+  Serial.print(" loft "); Serial.print(impLoft, 1);
+  Serial.print(" lie "); Serial.print(impLie, 1);
+  Serial.print(" | 샤프트 "); Serial.print(impDist, 1);
+  Serial.print("° | 속도 "); Serial.print(impSpeed, 0);
+  Serial.print("°/s | 꼭대기 "); Serial.print(swFar, 0);
+  Serial.print("° | 시작 후 "); Serial.print(impMs - swT0);
+  Serial.print("ms (시작 "); Serial.print(swT0);
+  Serial.print(", 어드레스 "); Serial.print(swT0 - swAddrMs);
+  Serial.println("ms 전)");
+}
+
+// g: 바이어스 뺀 각속도 [°/s]. 자세(q) 적분 뒤에 부름
+void swingProcess(const float g[3], uint32_t nowMs) {
+  if (!hasFrame || state == ST_CAL || calState == CAL_STILL || calState == CAL_OPENCLOSE) {
+    swOn = false;
+    quietValid = false;
     return;
   }
-  headOpen = 2.0f * atan2f(x, w) * R2D_F;
-  float c = w / k, s0 = x / k;
-  float sy = c * y - s0 * z;   // swing = H ⊗ twist⁻¹ = (k, 0, sy, sz)
-  float sz = c * z + s0 * y;
-  float vn = sqrtf(sy*sy + sz*sz);
-  if (vn < 1e-9f) { headLoft = headLie = 0; return; }
-  float ang = 2.0f * atan2f(vn, k) * R2D_F;
-  headLoft = ang * sy / vn;
-  headLie  = ang * sz / vn;
+  float spd = norm3(g);
+  if (!swOn) {
+    if (spd < SW_ADDR_DPS) {
+      for (int i = 0; i < 4; i++) qQuiet[i] = q[i];
+      tQuiet = nowMs;
+      quietValid = true;
+      return;
+    }
+    if (spd < SW_START_DPS || !quietValid || nowMs - tQuiet > SW_ADDR_AGE_MS) return;
+    swOn = true;
+    for (int i = 0; i < 4; i++) swAddr[i] = qQuiet[i];
+    swAddrMs = tQuiet;
+    swT0 = nowMs;
+    swQuietSince = 0;
+    swFar = swPeak = 0;
+    swAxis[0] = swAxis[1] = swAxis[2] = 0;
+    impSent = minHave = false;
+    prevOk = prevSOk = false;
+  }
+  if (spd > swPeak) swPeak = spd;
+  float H[4], x[3];
+  headRelQ(swAddr, q, H);
+  shaftDir(H, x);
+  float d = acosDeg(x[0]);
+  if (d > swFar) swFar = d;
+  bool down = swFar >= IMP_FAR_DEG && !impSent;
+  if (down && prevOk && d <= IMP_AXIS_DEG) {
+    float c[3];
+    cross3(prevX, x, c);
+    for (int i = 0; i < 3; i++) swAxis[i] += c[i];
+  }
+  // 페이스가 어드레스에서 90° 넘게 돌아간 채 샤프트만 돌아온 건 임팩트가 아님 (클럽을 뒤집어 돌린 동작, 12/21 기록 49초)
+  bool faceOk = fabsf(H[1]) < fabsf(H[0]);   // |트위스트| < 90°
+  bool sOk = false;
+  float sNow = 0;
+  if (down && d <= IMP_NEAR_DEG && spd >= IMP_MIN_DPS && norm3(swAxis) >= IMP_AXIS_MIN) {
+    // 면 = 회전축 n에 수직. 어드레스 샤프트(1,0,0)를 면에 내린 점 c, 지나가는 방향 m = n × c
+    float n[3] = {swAxis[0], swAxis[1], swAxis[2]};
+    normalize3(n);
+    float cc[3] = {1.0f - n[0] * n[0], -n[0] * n[1], -n[0] * n[2]};
+    if (normalize3(cc)) {
+      float m[3];
+      cross3(n, cc, m);
+      sNow = dot3(x, m);
+      sOk = true;
+      if (faceOk && prevSOk && prevS < 0 && sNow >= 0) {     // 지남 → 앞 샘플과 사이를 비례로 섞음
+        float u = -prevS / (sNow - prevS);
+        float dd = prevQ[0]*q[0] + prevQ[1]*q[1] + prevQ[2]*q[2] + prevQ[3]*q[3];
+        float sg = dd < 0 ? -1.0f : 1.0f;
+        for (int i = 0; i < 4; i++) impQ[i] = (1 - u) * sg * prevQ[i] + u * q[i];
+        quatNormalize(impQ);
+        impSpeed = spd;
+        impMs = nowMs;
+        impByMin = false;
+        sendImpact(nowMs);
+      }
+    }
+  }
+  if (down && !impSent && faceOk && d <= IMP_NEAR_DEG && spd >= IMP_MIN_DPS && (!minHave || d < minD)) {
+    minHave = true;
+    minD = d;
+    minSpd = spd;
+    minMs = nowMs;
+    for (int i = 0; i < 4; i++) minQ[i] = q[i];
+  }
+  if (minHave && !impSent && nowMs - minMs >= IMP_HOLD_MS) {
+    for (int i = 0; i < 4; i++) impQ[i] = minQ[i];
+    impSpeed = minSpd;
+    impMs = minMs;
+    impByMin = true;
+    sendImpact(nowMs);
+  }
+  for (int i = 0; i < 4; i++) prevQ[i] = q[i];
+  for (int i = 0; i < 3; i++) prevX[i] = x[i];
+  prevOk = true;
+  prevS = sNow;
+  prevSOk = sOk;
+
+  if (spd < SW_QUIET_DPS) {
+    if (swQuietSince == 0) swQuietSince = nowMs ? nowMs : 1;
+  } else {
+    swQuietSince = 0;
+  }
+  // 꼭대기까지 갔는데 임팩트 전이면 멈춤을 더 기다림 (꼭대기에서 잠깐 멈추는 스윙)
+  uint32_t quietNeed = (swFar >= IMP_FAR_DEG && !impSent && !minHave) ? SW_TOP_QUIET_MS : SW_QUIET_MS;
+  if ((swQuietSince && nowMs - swQuietSince >= quietNeed) || nowMs - swT0 >= SW_MAX_MS) {
+    if (minHave && !impSent) {
+      for (int i = 0; i < 4; i++) impQ[i] = minQ[i];
+      impSpeed = minSpd;
+      impMs = minMs;
+      impByMin = true;
+      sendImpact(nowMs);
+    }
+    swOn = false;
+    quietValid = false;
+  }
 }
 
 // ================= 축 보정 상태 머신 =================
@@ -909,6 +1128,7 @@ void setupBLE() {
   faceService.addCharacteristic(headAngleChar);
   faceService.addCharacteristic(calStatusChar);
   faceService.addCharacteristic(controlChar);
+  faceService.addCharacteristic(impactChar);
   BLE.addService(faceService);
 
   uint8_t zeros[16] = {0};
@@ -922,6 +1142,10 @@ void setupBLE() {
   sendCalStatus();
   calStatusDirty = false;
   controlChar.writeValue((uint8_t)0);
+  uint8_t imp0[20] = {0};
+  float nanf = NAN;
+  memcpy(imp0 + 4, &nanf, 4); memcpy(imp0 + 8, &nanf, 4); memcpy(imp0 + 12, &nanf, 4);
+  impactChar.writeValue(imp0, 20);
 
   BLE.advertise();
   Serial.println("# BLE 광고 시작: FaceClub");
@@ -1083,7 +1307,9 @@ void loop() {
   }
 
   // 5) 바이어스 업데이트 + 각도 적분
-  if (state == ST_STILL) {
+  // 12/22 D39: 정지 상태여도 지금 초당 2° 넘게 돌면 따라가지 않음. 정지 판정(평균)이 늦게 풀리는 사이
+  //            테이크어웨이 초반을 바이어스로 흡수해서 스윙 끝까지 1~4° 오차가 남았음 (tools/sim_impact.py)
+  if (state == ST_STILL && norm3(g) < BIAS_GATE_DPS) {
     float a = (dt > 0.0f) ? dt / BIAS_TAU_S : 0.0f;
     for (int i = 0; i < 3; i++) {
       bias[i] += a * (raw[i] - bias[i]);
@@ -1107,6 +1333,7 @@ void loop() {
   // 5.5) 축 보정 + 어드레스
   calProcessSample(g, raw, acc, accOk, dt, nowMs);
   if (addrPending && hasFrame && state == ST_STILL) captureAddress();
+  swingProcess(g, nowMs);
 
   // 6) 최대 회전 속도와 한계 도달
   float m = fmaxf(fabsf(g[0]), fmaxf(fabsf(g[1]), fabsf(g[2])));
@@ -1202,6 +1429,8 @@ void loop() {
         Serial.print("보정 ");
         Serial.print(CAL_STATE_NAME[calState]);
       }
+      Serial.print(" | 임팩트 "); Serial.print(impSeq);
+      if (impSeq) { Serial.print(" (open "); Serial.print(impOpen, 1); Serial.print(")"); }
       Serial.print(" | ");
       Serial.print(state == ST_STILL ? "정지" : "이동");
       Serial.print(" | BLE:");

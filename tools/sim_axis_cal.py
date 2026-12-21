@@ -29,6 +29,7 @@ STILL_EXIT_DPS = 8.0
 STILL_ENTER_MS = 500
 BIAS_TAU_S = 10.0            # 정지 중 바이어스 따라가기 시간 상수 [s] (FaceBLE01은 샘플당 0.005 — 느린 회전을 흡수해서 바꿈)
 DEADZONE_DPS = 1.5
+BIAS_GATE_DPS = 2.0          # 이보다 빠르게 도는 순간은 바이어스를 따라가지 않음 (12/22 D39)
 
 TILT_KP = 0.2                # 정지 중 기울기 보정 세기 [1/s] (시간 상수 5초)
 TILT_ACC_TOL = 0.05          # 1g ± 5%
@@ -323,7 +324,7 @@ class Firmware:
                 self.still_timer = None
         elif rms > STILL_EXIT_DPS:
             self.still = False; self.still_timer = None
-        if self.still:
+        if self.still and np.linalg.norm(g) < BIAS_GATE_DPS:
             self.bias += (DT / BIAS_TAU_S) * (raw_dps - self.bias)
             g = raw_dps - self.bias
             g = np.where(np.abs(g) > DEADZONE_DPS, g, 0.0)

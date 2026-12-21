@@ -54,7 +54,10 @@ final class SensorLink: NSObject {
     static let swingStartDps = 80.0     // 이보다 빠르면 스윙 시작
     static let swingQuietDps = 30.0     // 이보다 느린 샘플이 이어지면 끝
     static let swingQuietSec = 0.5
-    static let swingMaxSec = 6.0
+    // 12/22 실기기 기록: 꼭대기에서 0.8~0.9초 멈춘 스윙이 있음 → 0.5초에 끊겨 꼭대기를 새 어드레스로 잡았음.
+    // 어드레스에서 120° 넘게 멀어졌는데 임팩트 전이면 2초까지 기다림 (보드 FaceBLE02와 같은 규칙)
+    static let swingTopQuietSec = 2.0
+    static let swingMaxSec = 8.0
     static let addressDps = 10.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
     static let jumpDps = 2500.0
     // 12/21 실기기 기록(tools/data/swings_20261221_ble.json): 진짜 스윙은 어드레스에서 멀어졌다가(170°쯤)
@@ -68,6 +71,11 @@ final class SensorLink: NSObject {
     @ObservationIgnored private var quietSec = 0.0
     @ObservationIgnored private var farDeg = 0.0
     @ObservationIgnored private var impactAt: Int?
+    /// 보드가 보낸 임팩트 (12/22 D39). 앱 샘플 시각 기준으로 바꿔 둠
+    @ObservationIgnored private var boardImpact: (b: BoardImpact, t: Double)?
+    var lastBoardImpact: BoardImpact?
+    /// 보드가 임팩트를 보내는 펌웨어인가 (그러면 보드가 임팩트를 잡은 구간만 스윙으로 침)
+    var boardImpactSupported = false
     /// 샘플 시각 (테스트에서 바꿔 끼움)
     @ObservationIgnored var clock: () -> Double = { CACurrentMediaTime() }
 
@@ -100,13 +108,21 @@ final class SensorLink: NSObject {
 
     private func finishSwing() {
         guard let r = rec else { return }
-        let hadImpact = impactAt != nil
+        // 보드 임팩트가 이 구간 안에 있으면 그 값을 씀 (보드는 300Hz, 앱은 17Hz)
+        var board: (b: BoardImpact, t: Double)?
+        if let bi = boardImpact, let first = r.first, let last = r.last, bi.t >= first.t - 0.1, bi.t <= last.t + 0.1 {
+            board = bi
+            boardImpact = nil
+        }
+        // 보드가 임팩트를 보내면 보드 판단을 따름 (300Hz로 샤프트·페이스를 보고 정함: 클럽을 뒤집어 돌린 동작 등은 안 보냄)
+        let hadImpact = boardImpactSupported ? board != nil : impactAt != nil
         rec = nil
         swinging = false
         quietSec = 0
         impactAt = nil
         guard hadImpact else { return }          // 임팩트 모양이 없으면 스윙이 아님 (자세 바꾸기, 클럽 내리기)
-        if let film = SwingAnalyzer.analyze(Self.rebased(r)) {
+        if var film = SwingAnalyzer.analyze(Self.rebased(r)) {
+            if let bd = board { film = SwingAnalyzer.withBoardImpact(film, bd.b, at: bd.t) }
             lastFilm = film
             onFilm?(film)
         }
@@ -151,7 +167,8 @@ final class SensorLink: NSObject {
         farDeg = max(farDeg, d)
         if impactAt == nil && farDeg >= Self.impactFarDeg && d <= Self.impactNearDeg && spd >= Self.impactDps { impactAt = rec!.count - 1 }
         let afterImpact = impactAt.map { Double(rec!.count - 1 - $0) * dt } ?? 0
-        if quietSec >= Self.swingQuietSec || afterImpact >= Self.afterImpactSec || Double(rec!.count) * dt > Self.swingMaxSec { finishSwing() }
+        let quietNeed = farDeg >= Self.impactFarDeg && impactAt == nil ? Self.swingTopQuietSec : Self.swingQuietSec
+        if quietSec >= quietNeed || afterImpact >= Self.afterImpactSec || Double(rec!.count) * dt > Self.swingMaxSec { finishSwing() }
     }
 
     func handleHeadAngles(open o: Double, loft l: Double, lie e: Double) {
@@ -186,6 +203,12 @@ final class SensorLink: NSObject {
     }
 
     func handleBattery(_ v: Float) { battery = v }
+
+    func handleBoardImpact(_ b: BoardImpact) {
+        guard b.seq != lastBoardImpact?.seq else { return }      // 다시 연결하며 읽은 같은 값
+        lastBoardImpact = b
+        boardImpact = (b, clock() - b.agoMs / 1000)
+    }
 
     private func snapshot() -> HeadSample {
         HeadSample(t: clock(), q: q, open: open, loft: loft, lie: lie)
@@ -228,6 +251,8 @@ final class SensorLink: NSObject {
         rec = nil
         swinging = false
         impactAt = nil
+        boardImpact = nil
+        boardImpactSupported = false
         recent.removeAll()
         battery = nil
         message = m
@@ -290,11 +315,12 @@ extension SensorLink: CBCentralManagerDelegate, CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
         let chars = s.characteristics ?? []
         hasHead = chars.contains { $0.uuid == FCUUID.headAngle }
+        boardImpactSupported = chars.contains { $0.uuid == FCUUID.impact }
         for ch in chars {
             switch ch.uuid {
             case FCUUID.state, FCUUID.battery, FCUUID.calStatus:
                 p.setNotifyValue(true, for: ch); p.readValue(for: ch)
-            case FCUUID.angles, FCUUID.headQuat, FCUUID.headAngle:
+            case FCUUID.angles, FCUUID.headQuat, FCUUID.headAngle, FCUUID.impact:
                 p.setNotifyValue(true, for: ch)
             case FCUUID.control:
                 controlChar = ch
@@ -321,6 +347,9 @@ extension SensorLink: CBCentralManagerDelegate, CBPeripheralDelegate {
         case FCUUID.headAngle:
             handleHeadAngles(open: Double(d.f32(0)), loft: Double(d.f32(4)), lie: Double(d.f32(8)))
         case FCUUID.calStatus: if let c = CalStatus(d) { handleCal(c) }
+        case FCUUID.impact:
+            boardImpactSupported = true
+            if let b = BoardImpact(d) { handleBoardImpact(b) }
         default: break
         }
     }

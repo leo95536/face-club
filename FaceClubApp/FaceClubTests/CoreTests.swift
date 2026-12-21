@@ -284,6 +284,108 @@ final class SwingSegmentTests: XCTestCase {
         for f in films { XCTAssertEqual(f.samples[0].open, 0, accuracy: 1e-6) }
     }
 
+    /// 12/22 앱 기록 (레오 스윙 7번, 그중 2번은 꼭대기에서 0.8~0.9초 멈춤): 7번 모두 한 스윙으로
+    func testRecordedAppSessionWithTopPauses() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../tools/data/app/rec_20261221_221038.json")
+        let obj = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let qs = obj["q"] as! [[Double]]
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        for r in qs {
+            t = r[0]
+            link.handleQuat(Quat(w: r[1], x: r[2], y: r[3], z: r[4]))
+            link.handleHeadAngles(open: 0, loft: 0, lie: 0)
+        }
+        XCTAssertEqual(films.count, 7)
+        for f in films { XCTAssertLessThan(abs(f.impact?.open ?? 999), 45, "임팩트 열림 \(f.impact?.open ?? .nan)") }
+    }
+
+    private func impactData(seq: UInt16, agoMs: UInt16, open: Float, loft: Float, lie: Float, shaft100: Int16, speed: UInt16) -> Data {
+        var d = Data()
+        withUnsafeBytes(of: seq.littleEndian) { d.append(contentsOf: $0) }
+        withUnsafeBytes(of: agoMs.littleEndian) { d.append(contentsOf: $0) }
+        for f in [open, loft, lie] { withUnsafeBytes(of: f.bitPattern.littleEndian) { d.append(contentsOf: $0) } }
+        withUnsafeBytes(of: shaft100.littleEndian) { d.append(contentsOf: $0) }
+        withUnsafeBytes(of: speed.littleEndian) { d.append(contentsOf: $0) }
+        return d
+    }
+
+    func testBoardImpactParse() {
+        let b = BoardImpact(impactData(seq: 3, agoMs: 12, open: 2.5, loft: -1, lie: 4, shaft100: -812, speed: 640))
+        XCTAssertEqual(b?.seq, 3)
+        XCTAssertEqual(b?.agoMs, 12)
+        XCTAssertEqual(b?.open ?? 0, 2.5, accuracy: 1e-6)
+        XCTAssertEqual(b?.shaftDeg ?? 0, 8.12, accuracy: 1e-6)
+        XCTAssertEqual(b?.byClosest, true)
+        XCTAssertEqual(b?.speed, 640)
+        XCTAssertNil(BoardImpact(impactData(seq: 0, agoMs: 0, open: .nan, loft: .nan, lie: .nan, shaft100: 0, speed: 0)), "연결 직후 빈 값")
+    }
+
+    /// 보드가 임팩트를 보내면 그 값이 임팩트 장면이 됨 (앱 17Hz 샘플 값이 아니라)
+    func testBoardImpactReplacesAppImpact() {
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        let sm = Simulator.samples(impact: 4.0)
+        let a0 = sm[0]
+        for _ in 0..<20 { feed(link, (a0.open, a0.loft, a0.lie)) }
+        let direct = SwingAnalyzer.analyze(sm)!
+        let iImp = direct.impact!.i
+        for (k, x) in sm.enumerated() {
+            feed(link, (x.open, x.loft, x.lie))
+            if k == iImp + 1 {
+                link.receive(FCUUID.impact, impactData(seq: 1, agoMs: 30, open: 7.5, loft: 1.5, lie: -2, shaft100: 420, speed: 600))
+            }
+        }
+        let end = sm.last!
+        for _ in 0..<15 { feed(link, (end.open, end.loft, end.lie)) }
+        XCTAssertEqual(films.count, 1)
+        XCTAssertEqual(films.first?.impact?.open ?? 0, 7.5, accuracy: 1e-6)
+        XCTAssertEqual(films.first?.board?.seq, 1)
+        let h = films.first!.impact!.q.headAngles
+        XCTAssertEqual(h.open, 7.5, accuracy: 1e-6)
+        XCTAssertEqual(h.lie, -2, accuracy: 1e-6)
+        // 장면 순서는 그대로
+        let idx = films.first!.cuts.map(\.i)
+        XCTAssertEqual(idx, idx.sorted())
+    }
+
+    /// 보드가 임팩트를 보내는 펌웨어인데 이 구간엔 안 보냄 → 스윙 아님 (보드 판단을 따름)
+    func testNoBoardImpactMeansNoSwing() {
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        link.receive(FCUUID.impact, impactData(seq: 0, agoMs: 0, open: .nan, loft: .nan, lie: .nan, shaft100: 0, speed: 0))   // 연결 때 빈 값
+        XCTAssertTrue(link.boardImpactSupported)
+        let sm = Simulator.samples(impact: 4.0)
+        for _ in 0..<20 { feed(link, (sm[0].open, sm[0].loft, sm[0].lie)) }
+        for x in sm { feed(link, (x.open, x.loft, x.lie)) }
+        for _ in 0..<15 { feed(link, (sm.last!.open, sm.last!.loft, sm.last!.lie)) }
+        XCTAssertEqual(films.count, 0)
+    }
+
+    /// 꼭대기에서 1초 멈췄다가 다운스윙: 한 스윙 (전: 0.5초 멈춤에 끊겨 꼭대기가 새 어드레스가 됨)
+    func testTopPauseKeepsOneSwing() {
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        let sm = Simulator.samples(impact: 4.0)
+        let a0 = sm[0]
+        for _ in 0..<20 { feed(link, (a0.open, a0.loft, a0.lie)) }
+        let far = sm.indices.max { sm[0].q.angleDeg(to: sm[$0].q) < sm[0].q.angleDeg(to: sm[$1].q) }!
+        let top = sm[..<far].firstIndex { sm[0].q.angleDeg(to: $0.q) >= 125 } ?? far
+        for (k, x) in sm.enumerated() {
+            feed(link, (x.open, x.loft, x.lie))
+            if k == top { for _ in 0..<20 { feed(link, (x.open, x.loft, x.lie)) } }   // 1초 멈춤
+        }
+        let end = sm.last!
+        for _ in 0..<15 { feed(link, (end.open, end.loft, end.lie)) }
+        XCTAssertEqual(films.count, 1)
+        XCTAssertEqual(films.first?.impact?.open ?? 99, SwingAnalyzer.analyze(sm)?.impact?.open ?? 0, accuracy: 0.5)
+    }
+
     func testSlowAddressMovesAreNotSwings() {
         let link = readyLink()
         var films = 0

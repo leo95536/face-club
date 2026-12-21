@@ -23,6 +23,7 @@ struct Film {
     var peak: Double          // 최대 회전 속도 °/s
     var samples: [HeadSample]
     var impactIndex: Int?     // cuts 안의 임팩트 위치 (자동 구분일 때 5)
+    var board: BoardImpact?   // 보드가 잡은 임팩트로 바꿨으면 그 값
 
     var impact: FilmCut? { impactIndex.map { cuts[$0] } }
 }
@@ -129,5 +130,32 @@ enum SwingAnalyzer {
             }
         }
         return Film(cuts: cuts, auto: auto, dur: dur, peak: peak, samples: sm, impactIndex: auto ? 5 : nil)
+    }
+
+    /// 보드가 300Hz로 잡은 임팩트로 임팩트 장면을 바꿈 (12/22 D39). t: 앱 샘플 시각 기준 임팩트 순간
+    /// 자동 구분이면 6번째 장면(임팩트)을, 아니면 시각이 가장 가까운 장면을 임팩트로
+    static func withBoardImpact(_ film: Film, _ b: BoardImpact, at t: Double) -> Film {
+        var f = film
+        let sm = f.samples
+        guard !sm.isEmpty else { return f }
+        var i = 0
+        for k in 0..<sm.count where abs(sm[k].t - t) < abs(sm[i].t - t) { i = k }
+        let k: Int
+        if let ki = f.impactIndex {
+            k = ki
+            let lo = ki > 0 ? f.cuts[ki - 1].i : 0
+            let hi = ki + 1 < f.cuts.count ? f.cuts[ki + 1].i : sm.count - 1
+            i = min(max(i, lo), hi)
+        } else {
+            var best = 0
+            for c in 0..<f.cuts.count where abs(f.cuts[c].i - i) < abs(f.cuts[best].i - i) { best = c }
+            k = best
+            f.impactIndex = k
+        }
+        f.cuts[k] = FilmCut(name: f.auto ? names[5] : "임팩트", i: i, t: t - sm[0].t,
+                            q: Quat.fromPose(open: b.open, loft: b.loft, lie: b.lie),
+                            open: b.open, loft: b.loft, lie: b.lie, interp: true)
+        f.board = b
+        return f
     }
 }
