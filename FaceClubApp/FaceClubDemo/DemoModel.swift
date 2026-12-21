@@ -43,7 +43,12 @@ final class DemoModel {
 
     init() {
         link.onFilm = { [weak self] f in self?.receive(f) }
+        link.onHeadSample = { [weak self] s in self?.log.add(s) }
     }
+
+    /// 실제 클럽 헤드 샘플을 모두 앱 Documents/rec_날짜.csv에 저장 (12/21: 스윙 기록을 맥에서 꺼내 분석)
+    /// 한 줄: 시각(초), w, x, y, z, open, loft, lie — 맥에서 tools/pull_app_rec.sh로 꺼냄
+    let log = SampleLog()
 
     func receive(_ f: Film) {
         film = f
@@ -84,4 +89,34 @@ final class DemoModel {
 
     /// 클럽이 스윙을 잴 준비가 됐는가 (연결 + 헤드 기준 잡힘)
     var ready: Bool { link.connected && link.headReady }
+}
+
+final class SampleLog {
+    private var buf = ""
+    private var handle: FileHandle?
+    private var lastFlush = 0.0
+    private var t0: Double?
+
+    func add(_ s: HeadSample) {
+        if handle == nil { open() }
+        let t = s.t - (t0 ?? s.t)
+        if t0 == nil { t0 = s.t }
+        buf += String(format: "%.3f,%.6f,%.6f,%.6f,%.6f,%.2f,%.2f,%.2f\n", t, s.q.w, s.q.x, s.q.y, s.q.z, s.open, s.loft, s.lie)
+        if s.t - lastFlush > 1 { flush(); lastFlush = s.t }
+    }
+
+    func flush() {
+        guard let h = handle, !buf.isEmpty, let d = buf.data(using: .utf8) else { return }
+        h.write(d)
+        buf = ""
+    }
+
+    private func open() {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let f = DateFormatter(); f.dateFormat = "yyyyMMdd_HHmmss"
+        let url = dir.appendingPathComponent("rec_\(f.string(from: Date())).csv")
+        FileManager.default.createFile(atPath: url.path, contents: Data("t,w,x,y,z,open,loft,lie\n".utf8))
+        handle = try? FileHandle(forWritingTo: url)
+        handle?.seekToEndOfFile()
+    }
 }

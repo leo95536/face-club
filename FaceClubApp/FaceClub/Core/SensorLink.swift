@@ -32,6 +32,7 @@ final class SensorLink: NSObject {
     @ObservationIgnored private var addressZ = 0.0
     @ObservationIgnored var onStill: ((Bool) -> Void)?       // 정지/이동 바뀔 때 (예전 기능)
     @ObservationIgnored var onZ: ((Double) -> Void)?         // Z 샘플마다 (예전 8구간 연습)
+    @ObservationIgnored var onHeadSample: ((HeadSample) -> Void)?   // 헤드 샘플마다 (데모: 실기기 기록 저장)
     var lastFilm: Film?
     var simulated = false
 
@@ -155,6 +156,7 @@ final class SensorLink: NSObject {
 
     func handleHeadAngles(open o: Double, loft l: Double, lie e: Double) {
         open = o; loft = l; lie = e
+        if !simulated, let f = onHeadSample { f(snapshot()) }
         if cal.state == .done && !cal.warn.contains(.addrPending) && o.isFinite && !headFresh { headFresh = true }
         if headReady && !moving { addressOpen = o }   // 스윙 기록용 (직전 정지 값)
         if headReady { trackSwing(snapshot()) } else { recent.removeAll() }
