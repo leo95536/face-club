@@ -55,7 +55,7 @@ struct SwingView: View {
 
     private var result: some View {
         VStack(spacing: Space.tight) {
-            Text(m.link.swinging ? "스윙 중…" : m.swingCount > 0 ? "임팩트 페이스" : "클럽을 휘둘러 보세요")
+            Text(m.link.swinging ? "스윙 중…" : m.swingCount > 0 ? "임팩트 페이스 · 다시 휘두르면 새로 그려요" : "클럽을 휘둘러 보세요")
                 .font(T.sub).foregroundStyle(C.gray)
             FaceGauge(value: m.impactOpen, missed: m.film != nil && m.impactOpen == nil)
         }
