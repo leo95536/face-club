@@ -57,6 +57,13 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(CalStatus(Data([1, 2])))
     }
 
+    func testHeadAnglesInvertsFromPose() {
+        for p in [(0.0, 0.0, 0.0), (10, 0, 0), (-7, 15, -20), (30, -40, 25)] {
+            let h = Quat.fromPose(open: p.0, loft: p.1, lie: p.2).headAngles
+            XCTAssertEqual(h.open, p.0, accuracy: 1e-6); XCTAssertEqual(h.loft, p.1, accuracy: 1e-6); XCTAssertEqual(h.lie, p.2, accuracy: 1e-6)
+        }
+    }
+
     func testQuatAngle() {
         let a = Quat.fromPose(open: 10, loft: 0, lie: 0)
         XCTAssertEqual(Quat.identity.angleDeg(to: a), 10, accuracy: 1e-6)
@@ -254,6 +261,27 @@ final class SwingSegmentTests: XCTestCase {
         let direct = SwingAnalyzer.analyze(sm)!
         XCTAssertGreaterThanOrEqual(films.first?.samples.count ?? 0, sm.count, "스윙 앞부분이 잘림")
         XCTAssertEqual(films.first?.impact?.open ?? 99, direct.impact?.open ?? 0, accuracy: 0.01)
+    }
+
+    /// 12/21 실기기 2분 기록 (레오 스윙 5번 + 스윙 뒤 클럽 내리기·자세 잡기): 스윙 5번만 잡혀야 함
+    func testRecordedSessionFindsFiveSwings() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../tools/data/swings_20261221_ble.json")
+        let obj = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let qs = obj["q"] as! [[Double]]
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        for r in qs {
+            t = r[0]
+            link.handleQuat(Quat(w: r[1], x: r[2], y: r[3], z: r[4]))
+            link.handleHeadAngles(open: 0, loft: 0, lie: 0)
+        }
+        XCTAssertEqual(films.count, 5)
+        for f in films { XCTAssertNotNil(f.impact, "임팩트 자동 구분 안 됨") }
+        // 직전 어드레스 기준이라 터무니없는 값(전: −73° ~ −155°)이 아님
+        for f in films { XCTAssertLessThan(abs(f.impact?.open ?? 999), 40, "임팩트 열림 \(f.impact?.open ?? .nan)") }
+        for f in films { XCTAssertEqual(f.samples[0].open, 0, accuracy: 1e-6) }
     }
 
     func testSlowAddressMovesAreNotSwings() {

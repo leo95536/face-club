@@ -88,6 +88,25 @@ enum DemoShots {
             path = [.swing]
             // 시뮬레이터 → SensorLink → SwingAnalyzer 실제 길로 한 번 휘두름
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { m.fakeSwing(impact: 2.6) }
+        case "replay":   // 실기기 기록(swing_record.py JSON)을 그대로 넣음: `-replay 파일 -upto 초` (그 시각까지만)
+            let a = ProcessInfo.processInfo.arguments
+            guard let i = a.firstIndex(of: "-replay"), i + 1 < a.count,
+                  let d = try? Data(contentsOf: URL(fileURLWithPath: a[i + 1])),
+                  let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                  let qs = obj["q"] as? [[Double]], let hs = obj["h"] as? [[Double]] else { break }
+            let upto = a.firstIndex(of: "-upto").flatMap { $0 + 1 < a.count ? Double(a[$0 + 1]) : nil } ?? .infinity
+            let link = m.link
+            link.conn = .connected; link.hasHead = true; link.battery = 3.9
+            link.handleCal(CalStatus(state: .done, reason: 0, quality: 3, shaftGravity: 28))
+            var t = 0.0, j = 0
+            link.clock = { t }
+            path = [.swing]
+            for r in qs where r[0] <= upto {
+                t = r[0]
+                while j + 1 < hs.count && hs[j + 1][0] <= t { j += 1 }
+                link.handleQuat(Quat(w: r[1], x: r[2], y: r[3], z: r[4]))
+                link.handleHeadAngles(open: hs[j][1], loft: hs[j][2], lie: hs[j][3])
+            }
         case "live":   // 실시간 3D: 시뮬레이션은 페이스가 천천히 열리고 닫힘
             m.startSim()
             path = [.swing]

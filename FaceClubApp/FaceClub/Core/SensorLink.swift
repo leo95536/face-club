@@ -54,10 +54,19 @@ final class SensorLink: NSObject {
     static let swingQuietDps = 30.0     // 이보다 느린 샘플이 이어지면 끝
     static let swingQuietSec = 0.5
     static let swingMaxSec = 6.0
-    static let addressDps = 10.0
-    static let jumpDps = 2500.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
+    static let addressDps = 10.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
+    static let jumpDps = 2500.0
+    // 12/21 실기기 기록(tools/data/swings_20261221_ble.json): 진짜 스윙은 어드레스에서 멀어졌다가(170°쯤)
+    // 다운스윙에서 빠르게 어드레스 근처로 돌아옴(임팩트). 피니시 뒤 클럽을 내리는 동작 등엔 이 모양이 없음.
+    // → 임팩트 모양이 있어야만 스윙, 끝은 임팩트 0.8초 뒤 (전: 초당 150° 넘으면 다 스윙 → 2분에 13번, 진짜는 5번)
+    static let impactFarDeg = 120.0     // 어드레스에서 이만큼 멀어진 뒤
+    static let impactNearDeg = 60.0     // 이 안으로
+    static let impactDps = 200.0        // 이보다 빠르게 돌아오면 임팩트
+    static let afterImpactSec = 0.8
     @ObservationIgnored private var recent: [HeadSample] = []   // 최근 1초 (시작 전 어드레스를 찾으려고)
     @ObservationIgnored private var quietSec = 0.0
+    @ObservationIgnored private var farDeg = 0.0
+    @ObservationIgnored private var impactAt: Int?
     /// 샘플 시각 (테스트에서 바꿔 끼움)
     @ObservationIgnored var clock: () -> Double = { CACurrentMediaTime() }
 
@@ -81,7 +90,7 @@ final class SensorLink: NSObject {
             if monitorSwings.count > 20 { monitorSwings.removeLast() }
         }
         if started || ended { onStill?(still) }
-        if started && headReady && rec == nil { rec = [snapshot()]; quietSec = 0; swinging = true }   // 첫 장 = 직전 정지 자세(어드레스)
+        // 스윙 시작은 헤드 속도로만 잡음 (trackSwing). 보드 "정지"가 오면 기록 중인 구간을 끝냄
         if ended, rec != nil {
             rec!.append(snapshot())
             finishSwing()
@@ -90,12 +99,27 @@ final class SensorLink: NSObject {
 
     private func finishSwing() {
         guard let r = rec else { return }
+        let hadImpact = impactAt != nil
         rec = nil
         swinging = false
         quietSec = 0
-        if let film = SwingAnalyzer.analyze(r) {
+        impactAt = nil
+        guard hadImpact else { return }          // 임팩트 모양이 없으면 스윙이 아님 (자세 바꾸기, 클럽 내리기)
+        if let film = SwingAnalyzer.analyze(Self.rebased(r)) {
             lastFilm = film
             onFilm?(film)
+        }
+    }
+
+    /// 스윙 첫 샘플(직전 어드레스)을 0°로 다시 잡음. 보드는 보정 직후 한 번 잡은 어드레스 기준이라
+    /// 손에 든 채로는 기준이 수십~백 도 어긋나 있었음 (12/21 기록: 어드레스에서 −84°~−153°) → 스윙마다 새 기준.
+    /// H_a⁻¹ H_i 는 센서→헤드 변환이 같으므로 "직전 어드레스 대비 헤드 회전"과 같다
+    static func rebased(_ r: [HeadSample]) -> [HeadSample] {
+        guard let a = r.first?.q.conj else { return r }
+        return r.map { s in
+            let q = a.mul(s.q).normalized
+            let h = q.headAngles
+            return HeadSample(t: s.t, q: q, open: h.open, loft: h.loft, lie: h.lie)
         }
     }
 
@@ -115,12 +139,18 @@ final class SensorLink: NSObject {
             while k > 0 && recent[k - 1].q.angleDeg(to: recent[k].q) / dt >= Self.addressDps { k -= 1 }
             rec = Array(recent[k...])
             quietSec = 0
+            farDeg = 0
+            impactAt = nil
             swinging = true
             return
         }
         rec!.append(s)
         quietSec = spd < Self.swingQuietDps ? quietSec + dt : 0
-        if quietSec >= Self.swingQuietSec || Double(rec!.count) * dt > Self.swingMaxSec { finishSwing() }
+        let d = rec![0].q.angleDeg(to: s.q)
+        farDeg = max(farDeg, d)
+        if impactAt == nil && farDeg >= Self.impactFarDeg && d <= Self.impactNearDeg && spd >= Self.impactDps { impactAt = rec!.count - 1 }
+        let afterImpact = impactAt.map { Double(rec!.count - 1 - $0) * dt } ?? 0
+        if quietSec >= Self.swingQuietSec || afterImpact >= Self.afterImpactSec || Double(rec!.count) * dt > Self.swingMaxSec { finishSwing() }
     }
 
     func handleHeadAngles(open o: Double, loft l: Double, lie e: Double) {
@@ -195,6 +225,7 @@ final class SensorLink: NSObject {
         moving = false
         rec = nil
         swinging = false
+        impactAt = nil
         recent.removeAll()
         battery = nil
         message = m

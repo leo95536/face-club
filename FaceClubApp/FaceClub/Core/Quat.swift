@@ -41,6 +41,23 @@ struct Quat: Equatable {
         return Quat(w: wa * a.w + wb * bb.w, x: wa * a.x + wb * bb.x, y: wa * a.y + wb * bb.y, z: wa * a.z + wb * bb.z)
     }
 
+    /// 헤드 좌표 쿼터니언 → (open, loft, lie) 도. 펌웨어 computeHeadAngles, tools/sim_axis_cal.py swing_twist_angles와 같은 식
+    /// (x축 = 샤프트 둘레 트위스트 = open, 나머지 스윙의 y·z 성분 = loft·lie). fromPose의 반대
+    var headAngles: (open: Double, loft: Double, lie: Double) {
+        var (w, x, y, z) = (self.w, self.x, self.y, self.z)
+        if w < 0 { w = -w; x = -x; y = -y; z = -z }
+        let k = (w * w + x * x).squareRoot()
+        let r2d = 180 / Double.pi
+        guard k > 1e-9 else { return (180, .nan, .nan) }
+        let open = 2 * atan2(x, w) * r2d
+        let c = w / k, s0 = x / k
+        let sy = c * y - s0 * z, sz = c * z + s0 * y
+        let vn = (sy * sy + sz * sz).squareRoot()
+        guard vn > 1e-12 else { return (open, 0, 0) }
+        let ang = 2 * atan2(vn, k)
+        return (open, ang * sy / vn * r2d, ang * sz / vn * r2d)
+    }
+
     /// 시뮬레이션용: 헤드 좌표 open(샤프트 축 트위스트) 후 loft·lie 스윙 (웹 simQuat과 같음)
     static func fromPose(open: Double, loft: Double, lie: Double) -> Quat {
         let d = Double.pi / 180

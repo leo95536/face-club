@@ -70,6 +70,14 @@ enum SwingAnalyzer {
         if lo <= hi {
             for i in lo...hi where sm[0].q.angleDeg(to: sm[i].q) < sm[0].q.angleDeg(to: sm[iImp].q) { iImp = i }
         }
+        // 12/21 실기기: 가장 빠른 순간과 임팩트가 2샘플 넘게 떨어지기도 함 (어드레스와 53°·73° 샘플을 고름)
+        // → 백스윙으로 120° 넘게 멀어진 뒤 어드레스에 가장 가까워진 샘플 (90° 안일 때만)
+        let dist = sm.map { sm[0].q.angleDeg(to: $0.q) }
+        if let iFar = dist.firstIndex(where: { $0 >= 120 }), iFar < n - 2 {
+            var best = iFar
+            for i in iFar...(n - 2) where dist[i] < dist[best] { best = i }
+            if dist[best] < 90 { iImp = best }
+        }
         // 톱: 임팩트 전, 백스윙이 어느 정도 진행된 뒤 회전이 가장 느린 곳
         var iTop = -1
         if iImp > 1 {
