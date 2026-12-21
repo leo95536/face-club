@@ -238,6 +238,24 @@ final class SwingSegmentTests: XCTestCase {
         XCTAssertEqual(films.first?.impact?.open ?? 99, direct, accuracy: 0.01, "direct \(direct)")
     }
 
+    /// 데모 스윙 길: 보드(시뮬레이터)가 시작에 "움직임", 끝에 "정지"를 보냄 → 스윙 전체가 한 장면으로
+    func testBoardSignalsKeepWholeSwing() {
+        let link = readyLink()
+        var films: [Film] = []
+        link.onFilm = { films.append($0) }
+        let sm = Simulator.samples(impact: 4.0)
+        for _ in 0..<10 { feed(link, (sm[0].open, sm[0].loft, sm[0].lie)) }
+        link.handleState(still: false)
+        for x in sm { feed(link, (x.open, x.loft, x.lie)) }
+        for _ in 0..<4 { feed(link, (sm.last!.open, sm.last!.loft, sm.last!.lie)) }
+        link.handleState(still: true)
+        for _ in 0..<15 { feed(link, (sm[0].open, sm[0].loft, sm[0].lie)) }   // 데모: 끝난 뒤 자세를 한 번에 어드레스로 되돌림
+        XCTAssertEqual(films.count, 1, "되돌림을 스윙으로 셈")
+        let direct = SwingAnalyzer.analyze(sm)!
+        XCTAssertGreaterThanOrEqual(films.first?.samples.count ?? 0, sm.count, "스윙 앞부분이 잘림")
+        XCTAssertEqual(films.first?.impact?.open ?? 99, direct.impact?.open ?? 0, accuracy: 0.01)
+    }
+
     func testSlowAddressMovesAreNotSwings() {
         let link = readyLink()
         var films = 0

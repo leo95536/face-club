@@ -54,7 +54,8 @@ final class SensorLink: NSObject {
     static let swingQuietDps = 30.0     // 이보다 느린 샘플이 이어지면 끝
     static let swingQuietSec = 0.5
     static let swingMaxSec = 6.0
-    static let addressDps = 10.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
+    static let addressDps = 10.0
+    static let jumpDps = 2500.0        // 시작 직전 이보다 느렸던 마지막 샘플 = 어드레스
     @ObservationIgnored private var recent: [HeadSample] = []   // 최근 1초 (시작 전 어드레스를 찾으려고)
     @ObservationIgnored private var quietSec = 0.0
     /// 샘플 시각 (테스트에서 바꿔 끼움)
@@ -107,6 +108,8 @@ final class SensorLink: NSObject {
         guard let p = prev else { return }
         let spd = p.q.angleDeg(to: s.q) / dt
         if rec == nil {
+            // 센서 한계(초당 2,000°)보다 빠른 한 번의 건너뜀은 움직임이 아님 (시뮬레이터가 자세를 되돌릴 때 등) → 거기서 새로 시작
+            if spd > Self.jumpDps { recent = [s]; return }
             guard spd >= Self.swingStartDps else { return }
             var k = recent.count - 2
             while k > 0 && recent[k - 1].q.angleDeg(to: recent[k].q) / dt >= Self.addressDps { k -= 1 }
