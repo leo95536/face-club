@@ -178,6 +178,7 @@ uint32_t stillTimer = 0;
 uint32_t lastMicros = 0;
 uint32_t lastPrintMs = 0;
 uint32_t satFlashUntil = 0;
+uint32_t gapMaxUs = 0, gapOver10 = 0, gapDropped = 0, moveSamples = 0;   // 진단: 움직이는 중 루프 빈틈
 uint32_t loopCount = 0;
 uint32_t lastRateMs = 0;
 float loopHz = 0;
@@ -853,6 +854,7 @@ void handleCommands() {
       case 'r': case 'R':
         peakRate = 0;
         satSamples = 0;
+        gapMaxUs = gapOver10 = gapDropped = moveSamples = 0;
         break;
       case 'c': case 'C':
         calibrateGyro();
@@ -1028,6 +1030,17 @@ void loop() {
   uint32_t nowUs = micros();
   float dt = (nowUs - lastMicros) * 1e-6f;
   lastMicros = nowUs;
+  // 진단 (12/21): 움직이는 중(초당 100° 넘음) 루프 빈틈. 50ms 넘으면 아래에서 그 구간 회전을 버림
+  {
+    float gm = fmaxf(fabsf(g[0]), fmaxf(fabsf(g[1]), fabsf(g[2])));
+    if (gm > 100.0f) {
+      uint32_t gapUs = (uint32_t)(dt * 1e6f);
+      if (gapUs > gapMaxUs) gapMaxUs = gapUs;
+      if (dt >= 0.010f) gapOver10++;
+      if (dt >= 0.05f) gapDropped++;
+      moveSamples++;
+    }
+  }
   if (dt <= 0.0f || dt >= 0.05f) dt = 0.0f;
 
   // 3) RMS EMA 업데이트
@@ -1172,7 +1185,11 @@ void loop() {
       Serial.print(peakRate, 0);
       Serial.print(" dps | 한계: ");
       Serial.print(satSamples);
-      Serial.print("회 | 각도: ");
+      Serial.print("회 | 빈틈 최대 "); Serial.print(gapMaxUs / 1000.0f, 1);
+      Serial.print("ms, 10ms+ "); Serial.print(gapOver10);
+      Serial.print("회, 버림 "); Serial.print(gapDropped);
+      Serial.print("회 / 움직임 샘플 "); Serial.print(moveSamples);
+      Serial.print(" | 각도: ");
       Serial.print(angle[0], 1); Serial.print("/");
       Serial.print(angle[1], 1); Serial.print("/");
       Serial.print(angle[2], 1);
